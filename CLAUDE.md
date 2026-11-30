@@ -90,6 +90,9 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 3D(deck3d.js tools): 턴테이블 왼쪽 앞 바닥(카드덱 왼쪽)에 마커(앨범 색 몸통, 뚜껑은 바닥에 남음)와 휴대용 티슈. 누르면 집어 들고(같은 것·판 밖·Esc = 내려놓기) 판(홈 쪽)을 누르면 지금 재생 중인 곡(L.cur, index.html labelMarks의 trackIndex. 모르면 누른 자리에서 가까운 곡)의 시작선(drawRecord markStarts: 첫 곡 = 홈 바깥, 나머지 = 무음 홈 바로 안쪽)에 원(사용자 요청 '마커는 가만히, 판이 돌며 원으로'): 마커 끝은 누른 각도·그 반지름에 고정, 판이 돈 만큼(spin) 한 바퀴 그려짐(멈춰 있으면 그리는 동안만 플래터를 돌림 tools.spinning), 시작 금 하나. 라벨 근처면 라벨 둘레 동그라미(앨범, 마커가 따라 돎). 티슈는 가장 가까운 표시를 문질러 지움(0.9초)
     표시는 판 그림(캔버스)에 그려 판과 같이 돈다. L.marks = { al: {a, c} | null, tk: {곡 번호: {a, c}} } + L.tn(곡 수)을 index.html labelMarks·marksFor가 setLabel·drop·prebuild에 실어 줌. 끝나면 D.onMark({k:'t'|'a', i, a, c, on}) → index.html setLike. 곡 목록이 아직이면 '트랙 목록을 불러오는 중'
     전축 모드에선 도구가 숨음(setMode). 불빛은 더하지 않음. 소리 sfx.marker · cap · tissue
+  - v1.27.1(같은 날 사용자 '마커 색 바하마 블루로 통일, 디자인 예쁘게, 연동 버그'): 색은 MARK_C·LIKE_C = #026395 하나(저장된 c는 무시, 앨범 색 따라가기 없앰). 판 위 줄은 바하마 블루 + 밝은 테(#5fb4dc)·가운데 광택(#bfe6f7)으로 검은 판에서도 보이게
+    마커 모델: LatheGeometry 페인트 마커(펠트 끝 · 크롬 코 · 남색 골 손잡이 · 바하마 블루 클리어코트 몸통 · 흰 띠 T/L/L PAINT MARKER · 크롬 끝 고리) + 뚜껑(크롬 입구 고리·클립). 쉴 땐 뚜껑을 닫고 눕힘, 집으면 뚜껑만 바닥에 남음
+    고친 버그: renderTracks가 곡이 같으면 다시 그리지 않아 동기화로 온 좋아요가 목록에 안 보였음 → likeSig(개수·최근 u)가 바뀌면 다시 그림, render마다 renderTracks 호출, 동기화·계정 바뀜 뒤에도 · 긋기 끝에 그때의 판 키(L.mk → onMark key)로 저장(전엔 지금 판 S.markKey), 판 갈기 시작하면 긋기 취소(tools.cancel) · 카드덱 누름·뒤로가기(Shell.back)에 든 도구 내려놓음
   - 트랙 목록: 줄마다 하트(.lk) + 좋아요한 곡 이름에 그은 색 형광펜, 목록 머리(#tkLike)에 앨범 하트. 하트로 좋아요하면 각은 곡 id 해시(angOf)
   - 확인: 로컬 Playwright(swiftshader, 가짜 Spotify): 1280×800에서 마커 → 곡 줄 · 라벨 동그라미, 티슈 → 지움, 하트 ↔ 판 표시 연동, 390×844 도구 보임, 오류 0. 실제 폰 터치·소리는 미확인
 - 테스트: `npm test` (test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
