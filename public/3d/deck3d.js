@@ -909,10 +909,10 @@ void main(){
   function markStroke(g, m, r, a, len, c, al, w) {
     g.save(); g.lineCap = 'round'; g.strokeStyle = c;
     // 펠트 마커: 진한 한 줄 + 가장자리 옅은 결 두 줄 + 시작 쪽 짧은 세로 금(시작선 표시)
-    g.globalAlpha = 0.82 * al; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, a, a + len); g.stroke();
+    g.globalAlpha = 0.82 * al; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, a - len, a); g.stroke(); // 판이 돌며 그려지므로 a(처음 닿은 곳)에서 거꾸로
     g.globalAlpha = 0.3 * al; g.lineWidth = w * 0.35;
-    g.beginPath(); g.arc(m, m, r + w * 0.42, a + 0.02, a + len * 0.96); g.stroke();
-    g.beginPath(); g.arc(m, m, r - w * 0.4, a + 0.04, a + len); g.stroke();
+    g.beginPath(); g.arc(m, m, r + w * 0.42, a - len * 0.96, a - 0.02); g.stroke();
+    g.beginPath(); g.arc(m, m, r - w * 0.4, a - len, a - 0.04); g.stroke();
     if (len > 0.04) { g.globalAlpha = 0.85 * al; g.lineWidth = w * 0.7; const ca = Math.cos(a), sa = Math.sin(a); g.beginPath(); g.moveTo(m + ca * (r - 14), m + sa * (r - 14)); g.lineTo(m + ca * (r + 14), m + sa * (r + 14)); g.stroke(); }
     g.restore();
   }
@@ -926,7 +926,7 @@ void main(){
     }
     g.restore();
   }
-  const MARK_LEN = 0.62;
+  const MARK_LEN = Math.PI * 2 * 1.04; // 곡 시작선을 한 바퀴 원으로(살짝 겹치게). 마커는 가만히 대고 판이 돌며 그려짐(2026-11-30 사용자 요청)
   function drawMarks(g, m, K, L, R) {
     const M = (L && L.marks) || {}, an = markAnim && markAnim.R === R ? markAnim : null;
     const starts = markStarts(L, K);
@@ -1330,6 +1330,7 @@ void main(){
       }
       if (rpx < K.lr + 40) return { k: 'a', i: 0 };
       if (!starts) return { k: 't', i: -1 };
+      if (L && L.cur >= 0 && starts[L.cur]) return { k: 't', i: L.cur }; // 지금 재생 중인 곡 시작선
       let bi = 0; starts.forEach((r, i) => { if (Math.abs(r - rpx) < Math.abs(starts[bi] - rpx)) bi = i; });
       return { k: 't', i: bi };
     }
@@ -1349,7 +1350,8 @@ void main(){
         if (tg.k === 't' && tg.i < 0) { D.onMark && D.onMark({ k: 't', i: -1 }); return true; }
         const c = D.setAccent.glow || '#2f9fd8';
         const r = tg.k === 'a' ? K.lr + 18 : markStarts(L, K)[tg.i];
-        act = { k: tg.k, i: tg.i, a: h.a, r, c, erase: false, t0: performance.now(), dur: tg.k === 'a' ? 1100 : 700, R };
+        act = { k: tg.k, i: tg.i, a: h.a, r, c, erase: false, t0: performance.now(), dur: tg.k === 'a' ? 1100 : 6000, R, spin0: spin };
+        if (tg.k === 't') act.tipW = recWorld(R, r, h.a, new THREE.Vector3()); // 마커 끝은 이 자리에 가만히
         markAnim = { R, k: tg.k, i: tg.i, a: h.a, c, p: 0 };
         D.onSound && D.onSound('marker');
       }
@@ -1370,14 +1372,20 @@ void main(){
       // 지금 손 위치
       let p = null, q = null;
       if (act) {
-        const t = clamp01((now - act.t0) / act.dur);
-        if (markAnim) { markAnim.p = act.erase ? clamp01((t - 0.15) / 0.75) : clamp01((t - 0.12) / 0.8); }
+        let t = clamp01((now - act.t0) / act.dur);
+        if (act.tipW) { // 곡: 판이 돈 만큼(spin은 줄어든다) 원이 그려짐. 내려 대는 0.25초 뒤부터
+          if (now - act.t0 < 250) act.spin0 = spin;
+          const pp = clamp01((act.spin0 - spin) / MARK_LEN); act.pp = pp; if (pp >= 1 && !act.end) act.end = now;
+          t = act.end ? 0.92 + 0.08 * clamp01((now - act.end) / 200) : Math.min(0.9, (now - act.t0) / act.dur);
+          if (now - act.t0 > act.dur) t = 1;
+        }
+        if (markAnim) { markAnim.p = act.tipW ? act.pp : act.erase ? clamp01((t - 0.15) / 0.75) : clamp01((t - 0.12) / 0.8); }
         if (record && now - redrawAt > 33) { redrawAt = now; const img = imgReady.get(lblSrc(label)) || null; drawRecord(record.userData.R, label, img); }
         if (record) {
           if (act.erase) { const w = act.r + Math.sin(t * 28) * 14, aa = act.a + Math.cos(t * 28) * 0.08 + t * 0.3; p = recWorld(act.R, w, aa, tmpV.clone()); p.y += 0.006; }
           else if (act.k === 'a') { const pp = clamp01((t - 0.12) / 0.8), tt = Math.PI * 2 * 1.1 * pp; p = recWorld(act.R, act.r + Math.sin(tt * 3 + act.a) * 4 + tt * 2.2, act.a + tt, tmpV.clone()); }
-          else { const pp = clamp01((t - 0.12) / 0.8); p = recWorld(act.R, act.r, act.a + MARK_LEN * pp, tmpV.clone()); }
-          const lift = act.erase ? 0 : Math.max(0, 1 - t / 0.12) * 0.05 + Math.max(0, (t - 0.92) / 0.08) * 0.05;
+          else { p = act.tipW.clone(); }
+          const lift = act.erase ? 0 : act.tipW ? Math.max(0, 1 - (now - act.t0) / 250) * 0.05 + Math.max(0, (t - 0.92) / 0.08) * 0.05 : Math.max(0, 1 - t / 0.12) * 0.05 + Math.max(0, (t - 0.92) / 0.08) * 0.05;
           p.y += lift;
         }
         if (t >= 1) {
@@ -1411,7 +1419,7 @@ void main(){
       return true;
     }
     function setColor(c) { bodyM.color.set(c); tipM.color.set(c); }
-    return { g, down, move, step, set, active: () => !!tool || !!act, busy: () => !!(tool || act || pickP > 0.001 || pickW > 0.001), drawing: () => !!act, setColor, hide(on) { g.visible = !on; if (on && tool) set(null); } };
+    return { g, down, move, step, set, active: () => !!tool || !!act, busy: () => !!(tool || act || pickP > 0.001 || pickW > 0.001), drawing: () => !!act, spinning: () => !!(act && act.tipW), setColor, hide(on) { g.visible = !on; if (on && tool) set(null); } };
   })();
   let speed45 = false, volume = 50, cueUp = 1, coverK = 0, coverT = 0, idle = 0, dragCtl = null;
   // 마지막으로 뭔가 바뀐 시각(만짐·라벨·색·볼륨…). 2초 넘게 조용하면 프레임을 낮춘다(배터리)
@@ -1894,7 +1902,7 @@ void main(){
     const dt = Math.min(calm ? 0.6 : 0.05, (now - loop.last) / 1000); loop.last = now;
     const busy = !!drop;
     // 플래터: 재생 중이면 33⅓ rpm까지 0.8초에 올라가고, 멈추면 천천히 선다
-    const target = (playing || cue) && !busy ? RPS * Math.PI * 2 : 0;
+    const target = (playing || cue || tools.spinning()) && !busy ? RPS * Math.PI * 2 : 0; // 멈춰 있어도 마커로 원을 그리는 동안은 돎
     if (!grab) { vel += (target - vel) * Math.min(1, dt * (target ? 2.6 : 1.6)); spin -= vel * dt; }
     parts.platter.rotation.y = spin;
     // 톤암: 판을 가는 중엔 쉼 자리, 재생 중이면 곡 진행에 따라 안쪽으로. 움직이는 동안엔 들려 있다

@@ -2819,7 +2819,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   // 곡 사이 무음 홈 자리(누적 비율, 처음·끝 빼고)
   function labelMarks(k) {
     const tr = k && S.tracksFor === k && S.tracks ? S.tracks : null;
-    return { marks: marksFor(k, tr), tn: tr ? tr.length : 0 };
+    const it = S.st && S.st.item, cur = tr && k === S.lastKey && !S.pending ? trackIndex(it) : -1; // 지금 재생 중인 곡(마커가 그 시작선에 원)
+    return { marks: marksFor(k, tr), tn: tr ? tr.length : 0, cur };
   }
   function trackGaps() {
     if (!S.tracks || S.tracks.length < 2) return null;
