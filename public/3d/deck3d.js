@@ -908,24 +908,28 @@ void main(){
   }
   function markStroke(g, m, r, a, len, c, al, w) {
     g.save(); g.lineCap = 'round'; g.strokeStyle = c;
-    // 펠트 마커: 진한 한 줄 + 가장자리 옅은 결 두 줄 + 시작 쪽 짧은 세로 금(시작선 표시)
-    g.globalAlpha = 0.82 * al; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, a - len, a); g.stroke(); // 판이 돌며 그려지므로 a(처음 닿은 곳)에서 거꾸로
-    g.globalAlpha = 0.3 * al; g.lineWidth = w * 0.35;
-    g.beginPath(); g.arc(m, m, r + w * 0.42, a - len * 0.96, a - 0.02); g.stroke();
-    g.beginPath(); g.arc(m, m, r - w * 0.4, a - len, a - 0.04); g.stroke();
-    if (len > 0.04) { g.globalAlpha = 0.85 * al; g.lineWidth = w * 0.7; const ca = Math.cos(a), sa = Math.sin(a); g.beginPath(); g.moveTo(m + ca * (r - 14), m + sa * (r - 14)); g.lineTo(m + ca * (r + 14), m + sa * (r + 14)); g.stroke(); }
+    // 페인트 마커: 바하마 블루 한 줄(검은 판에서도 보이게 가장자리 밝은 테 + 가운데 광택) + 시작 쪽 짧은 세로 금(시작선 표시)
+    const arc = (rr, a0, a1) => { g.beginPath(); g.arc(m, m, rr, a0, a1); g.stroke(); };
+    g.globalAlpha = 0.5 * al; g.strokeStyle = '#5fb4dc'; g.lineWidth = w + 3; arc(r, a - len, a); // 판이 돌며 그려지므로 a(처음 닿은 곳)에서 거꾸로
+    g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = w; arc(r, a - len, a);
+    g.globalAlpha = 0.45 * al; g.strokeStyle = '#bfe6f7'; g.lineWidth = w * 0.22; arc(r - w * 0.18, a - len * 0.98, a - 0.03);
+    if (len > 0.04) {
+      const ca = Math.cos(a), sa = Math.sin(a), tick = (lw, col, k) => { g.globalAlpha = k * al; g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(m + ca * (r - 16), m + sa * (r - 16)); g.lineTo(m + ca * (r + 16), m + sa * (r + 16)); g.stroke(); };
+      tick(w * 0.7 + 3, '#5fb4dc', 0.5); tick(w * 0.7, c, 1);
+    }
     g.restore();
   }
   function markLoop(g, m, r, a, p, c, al) {
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c;
     const end = Math.PI * 2 * 1.1 * p, N = Math.max(2, Math.ceil(end / 0.04));
-    for (const [w, k, o] of [[11, 0.8, 0], [4, 0.3, 4.5], [4, 0.3, -4.5]]) {
-      g.globalAlpha = k * al; g.lineWidth = w; g.beginPath();
+    for (const [w, k, o, col] of [[14, 0.5, 0, '#5fb4dc'], [11, 1, 0, c], [2.4, 0.45, -2, '#bfe6f7']]) {
+      g.globalAlpha = k * al; g.lineWidth = w; g.strokeStyle = col; g.beginPath();
       for (let i = 0; i <= N; i++) { const t = (i / N) * end, rr = r + o + Math.sin(t * 3 + a) * 4 + t * 2.2; const x = m + Math.cos(a + t) * rr, y = m + Math.sin(a + t) * rr; i ? g.lineTo(x, y) : g.moveTo(x, y); }
       g.stroke();
     }
     g.restore();
   }
+  const MARK_C = '#026395'; // 표시 색은 바하마 블루 하나(2026-11-30 사용자 요청)
   const MARK_LEN = Math.PI * 2 * 1.04; // 곡 시작선을 한 바퀴 원으로(살짝 겹치게). 마커는 가만히 대고 판이 돌며 그려짐(2026-11-30 사용자 요청)
   function drawMarks(g, m, K, L, R) {
     const M = (L && L.marks) || {}, an = markAnim && markAnim.R === R ? markAnim : null;
@@ -933,12 +937,12 @@ void main(){
     const al = (k, i) => (an && an.erase && an.k === k && an.i === i ? 1 - an.p : 1);
     if (starts) for (const [i0, x] of Object.entries(M.tk || {})) {
       const i = +i0; if (!starts[i] || (an && !an.erase && an.k === 't' && an.i === i)) continue;
-      markStroke(g, m, starts[i], x.a, MARK_LEN, x.c, al('t', i), 9);
+      markStroke(g, m, starts[i], x.a, MARK_LEN, MARK_C, al('t', i), 9);
     }
-    if (M.al && !(an && !an.erase && an.k === 'a')) markLoop(g, m, K.lr + 18, M.al.a, 1, M.al.c, al('a', 0));
+    if (M.al && !(an && !an.erase && an.k === 'a')) markLoop(g, m, K.lr + 18, M.al.a, 1, MARK_C, al('a', 0));
     if (an && !an.erase) {
-      if (an.k === 'a') markLoop(g, m, K.lr + 18, an.a, an.p, an.c, 1);
-      else if (starts && starts[an.i]) markStroke(g, m, starts[an.i], an.a, MARK_LEN * an.p, an.c, 1, 9);
+      if (an.k === 'a') markLoop(g, m, K.lr + 18, an.a, an.p, MARK_C, 1);
+      else if (starts && starts[an.i]) markStroke(g, m, starts[an.i], an.a, MARK_LEN * an.p, MARK_C, 1, 9);
     }
   }
   // 판(레코드): 홈 무늬 + 가운데 라벨을 캔버스 하나에 그린다
@@ -1249,28 +1253,57 @@ void main(){
   const tools = (() => {
     const g = new THREE.Group(); g.position.set(-0.3, -0.196, 0.9); g.scale.setScalar(0.72); deck.add(g);
     const FL = 0; // 묶음 안 바닥 높이
-    // 마커(지름 1.6cm · 길이 13cm 비율): 앨범 색 몸통 + 흰 띠 + 검은 뚜껑 + 펠트 끝
-    const bodyM = new THREE.MeshStandardMaterial({ color: 0x2f9fd8, roughness: 0.42, metalness: 0.05 });
-    const capM = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.38 });
-    const bandM = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f4f4f5'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#18181b'; x.font = '700 30px "JetBrains Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('T/L/L  MARKER', 128, 33); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }); })();
-    const tipM = new THREE.MeshStandardMaterial({ color: 0x2f9fd8, roughness: 0.9 });
-    const MR = 0.034, ML = 0.42;
+    // 마커(2026-11-30 v1.27.1 사용자 '바하마 블루로 통일, 디자인 예쁘게'): 페인트 마커. 바하마 블루 광택 몸통(클리어코트) · 흰 띠 인쇄 ·
+    // 크롬 코·끝 고리 · 짙은 남색 골 진 손잡이 · 잉크 밴 펠트 끝. 뚜껑도 바하마 블루 + 크롬 클립. 쉴 땐 뚜껑을 닫고 눕혀 둠, 집으면 뚜껑은 바닥에 남음
+    const BLUE = 0x026395;
+    const bodyM = new THREE.MeshPhysicalMaterial({ color: BLUE, roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.12 });
+    const navyM = new THREE.MeshStandardMaterial({ color: 0x0b2233, roughness: 0.72 });
+    const chromeM = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, metalness: 1, roughness: 0.18 });
+    const tipM = new THREE.MeshStandardMaterial({ color: 0x0a5a86, roughness: 0.95 });
+    const bandM = (() => {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#f5f7f9'; x.fillRect(0, 0, 1024, 128);
+      x.fillStyle = '#026395'; x.fillRect(0, 0, 1024, 10); x.fillRect(0, 118, 1024, 10);
+      for (const ox of [0, 512]) { // 몸통을 한 바퀴 돌며 두 번(어느 쪽에서 봐도 글자)
+        x.fillStyle = '#026395'; x.beginPath(); x.arc(ox + 70, 64, 30, 0, 7); x.fill();
+        x.fillStyle = '#f5f7f9'; x.beginPath(); x.arc(ox + 70, 64, 9, 0, 7); x.fill();
+        x.strokeStyle = 'rgba(245,247,249,.55)'; x.lineWidth = 2; for (const r of [16, 22]) { x.beginPath(); x.arc(ox + 70, 64, r, 0, 7); x.stroke(); }
+        x.fillStyle = '#0b2233'; x.textBaseline = 'middle';
+        x.font = '700 52px "Space Grotesk", sans-serif'; x.fillText('T/L/L', ox + 118, 58);
+        x.font = '600 20px "JetBrains Mono", monospace'; x.fillStyle = '#026395'; x.fillText('PAINT MARKER · FINE', ox + 290, 66);
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      return new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
+    })();
+    const MR = 0.034;
+    const lathe = (pts, m, seg = 40) => { const o = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), m); return o; };
     // pen: 원점 = 펠트 끝, +Y = 몸통 쪽
     const pen = new THREE.Group();
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(MR * 0.42, 0.05, 16), tipM); tip.rotation.x = Math.PI; tip.position.y = 0.025;
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(MR * 0.55, MR * 0.8, 0.035, 20), capM); neck.position.y = 0.066;
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(MR, MR, ML, 24), bodyM); body.position.y = 0.084 + ML / 2;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(MR * 1.005, MR * 1.005, 0.12, 24, 1, true), bandM); band.position.y = 0.084 + ML * 0.55;
-    const end = new THREE.Mesh(new THREE.CylinderGeometry(MR * 0.92, MR, 0.02, 24), capM); end.position.y = 0.084 + ML + 0.01;
-    pen.add(tip, neck, body, band, end);
+    pen.add(
+      lathe([[0, 0], [0.004, 0.0015], [0.0085, 0.006], [0.0105, 0.014], [0.011, 0.03]], tipM, 24),                               // 펠트 끝
+      lathe([[0.011, 0.028], [0.016, 0.034], [0.024, 0.05], [0.029, 0.066], [0.03, 0.074]], chromeM),                             // 크롬 코
+      lathe([[0.03, 0.074], [0.031, 0.078], [0.031, 0.158], [0.033, 0.162]], navyM),                                               // 손잡이
+      lathe([[0.033, 0.162], [MR, 0.168], [MR, 0.452]], bodyM),                                                                     // 몸통
+      lathe([[MR * 1.003, 0.22], [MR * 1.003, 0.37]], bandM),                                                                       // 흰 띠
+      lathe([[MR, 0.452], [MR * 1.03, 0.456], [MR * 1.03, 0.466], [MR, 0.47]], chromeM),                                            // 끝 고리
+      lathe([[MR, 0.47], [MR * 0.98, 0.49], [MR * 0.8, 0.505], [MR * 0.45, 0.513], [0, 0.515]], bodyM),                             // 둥근 끝
+    );
+    for (let i = 0; i < 5; i++) { const rg = new THREE.Mesh(new THREE.TorusGeometry(0.0312, 0.0022, 6, 32), navyM); rg.rotation.x = Math.PI / 2; rg.position.y = 0.09 + i * 0.015; pen.add(rg); } // 손잡이 골
     pen.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     const cap = new THREE.Group();
-    const capB = new THREE.Mesh(new THREE.CylinderGeometry(MR * 1.12, MR * 1.12, 0.13, 24), capM); capB.position.y = 0.065;
-    const clip = new THREE.Mesh(new RoundedBoxGeometry(0.018, 0.1, 0.012, 2, 0.004), capM); clip.position.set(0, 0.07, MR * 1.2);
-    cap.add(capB, clip); cap.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    // 바닥에 눕힌 자리(끝이 앞 오른쪽)
-    const penRest = { p: new THREE.Vector3(0.08, FL + MR, 0.1), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.25, -Math.PI / 2)) };
-    const capRest = { p: new THREE.Vector3(0.0, FL + MR * 1.12, 0.14), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, Math.PI / 2)) };
+    const CR = 0.041;
+    cap.add(
+      lathe([[0, -0.016], [CR * 0.5, -0.0145], [CR * 0.85, -0.009], [CR, 0.0], [CR, 0.15], [CR * 0.95, 0.155], [0.0335, 0.155]], bodyM), // 둥근 머리 + 몸통(입구는 마커 몸통에 맞게)
+      lathe([[CR * 1.004, 0.128], [CR * 1.03, 0.132], [CR * 1.03, 0.146], [CR * 1.004, 0.15]], chromeM),                                   // 입구 고리
+    );
+    const clipG = new THREE.Group(); clipG.position.set(0, 0, CR);
+    const clipBar = new THREE.Mesh(new RoundedBoxGeometry(0.016, 0.11, 0.008, 2, 0.003), chromeM); clipBar.position.set(0, 0.072, 0.007);
+    const clipFoot = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 12, 8), chromeM); clipFoot.position.set(0, 0.018, 0.004);
+    clipG.add(clipBar, clipFoot); cap.add(clipG);
+    cap.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // 바닥에 눕힌 자리(끝이 왼쪽, 몸통은 오른쪽으로). 뚜껑을 닫은 채 → 바닥에 닿는 건 뚜껑 둘레라 그만큼 띄움
+    const penRest = { p: new THREE.Vector3(0.08, FL + CR, 0.1), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.25, -Math.PI / 2)) };
+    const capRest = { p: penRest.p.clone(), q: penRest.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 2.2, 0))) }; // 클립이 비스듬히 위로
     pen.position.copy(penRest.p); pen.quaternion.copy(penRest.q); g.add(pen);
     cap.position.copy(capRest.p); cap.quaternion.copy(capRest.q); g.add(cap);
     // 휴대용 티슈(11 × 7.5 × 3cm 비율): 비닐 포장 + 위 틈으로 한 장이 삐져나옴
@@ -1278,7 +1311,7 @@ void main(){
     const packTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 352; const x = c.getContext('2d');
       const gr = x.createLinearGradient(0, 0, 512, 352); gr.addColorStop(0, '#eef2f5'); gr.addColorStop(1, '#d9e2e8'); x.fillStyle = gr; x.fillRect(0, 0, 512, 352);
       x.strokeStyle = 'rgba(120,140,160,.35)'; x.lineWidth = 3; for (let i = -6; i < 14; i++) { x.beginPath(); x.moveTo(i * 48, 352); x.lineTo(i * 48 + 352, 0); x.stroke(); }
-      x.fillStyle = '#2b3440'; x.font = '700 44px "Space Grotesk", sans-serif'; x.textAlign = 'center'; x.fillText('T/L/L', 256, 260); x.font = '500 22px "JetBrains Mono", monospace'; x.fillText('RECORD WIPES · SOFT', 256, 300);
+      x.fillStyle = '#026395'; x.font = '700 44px "Space Grotesk", sans-serif'; x.textAlign = 'center'; x.fillText('T/L/L', 256, 260); x.font = '500 22px "JetBrains Mono", monospace'; x.fillText('RECORD WIPES · SOFT', 256, 300);
       x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(80, 150, 352, 10);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
     const packM = new THREE.MeshPhysicalMaterial({ map: packTex, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25 });
@@ -1287,8 +1320,8 @@ void main(){
       const r = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5);
       for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, Math.sin(x * 40 + y * 13) * 0.008 + r() * 0.012 + (y / h + 0.5) ** 2 * 0.03); }
       ge.computeVertexNormals(); return ge; };
-    const tissueM = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.95, side: THREE.DoubleSide });
-    const peek = new THREE.Mesh(sheetGeo(0.17, 0.09, 7), tissueM); peek.position.set(0, 0.125, 0.02); peek.rotation.set(-0.15, 0, 0.08); peek.castShadow = true; pack.add(peek);
+    const tissueM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x3a3d42, roughness: 0.95, side: THREE.DoubleSide }); // 얇은 종이라 그늘에서도 희게
+    const peek = new THREE.Mesh(sheetGeo(0.17, 0.1, 7), tissueM); peek.position.set(0, 0.145, 0.0); peek.rotation.set(-0.35, 0, 0.06); pack.add(peek);
     // 손에 드는 한 장(살짝 뭉친 네모)
     const wipe = new THREE.Mesh(sheetGeo(0.16, 0.16, 31), tissueM); wipe.visible = false; wipe.castShadow = true; scene.add(wipe);
     // 누르는 자리(보이지 않는 넉넉한 상자)
@@ -1343,14 +1376,14 @@ void main(){
       const tg = target(R, L, K, h.rpx, tool === 'tissue');
       hold = h.world;
       if (tool === 'tissue') {
-        act = { k: tg ? tg.k : '', i: tg ? tg.i : -1, a: h.a, r: h.rpx, erase: true, t0: performance.now(), dur: 900, R, miss: !tg };
+        act = { k: tg ? tg.k : '', i: tg ? tg.i : -1, a: h.a, r: h.rpx, erase: true, t0: performance.now(), dur: 900, R, miss: !tg, key: L && L.mk };
         markAnim = tg ? { R, k: tg.k, i: tg.i, erase: true, p: 0 } : null;
         D.onSound && D.onSound('tissue');
       } else {
-        if (tg.k === 't' && tg.i < 0) { D.onMark && D.onMark({ k: 't', i: -1 }); return true; }
-        const c = D.setAccent.glow || '#2f9fd8';
+        if (tg.k === 't' && tg.i < 0) { D.onMark && D.onMark({ k: 't', i: -1, key: L && L.mk }); return true; }
+        const c = MARK_C;
         const r = tg.k === 'a' ? K.lr + 18 : markStarts(L, K)[tg.i];
-        act = { k: tg.k, i: tg.i, a: h.a, r, c, erase: false, t0: performance.now(), dur: tg.k === 'a' ? 1100 : 6000, R, spin0: spin };
+        act = { k: tg.k, i: tg.i, a: h.a, r, c, erase: false, t0: performance.now(), dur: tg.k === 'a' ? 1100 : 6000, R, spin0: spin, key: L && L.mk };
         if (tg.k === 't') act.tipW = recWorld(R, r, h.a, new THREE.Vector3()); // 마커 끝은 이 자리에 가만히
         markAnim = { R, k: tg.k, i: tg.i, a: h.a, c, p: 0 };
         D.onSound && D.onSound('marker');
@@ -1390,7 +1423,7 @@ void main(){
         }
         if (t >= 1) {
           const a = act; act = null; markAnim = null;
-          if (!a.miss) D.onMark && D.onMark({ k: a.k, i: a.i, a: +a.a.toFixed(3), c: a.c, on: !a.erase });
+          if (!a.miss) D.onMark && D.onMark({ k: a.k, i: a.i, a: +a.a.toFixed(3), on: !a.erase, key: a.key }); // key = 그을 때 판(그새 판이 바뀌어도 그 판 곡으로)
           if (record) { const img = imgReady.get(lblSrc(label)) || null; drawRecord(record.userData.R, label, img); }
         }
       }
@@ -1418,8 +1451,7 @@ void main(){
       }
       return true;
     }
-    function setColor(c) { bodyM.color.set(c); tipM.color.set(c); }
-    return { g, down, move, step, set, active: () => !!tool || !!act, busy: () => !!(tool || act || pickP > 0.001 || pickW > 0.001), drawing: () => !!act, spinning: () => !!(act && act.tipW), setColor, hide(on) { g.visible = !on; if (on && tool) set(null); } };
+    return { g, down, move, step, set, active: () => !!tool || !!act, busy: () => !!(tool || act || pickP > 0.001 || pickW > 0.001), drawing: () => !!act, spinning: () => !!(act && act.tipW), cancel() { if (act) { act = null; markAnim = null; } }, hide(on) { g.visible = !on; if (on && tool) set(null); } };
   })();
   let speed45 = false, volume = 50, cueUp = 1, coverK = 0, coverT = 0, idle = 0, dragCtl = null;
   // 마지막으로 뭔가 바뀐 시각(만짐·라벨·색·볼륨…). 2초 넘게 조용하면 프레임을 낮춘다(배터리)
@@ -1731,7 +1763,7 @@ void main(){
     if (!parts) return;
     idle = 0;
     if (dig.active()) { e.preventDefault(); dig.pointerdown(e); return; }
-    if (hitControl(e) === 'dig') { e.preventDefault(); touchAt = performance.now(); dig.enter(); return; }
+    if (hitControl(e) === 'dig') { e.preventDefault(); touchAt = performance.now(); tools.set(null); dig.enter(); return; }
     // 덮개가 닫혀 있으면 먼저 연다
     if (coverK > 0.3) { coverT = 0; D.onSound && D.onSound('cover'); e.preventDefault(); return; }
     const act = hitControl(e);
@@ -2131,6 +2163,7 @@ void main(){
     phono.drop(P.L, slam, imgReady.get(a.img) || null);
   }
   D.drop = (a, slam) => {
+    tools.cancel(); // 긋는 중에 판이 바뀌면 그만(엉뚱한 판에 남지 않게)
     bar.newIce && bar.newIce(); // 판을 바꾸면 새 얼음
     if (deckMode === 'phono' && phono) { phonoDrop(a, slam); return; }
     ++preparing; idle = 0; coverT = 0;
@@ -2162,7 +2195,6 @@ void main(){
   D.setAccent = (main, glow) => {
     const k = main + glow; if (k === D.setAccent.last) return; D.setAccent.last = k; poke = performance.now();
     const m = new THREE.Color(main), g = new THREE.Color(glow);
-    D.setAccent.glow = glow; tools.setColor(glow);
     if (D._cartM) D._cartM.color.copy(m);
     if (D._klM) D._klM.color.copy(m);
     if (D._lens) { D._lens.material.color.copy(g); D._lens.material.emissive.copy(g).multiplyScalar(0.8); }
