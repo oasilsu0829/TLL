@@ -85,6 +85,13 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 정보 창: 장르·칸·제목·아티스트·곡 수·레이블·왜·장르 설명·곡 목록(누르면 그 곡부터) · 턴테이블에 올리기 · 크레이트에 담기(DIG 크레이트 c-dig, T/L/L 폴더 기본) · 좋아요/별로(장르 단위) · 다시 섞기 · 다른 카드
   - 기록 LS dig.v1 { fb: {장르: {v, u}}, seen: {판 키: {t, g, miss?}}, recent } → fb·seen은 계정 문서 doc.dig로 동기화(merge.js cleanDig/mergeDig, magFold/magOut에 같이). 대표 앨범을 다 보면 그 장르는 안 나옴 → 지도에 앨범을 더 넣을 것
   - 확인: 로컬 Playwright(가짜 MusicCore, swiftshader): 1280×800 · 1180×820 · 390×844에서 덱 누름 → 카메라 이동 → 섞기 → 세 장 → 공개 → 담기·좋아요 → 턴테이블에 올리기(카메라 복귀 후 재생), 다시 섞기 · Esc · 섞는 중 × 닫기, 오류 0. 실제 Spotify 찾기 적중률·MusicBrainz·폰 성능·전축 모드에서 덱 위치는 미확인
+- 좋아요(2026-11-30, v1.27.0, 사용자 요청 '앨범·곡 단위 좋아요. 마커로 LP 시작선에 직접 표시, 계속 남고 지울 수도. 마커·티슈는 눌러서 사용, 턴테이블 옆. 트랙 옆 좋아요 버튼과 연동', 저장은 'T/L/L 안에만'(Spotify 보관함 안 씀))
+  - 기록: 계정 문서 doc.likes { t: {곡 id: L}, a: {앨범·플레이리스트 id: L} }, L = { v 1|0, u, a(판 위 각), c(그은 색 = 그때 앨범 포인트 색 --main-glow), n, ar, al? }. merge.js cleanLikes/mergeLikes(항목마다 u 늦은 쪽, 지움 v 0은 90일, 곡 800·앨범 400), test/music.mjs
+  - 3D(deck3d.js tools): 턴테이블 왼쪽 앞 바닥(카드덱 왼쪽)에 마커(앨범 색 몸통, 뚜껑은 바닥에 남음)와 휴대용 티슈. 누르면 집어 들고(같은 것·판 밖·Esc = 내려놓기) 판(홈 쪽)을 누르면 지금 재생 중인 곡(L.cur, index.html labelMarks의 trackIndex. 모르면 누른 자리에서 가까운 곡)의 시작선(drawRecord markStarts: 첫 곡 = 홈 바깥, 나머지 = 무음 홈 바로 안쪽)에 원(사용자 요청 '마커는 가만히, 판이 돌며 원으로'): 마커 끝은 누른 각도·그 반지름에 고정, 판이 돈 만큼(spin) 한 바퀴 그려짐(멈춰 있으면 그리는 동안만 플래터를 돌림 tools.spinning), 시작 금 하나. 라벨 근처면 라벨 둘레 동그라미(앨범, 마커가 따라 돎). 티슈는 가장 가까운 표시를 문질러 지움(0.9초)
+    표시는 판 그림(캔버스)에 그려 판과 같이 돈다. L.marks = { al: {a, c} | null, tk: {곡 번호: {a, c}} } + L.tn(곡 수)을 index.html labelMarks·marksFor가 setLabel·drop·prebuild에 실어 줌. 끝나면 D.onMark({k:'t'|'a', i, a, c, on}) → index.html setLike. 곡 목록이 아직이면 '트랙 목록을 불러오는 중'
+    전축 모드에선 도구가 숨음(setMode). 불빛은 더하지 않음. 소리 sfx.marker · cap · tissue
+  - 트랙 목록: 줄마다 하트(.lk) + 좋아요한 곡 이름에 그은 색 형광펜, 목록 머리(#tkLike)에 앨범 하트. 하트로 좋아요하면 각은 곡 id 해시(angOf)
+  - 확인: 로컬 Playwright(swiftshader, 가짜 Spotify): 1280×800에서 마커 → 곡 줄 · 라벨 동그라미, 티슈 → 지움, 하트 ↔ 판 표시 연동, 390×844 도구 보임, 오류 0. 실제 폰 터치·소리는 미확인
 - 테스트: `npm test` (test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조

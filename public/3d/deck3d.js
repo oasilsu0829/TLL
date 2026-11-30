@@ -898,6 +898,49 @@ void main(){
       busy: () => pf0 >= 0 || dk0 >= 0 || hold0 >= 0 || ribGrow < 1 || exh.some((q) => q.age >= 0) || steam.some((q) => q.age !== -1) || ring >= 0 || rip0 >= 0 || Math.abs(turnT - turn) > 0.002 || Math.abs(turnV) > 0.002 };
   })();
 
+  // 좋아요 표시(2026-11-30): 판 위 곡 시작선에 마커로 그은 줄 · 앨범은 라벨 둘레 동그라미. L.marks = { al: { a, c } | null, tk: { 곡 번호: { a, c } } }
+  // a = 판 그림 위 각(라디안), c = 그을 때 앨범 색. markAnim = 지금 긋는/지우는 중인 것(그 판에만)
+  let markAnim = null;
+  function markStarts(L, K) {
+    const GO = K.go, GI = K.gi, gaps = L && L.tracks, n = L && L.tn;
+    if (gaps && gaps.length) return [0, ...gaps].map((f, i) => (i ? GO - f * (GO - GI) - Math.max(1.5, Math.min(7, 280 / gaps.length)) / 2 - 4 : GO - 3));
+    return n === 1 ? [GO - 3] : null;
+  }
+  function markStroke(g, m, r, a, len, c, al, w) {
+    g.save(); g.lineCap = 'round'; g.strokeStyle = c;
+    // 펠트 마커: 진한 한 줄 + 가장자리 옅은 결 두 줄 + 시작 쪽 짧은 세로 금(시작선 표시)
+    g.globalAlpha = 0.82 * al; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, a - len, a); g.stroke(); // 판이 돌며 그려지므로 a(처음 닿은 곳)에서 거꾸로
+    g.globalAlpha = 0.3 * al; g.lineWidth = w * 0.35;
+    g.beginPath(); g.arc(m, m, r + w * 0.42, a - len * 0.96, a - 0.02); g.stroke();
+    g.beginPath(); g.arc(m, m, r - w * 0.4, a - len, a - 0.04); g.stroke();
+    if (len > 0.04) { g.globalAlpha = 0.85 * al; g.lineWidth = w * 0.7; const ca = Math.cos(a), sa = Math.sin(a); g.beginPath(); g.moveTo(m + ca * (r - 14), m + sa * (r - 14)); g.lineTo(m + ca * (r + 14), m + sa * (r + 14)); g.stroke(); }
+    g.restore();
+  }
+  function markLoop(g, m, r, a, p, c, al) {
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c;
+    const end = Math.PI * 2 * 1.1 * p, N = Math.max(2, Math.ceil(end / 0.04));
+    for (const [w, k, o] of [[11, 0.8, 0], [4, 0.3, 4.5], [4, 0.3, -4.5]]) {
+      g.globalAlpha = k * al; g.lineWidth = w; g.beginPath();
+      for (let i = 0; i <= N; i++) { const t = (i / N) * end, rr = r + o + Math.sin(t * 3 + a) * 4 + t * 2.2; const x = m + Math.cos(a + t) * rr, y = m + Math.sin(a + t) * rr; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+    g.restore();
+  }
+  const MARK_LEN = Math.PI * 2 * 1.04; // 곡 시작선을 한 바퀴 원으로(살짝 겹치게). 마커는 가만히 대고 판이 돌며 그려짐(2026-11-30 사용자 요청)
+  function drawMarks(g, m, K, L, R) {
+    const M = (L && L.marks) || {}, an = markAnim && markAnim.R === R ? markAnim : null;
+    const starts = markStarts(L, K);
+    const al = (k, i) => (an && an.erase && an.k === k && an.i === i ? 1 - an.p : 1);
+    if (starts) for (const [i0, x] of Object.entries(M.tk || {})) {
+      const i = +i0; if (!starts[i] || (an && !an.erase && an.k === 't' && an.i === i)) continue;
+      markStroke(g, m, starts[i], x.a, MARK_LEN, x.c, al('t', i), 9);
+    }
+    if (M.al && !(an && !an.erase && an.k === 'a')) markLoop(g, m, K.lr + 18, M.al.a, 1, M.al.c, al('a', 0));
+    if (an && !an.erase) {
+      if (an.k === 'a') markLoop(g, m, K.lr + 18, an.a, an.p, an.c, 1);
+      else if (starts && starts[an.i]) markStroke(g, m, starts[an.i], an.a, MARK_LEN * an.p, an.c, 1, 9);
+    }
+  }
   // 판(레코드): 홈 무늬 + 가운데 라벨을 캔버스 하나에 그린다
   function recordTexture(K = LP) {
     const c = document.createElement('canvas'); c.width = c.height = 1024;
@@ -961,6 +1004,7 @@ void main(){
     g.fillText(clip(g, (L && L.artist) || '', 300), m, m + 58 + (lines.length - 1) * 20); g.globalAlpha = 1;
     g.fillStyle = '#d4d4d8'; g.beginPath(); g.arc(m, m + 118, 13, 0, 7); g.fill(); g.fillStyle = '#27272a'; g.beginPath(); g.arc(m, m + 118, 5, 0, 7); g.fill();
     }
+    drawMarks(g, m, K, L, R);
     // 판 위 먼지 몇 점(판과 같이 돈다)
     let x = [...((L && L.name) || 'x')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 2147483647, 11) || 11; const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, r = GI_PX + rnd() * (GO_PX - GI_PX); g.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.45})`; g.beginPath(); g.arc(m + Math.cos(a) * r, m + Math.sin(a) * r, 0.8 + rnd() * 1.6, 0, 7); g.fill(); }
@@ -1200,6 +1244,183 @@ void main(){
   // 카드덱(2026-11-26): 재떨이 왼쪽 앞. 누르면 카메라가 턴테이블 앞으로 와서 섞고 세 장(public/dig/table.js)
   const dig = createDigTable({ deck, scene, cam, renderer, lights: { spot: digSpot, front: digFront }, onState: (on) => { D._dig = on; poke = performance.now(); D.onDig && D.onDig(on); } });
   clickables.push(...dig.hits);
+  // 마커·티슈(2026-11-30 사용자 요청): 턴테이블 왼쪽 앞 바닥. 마커를 누르면 집어 들고 판을 누르면 그 곡 시작선에 줄(라벨 쪽이면 앨범 동그라미) = 좋아요.
+  // 티슈를 누르면 집어 들고 표시를 누르면 문질러 지움. 다시 누르면(같은 도구 · 빈 곳 · Esc) 내려놓음. 불빛은 더하지 않는다(셰이더 다시 만들기 방지)
+  const tools = (() => {
+    const g = new THREE.Group(); g.position.set(-0.3, -0.196, 0.9); g.scale.setScalar(0.72); deck.add(g);
+    const FL = 0; // 묶음 안 바닥 높이
+    // 마커(지름 1.6cm · 길이 13cm 비율): 앨범 색 몸통 + 흰 띠 + 검은 뚜껑 + 펠트 끝
+    const bodyM = new THREE.MeshStandardMaterial({ color: 0x2f9fd8, roughness: 0.42, metalness: 0.05 });
+    const capM = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.38 });
+    const bandM = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#f4f4f5'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#18181b'; x.font = '700 30px "JetBrains Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('T/L/L  MARKER', 128, 33); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }); })();
+    const tipM = new THREE.MeshStandardMaterial({ color: 0x2f9fd8, roughness: 0.9 });
+    const MR = 0.034, ML = 0.42;
+    // pen: 원점 = 펠트 끝, +Y = 몸통 쪽
+    const pen = new THREE.Group();
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(MR * 0.42, 0.05, 16), tipM); tip.rotation.x = Math.PI; tip.position.y = 0.025;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(MR * 0.55, MR * 0.8, 0.035, 20), capM); neck.position.y = 0.066;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(MR, MR, ML, 24), bodyM); body.position.y = 0.084 + ML / 2;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(MR * 1.005, MR * 1.005, 0.12, 24, 1, true), bandM); band.position.y = 0.084 + ML * 0.55;
+    const end = new THREE.Mesh(new THREE.CylinderGeometry(MR * 0.92, MR, 0.02, 24), capM); end.position.y = 0.084 + ML + 0.01;
+    pen.add(tip, neck, body, band, end);
+    pen.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    const cap = new THREE.Group();
+    const capB = new THREE.Mesh(new THREE.CylinderGeometry(MR * 1.12, MR * 1.12, 0.13, 24), capM); capB.position.y = 0.065;
+    const clip = new THREE.Mesh(new RoundedBoxGeometry(0.018, 0.1, 0.012, 2, 0.004), capM); clip.position.set(0, 0.07, MR * 1.2);
+    cap.add(capB, clip); cap.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    // 바닥에 눕힌 자리(끝이 앞 오른쪽)
+    const penRest = { p: new THREE.Vector3(0.08, FL + MR, 0.1), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.25, -Math.PI / 2)) };
+    const capRest = { p: new THREE.Vector3(0.0, FL + MR * 1.12, 0.14), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, Math.PI / 2)) };
+    pen.position.copy(penRest.p); pen.quaternion.copy(penRest.q); g.add(pen);
+    cap.position.copy(capRest.p); cap.quaternion.copy(capRest.q); g.add(cap);
+    // 휴대용 티슈(11 × 7.5 × 3cm 비율): 비닐 포장 + 위 틈으로 한 장이 삐져나옴
+    const pack = new THREE.Group(); pack.position.set(-0.22, FL, -0.06); pack.rotation.y = -0.35; g.add(pack);
+    const packTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 352; const x = c.getContext('2d');
+      const gr = x.createLinearGradient(0, 0, 512, 352); gr.addColorStop(0, '#eef2f5'); gr.addColorStop(1, '#d9e2e8'); x.fillStyle = gr; x.fillRect(0, 0, 512, 352);
+      x.strokeStyle = 'rgba(120,140,160,.35)'; x.lineWidth = 3; for (let i = -6; i < 14; i++) { x.beginPath(); x.moveTo(i * 48, 352); x.lineTo(i * 48 + 352, 0); x.stroke(); }
+      x.fillStyle = '#2b3440'; x.font = '700 44px "Space Grotesk", sans-serif'; x.textAlign = 'center'; x.fillText('T/L/L', 256, 260); x.font = '500 22px "JetBrains Mono", monospace'; x.fillText('RECORD WIPES · SOFT', 256, 300);
+      x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(80, 150, 352, 10);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const packM = new THREE.MeshPhysicalMaterial({ map: packTex, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    const box = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.1, 0.44, 4, 0.04), packM); box.position.y = 0.05; box.castShadow = true; box.receiveShadow = true; pack.add(box);
+    const sheetGeo = (w, h, seed) => { const ge = new THREE.PlaneGeometry(w, h, 10, 8), P = ge.attributes.position; let s = seed;
+      const r = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5);
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, Math.sin(x * 40 + y * 13) * 0.008 + r() * 0.012 + (y / h + 0.5) ** 2 * 0.03); }
+      ge.computeVertexNormals(); return ge; };
+    const tissueM = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.95, side: THREE.DoubleSide });
+    const peek = new THREE.Mesh(sheetGeo(0.17, 0.09, 7), tissueM); peek.position.set(0, 0.125, 0.02); peek.rotation.set(-0.15, 0, 0.08); peek.castShadow = true; pack.add(peek);
+    // 손에 드는 한 장(살짝 뭉친 네모)
+    const wipe = new THREE.Mesh(sheetGeo(0.16, 0.16, 31), tissueM); wipe.visible = false; wipe.castShadow = true; scene.add(wipe);
+    // 누르는 자리(보이지 않는 넉넉한 상자)
+    const hitM = new THREE.MeshBasicMaterial({ visible: false });
+    const penHit = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.56), hitM); penHit.position.set(0.08 + Math.cos(0.25) * 0.24, 0.05, 0.1 - Math.sin(0.25) * 0.24); penHit.rotation.y = Math.PI / 2 + 0.25; penHit.userData.act = 'marker'; g.add(penHit);
+    const packHit = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.52), hitM); packHit.position.set(-0.22, 0.08, -0.06); packHit.rotation.y = -0.35; packHit.userData.act = 'tissue'; g.add(packHit);
+    clickables.push(penHit, packHit);
+
+    let tool = null, hold = null;    // tool: 'marker' | 'tissue' | null. hold = 판 위 손 위치(세계)
+    const lastP = new THREE.Vector3(), lastW = new THREE.Vector3();
+    let pickP = 0, pickW = 0;        // 마커·티슈를 들고 있는 정도 0 → 1
+    let act = null;                  // { k, i, a, r(px), erase, t0, dur, R, done }
+    const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler();
+    const holdIdle = () => { const p = new THREE.Vector3(PLATTER.x - 0.22, REC_Y + 0.2, PLATTER.z + 0.48); return p; };
+    // 판 그림 좌표(px, 각) → 세계 좌표
+    function recWorld(R, rpx, a, out) {
+      out.set(Math.cos(a) * rpx / 512 * REC_R, 0.0045, Math.sin(a) * rpx / 512 * REC_R); return record.localToWorld(out);
+    }
+    function onRecord(e) { // 판 위면 { rpx, a }
+      if (!record) return null;
+      const h = recordAngle(e); if (!h || h.d > recK().r * 1.04) return null;
+      const w = hit.clone(); record.worldToLocal(w);
+      return { rpx: Math.hypot(w.x, w.z) / REC_R * 512, a: Math.atan2(w.z, w.x), world: hit.clone() };
+    }
+    function set(t) {
+      if (act) return;
+      if (t === tool) t = null;
+      if (tool === 'tissue' && t !== 'tissue') wipe.visible = false;
+      tool = t; hold = null; poke = performance.now();
+      D.onSound && D.onSound(t === 'marker' ? 'cap' : t === 'tissue' ? 'tissue' : 'cap');
+    }
+    function target(R, L, K, rpx, erase) {
+      const M = (L && L.marks) || {}, starts = markStarts(L, K);
+      if (erase) {
+        let best = null;
+        if (M.al && rpx < K.lr + 60) best = { k: 'a', i: 0, d: Math.abs(rpx - K.lr - 18) };
+        if (starts) for (const i0 of Object.keys(M.tk || {})) { const d = Math.abs(starts[+i0] - rpx); if (starts[+i0] && d < 46 && (!best || d < best.d)) best = { k: 't', i: +i0, d }; }
+        return best;
+      }
+      if (rpx < K.lr + 40) return { k: 'a', i: 0 };
+      if (!starts) return { k: 't', i: -1 };
+      if (L && L.cur >= 0 && starts[L.cur]) return { k: 't', i: L.cur }; // 지금 재생 중인 곡 시작선
+      let bi = 0; starts.forEach((r, i) => { if (Math.abs(r - rpx) < Math.abs(starts[bi] - rpx)) bi = i; });
+      return { k: 't', i: bi };
+    }
+    function down(e) { // 도구를 들고 판을 눌렀을 때. 처리했으면 true
+      if (!tool) return false;
+      if (act) return true;
+      const h = onRecord(e);
+      if (!h) { set(null); return true; } // 판 밖 = 내려놓기
+      const R = record.userData.R, K = record.userData.K || LP, L = label;
+      const tg = target(R, L, K, h.rpx, tool === 'tissue');
+      hold = h.world;
+      if (tool === 'tissue') {
+        act = { k: tg ? tg.k : '', i: tg ? tg.i : -1, a: h.a, r: h.rpx, erase: true, t0: performance.now(), dur: 900, R, miss: !tg };
+        markAnim = tg ? { R, k: tg.k, i: tg.i, erase: true, p: 0 } : null;
+        D.onSound && D.onSound('tissue');
+      } else {
+        if (tg.k === 't' && tg.i < 0) { D.onMark && D.onMark({ k: 't', i: -1 }); return true; }
+        const c = D.setAccent.glow || '#2f9fd8';
+        const r = tg.k === 'a' ? K.lr + 18 : markStarts(L, K)[tg.i];
+        act = { k: tg.k, i: tg.i, a: h.a, r, c, erase: false, t0: performance.now(), dur: tg.k === 'a' ? 1100 : 6000, R, spin0: spin };
+        if (tg.k === 't') act.tipW = recWorld(R, r, h.a, new THREE.Vector3()); // 마커 끝은 이 자리에 가만히
+        markAnim = { R, k: tg.k, i: tg.i, a: h.a, c, p: 0 };
+        D.onSound && D.onSound('marker');
+      }
+      return true;
+    }
+    function move(e) {
+      if (!tool || act) return !!tool;
+      const h = onRecord(e); hold = h ? h.world : null; poke = touchAt = performance.now();
+      el.style.cursor = h ? 'crosshair' : '';
+      return true;
+    }
+    let redrawAt = 0;
+    function step(now, dt) {
+      const busy = !!(tool || act || pickP > 0.001 || pickW > 0.001);
+      if (!busy) return false;
+      const wantP = tool === 'marker' || (act && !act.erase), wantW = tool === 'tissue' || (act && act.erase);
+      pickP += ((wantP ? 1 : 0) - pickP) * Math.min(1, dt * 7); pickW += ((wantW ? 1 : 0) - pickW) * Math.min(1, dt * 7);
+      // 지금 손 위치
+      let p = null, q = null;
+      if (act) {
+        let t = clamp01((now - act.t0) / act.dur);
+        if (act.tipW) { // 곡: 판이 돈 만큼(spin은 줄어든다) 원이 그려짐. 내려 대는 0.25초 뒤부터
+          if (now - act.t0 < 250) act.spin0 = spin;
+          const pp = clamp01((act.spin0 - spin) / MARK_LEN); act.pp = pp; if (pp >= 1 && !act.end) act.end = now;
+          t = act.end ? 0.92 + 0.08 * clamp01((now - act.end) / 200) : Math.min(0.9, (now - act.t0) / act.dur);
+          if (now - act.t0 > act.dur) t = 1;
+        }
+        if (markAnim) { markAnim.p = act.tipW ? act.pp : act.erase ? clamp01((t - 0.15) / 0.75) : clamp01((t - 0.12) / 0.8); }
+        if (record && now - redrawAt > 33) { redrawAt = now; const img = imgReady.get(lblSrc(label)) || null; drawRecord(record.userData.R, label, img); }
+        if (record) {
+          if (act.erase) { const w = act.r + Math.sin(t * 28) * 14, aa = act.a + Math.cos(t * 28) * 0.08 + t * 0.3; p = recWorld(act.R, w, aa, tmpV.clone()); p.y += 0.006; }
+          else if (act.k === 'a') { const pp = clamp01((t - 0.12) / 0.8), tt = Math.PI * 2 * 1.1 * pp; p = recWorld(act.R, act.r + Math.sin(tt * 3 + act.a) * 4 + tt * 2.2, act.a + tt, tmpV.clone()); }
+          else { p = act.tipW.clone(); }
+          const lift = act.erase ? 0 : act.tipW ? Math.max(0, 1 - (now - act.t0) / 250) * 0.05 + Math.max(0, (t - 0.92) / 0.08) * 0.05 : Math.max(0, 1 - t / 0.12) * 0.05 + Math.max(0, (t - 0.92) / 0.08) * 0.05;
+          p.y += lift;
+        }
+        if (t >= 1) {
+          const a = act; act = null; markAnim = null;
+          if (!a.miss) D.onMark && D.onMark({ k: a.k, i: a.i, a: +a.a.toFixed(3), c: a.c, on: !a.erase });
+          if (record) { const img = imgReady.get(lblSrc(label)) || null; drawRecord(record.userData.R, label, img); }
+        }
+      }
+      const p0 = p || (hold ? hold.clone().setY(hold.y + 0.03) : holdIdle());
+      // 마커: 끝이 p, 몸통은 오른쪽 위 화면 쪽으로 기움 / 티슈: p 위에 납작하게
+      const restW = (o) => g.localToWorld(o.p.clone());
+      const pr = restW(penRest);
+      if (wantP || pen.userData.out) {
+        if (wantP) lastP.copy(p0); const k = easeOut(clamp01(pickP)), p = lastP;
+        pen.userData.out = pickP > 0.02;
+        const wp = pr.lerp(p, k);
+        const hq = tmpQ.setFromEuler(tmpE.set(-0.55, 0.3, -0.5));
+        const rq = g.quaternion.clone().multiply(penRest.q);
+        pen.parent !== scene && scene.attach(pen);
+        pen.position.copy(wp).add(new THREE.Vector3(0, Math.sin(k * Math.PI) * 0.18, 0)); pen.quaternion.copy(rq).slerp(hq, k);
+        if (pickP < 0.02 && !wantP) { g.attach(pen); pen.position.copy(penRest.p); pen.quaternion.copy(penRest.q); pen.userData.out = false; }
+      }
+      if (wantW || wipe.visible) {
+        if (wantW) lastW.copy(p0); const k = easeOut(clamp01(pickW)), p = lastW;
+        const from = pack.localToWorld(peek.position.clone());
+        wipe.visible = pickW > 0.02; peek.visible = pickW < 0.5;
+        wipe.position.copy(from.lerp(p, k)).add(new THREE.Vector3(0, Math.sin(k * Math.PI) * 0.15, 0));
+        wipe.rotation.set(-Math.PI / 2 * k - 0.15 * (1 - k), 0.4, 0.1);
+        if (pickW < 0.02 && !wantW) { wipe.visible = false; peek.visible = true; }
+      }
+      return true;
+    }
+    function setColor(c) { bodyM.color.set(c); tipM.color.set(c); }
+    return { g, down, move, step, set, active: () => !!tool || !!act, busy: () => !!(tool || act || pickP > 0.001 || pickW > 0.001), drawing: () => !!act, spinning: () => !!(act && act.tipW), setColor, hide(on) { g.visible = !on; if (on && tool) set(null); } };
+  })();
   let speed45 = false, volume = 50, cueUp = 1, coverK = 0, coverT = 0, idle = 0, dragCtl = null;
   // 마지막으로 뭔가 바뀐 시각(만짐·라벨·색·볼륨…). 2초 넘게 조용하면 프레임을 낮춘다(배터리)
   let poke = 0, touchAt = 0; // poke: 깨우기(시간창 글자 등), touchAt: 손으로 만진 시각
@@ -1440,7 +1661,7 @@ void main(){
       n.position.copy(record.position); n.rotation.copy(record.rotation); p.remove(record); p.add(n);
       record = target = n; labelKey = ''; kindOn();
     }
-    const L = label, key = L ? [L.name, L.artist, L.img, (L.vc || []).join(), (L.tracks || []).map((f) => f.toFixed(3)).join(',')].join('|') : '';
+    const L = label, key = L ? [L.name, L.artist, L.img, (L.vc || []).join(), (L.tracks || []).map((f) => f.toFixed(3)).join(','), L.tn || 0, JSON.stringify(L.marks || 0)].join('|') : '';
     if (target === record && key === labelKey) return;
     poke = performance.now();
     if (target === record) labelKey = key;
@@ -1514,6 +1735,8 @@ void main(){
     // 덮개가 닫혀 있으면 먼저 연다
     if (coverK > 0.3) { coverT = 0; D.onSound && D.onSound('cover'); e.preventDefault(); return; }
     const act = hitControl(e);
+    if (act === 'marker' || act === 'tissue') { e.preventDefault(); touchAt = performance.now(); tools.set(act); return; }
+    if (tools.active()) { e.preventDefault(); touchAt = performance.now(); if (!drop && deckMode !== 'phono') tools.down(e); else tools.set(null); return; }
     if (act) {
       e.preventDefault();
       if (act === 'start') { press(ctl.start); D.onSound && D.onSound('click'); D.onButton && D.onButton('start'); }
@@ -1550,6 +1773,7 @@ void main(){
       return;
     }
     if (cigHold) return;
+    if (!grab && tools.active()) { const a2 = parts && hitControl(e); if (a2 === 'marker' || a2 === 'tissue') { el.style.cursor = 'pointer'; return; } tools.move(e); return; }
     if (!grab) { const act = parts && hitControl(e); if (act) { el.style.cursor = 'pointer'; return; } if (deckMode === 'phono') { el.style.cursor = ''; return; } const a = parts && recordAngle(e); el.style.cursor = a && a.d < recK().r && a.d > 0.04 && !drop ? 'grab' : ''; return; }
     const a = recordAngle(e); if (!a) return;
     let dphi = a.phi - grab.phi; if (dphi > Math.PI) dphi -= 2 * Math.PI; if (dphi < -Math.PI) dphi += 2 * Math.PI;
@@ -1596,6 +1820,7 @@ void main(){
       if (!d.handed) { scene.remove(d.disc); if (record && record.parent) record.parent.remove(record); record = d.disc; record.visible = true; record.position.set(0, REC_Y, 0); record.rotation.set(0, 0, 0); parts.platter.add(record); labelKey = d.key; kindOn(); }
     }
     if (!ph && phono) phono.finish();
+    if (ph) tools.set(null);
     // 턴테이블 숨기기: 불빛은 숨기지 않고(불빛 수 그대로) 세기만 0, 불빛이 든 묶음은 속을 하나씩
     const keep = new Set([floor, shadow, bar.g, bar.tray, dig.g, phono && phono.g, phLights.lamp, phLights.bell]);
     const vis = (o) => { if (o.isLight) return; let hasL = false; o.traverse((x) => { if (x.isLight) hasL = true; }); if (!hasL) { o.visible = !ph; return; } o.children.forEach(vis); };
@@ -1665,19 +1890,19 @@ void main(){
     if (document.hidden || window.MusicJamOn || !onScreen) { loop.last = now; requestAnimationFrame(loop); return; }
     // 조용할 때(멈춤 · 움직이는 것 없음 · 2초 넘게 안 만짐)는 초당 10번, 덮개가 닫혔으면 초당 2번만 그린다
     const phOn = !!(phono && phono.g.visible);
-    const calm = !(dig.active() || bar.busy() || (phOn && phono.busy()) || playing || grab || drop || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || fx.gaps.length) &&
+    const calm = !(dig.active() || tools.busy() || bar.busy() || (phOn && phono.busy()) || playing || grab || drop || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || fx.gaps.length) &&
       vel < 0.005 && Math.abs(yaw) < 0.001 && lift < 0.0005 && Math.abs(cueUp - 1) < 0.005 &&
       Math.abs(coverT - coverK) < 0.001 && Math.abs(nightT - night) < 0.001 &&
       Math.abs((0.25 - volume / 100 * 0.5) - ctl.knob.position.z) < 0.0005 && now - poke > 2000;
     // 시가 연기가 있어 조용할 때도 초당 15번(덮개 닫힘은 2번 그대로)
     if (calm && now - loop.last < (coverK > 0.99 ? 500 : 66)) { requestAnimationFrame(loop); return; }
     // 판만 도는 평소 재생은 초당 30번이면 충분하다(120Hz 화면에서 4배 덜 그림). 판 갈기·잡기·조작 중엔 매 프레임
-    const lively = !!(dig.lively() || grab || drop || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
+    const lively = !!(dig.lively() || tools.busy() || grab || drop || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
     if (!calm && !lively && now - loop.last < 31) { requestAnimationFrame(loop); return; }
     const dt = Math.min(calm ? 0.6 : 0.05, (now - loop.last) / 1000); loop.last = now;
     const busy = !!drop;
     // 플래터: 재생 중이면 33⅓ rpm까지 0.8초에 올라가고, 멈추면 천천히 선다
-    const target = (playing || cue) && !busy ? RPS * Math.PI * 2 : 0;
+    const target = (playing || cue || tools.spinning()) && !busy ? RPS * Math.PI * 2 : 0; // 멈춰 있어도 마커로 원을 그리는 동안은 돎
     if (!grab) { vel += (target - vel) * Math.min(1, dt * (target ? 2.6 : 1.6)); spin -= vel * dt; }
     parts.platter.rotation.y = spin;
     // 톤암: 판을 가는 중엔 쉼 자리, 재생 중이면 곡 진행에 따라 안쪽으로. 움직이는 동안엔 들려 있다
@@ -1694,6 +1919,7 @@ void main(){
     const onRec = playing && !busy && !far && yaw < -0.1;
     parts.lift.rotation.x = -lift - (onRec ? 0.0025 * (1 + Math.sin(spin)) : 0);
     if (drop) stepDrop(now);
+    tools.step(now, dt);
     const T = now / 1000;
     // 스트로브 착시: 속도가 맞으면 점이 멈춰 보이고, 잡거나 속도가 오르내리면 흘러간다
     const nominal = RPS * Math.PI * 2, apparent = vel > 0.05 || grab ? (grab ? -(grab.v || 0) : vel) - nominal : 0;
@@ -1936,6 +2162,7 @@ void main(){
   D.setAccent = (main, glow) => {
     const k = main + glow; if (k === D.setAccent.last) return; D.setAccent.last = k; poke = performance.now();
     const m = new THREE.Color(main), g = new THREE.Color(glow);
+    D.setAccent.glow = glow; tools.setColor(glow);
     if (D._cartM) D._cartM.color.copy(m);
     if (D._klM) D._klM.color.copy(m);
     if (D._lens) { D._lens.material.color.copy(g); D._lens.material.emissive.copy(g).multiplyScalar(0.8); }
@@ -1944,6 +2171,7 @@ void main(){
   };
   D.suspend = (on) => { D._off = !!on; renderer.domElement.style.display = on ? 'none' : ''; if (!on) { poke = performance.now(); resize(); } };
   D.grabbing = () => !!grab;
+  D.tool = () => tools.active(); D.toolDown = () => tools.set(null);
   D.dropping = () => !!drop || !!(phono && phono.dropping());
   D.setLabel = (L) => { label = L; if (!drop && !preparing && record) applyLabel(); if (phono && !phono.dropping() && !preparing) phono.setLabel(L); };
   D.preload = (url) => { if (url) loadImg(url); };
