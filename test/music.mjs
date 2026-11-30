@@ -64,3 +64,22 @@ assert.equal(m.folders['f-x'].name, '겨울'); assert.equal(m.folders['f-tll'].d
 assert.deepEqual(merge(q, p), m, '폴더도 순서를 바꿔도 같다');
 assert.ok(!('folders' in clean({ crates: {} })));
 console.log('music merge ok');
+
+// 좋아요(2026-11-30): 항목마다 u 늦은 쪽, 지움(v 0)도 이긴다, 이상한 색·id는 거름
+{
+  const T1 = '11dFghVXANMlKmJXsNCbNl', T2 = '7ouMYWpwJ422jRcDASZB7P';
+  const p1 = clean({ crates: {}, likes: { t: { [T1]: { v: 1, u: 100, a: 7, c: 'red', n: '곡', ar: '가수' }, '../x': { v: 1, u: 1 } }, a: { [A1.id]: { v: 1, u: 50, a: 1, c: '#AABBCC' } } } });
+  assert.equal(p1.likes.t[T1].c, '#2f9fd8');
+  assert.ok(p1.likes.t[T1].a < 6.2832);
+  assert.ok(!('../x' in p1.likes.t));
+  assert.equal(p1.likes.a[A1.id].c, '#aabbcc');
+  const q1 = clean({ crates: {}, likes: { t: { [T1]: { v: 0, u: 200 }, [T2]: { v: 1, u: 10, a: 0, c: '#000000' } } } });
+  const m1 = merge(p1, q1);
+  assert.equal(m1.likes.t[T1].v, 0);
+  assert.equal(m1.likes.t[T2].v, 1);
+  assert.equal(m1.likes.a[A1.id].v, 1);
+  assert.deepEqual(merge(q1, p1).likes, m1.likes);
+  // 오래된 지움 표시는 now가 있으면 치운다
+  const nw = 1e12, o = clean({ crates: {}, likes: { t: { [T1]: { v: 0, u: nw - 100 * 864e5 } } } }, nw);
+  assert.ok(!o.likes);
+}
