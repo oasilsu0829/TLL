@@ -93,6 +93,9 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - v1.27.1(같은 날 사용자 '마커 색 바하마 블루로 통일, 디자인 예쁘게, 연동 버그'): 색은 MARK_C·LIKE_C = #026395 하나(저장된 c는 무시, 앨범 색 따라가기 없앰). 판 위 줄은 바하마 블루 + 밝은 테(#5fb4dc)·가운데 광택(#bfe6f7)으로 검은 판에서도 보이게
     마커 모델: LatheGeometry 페인트 마커(펠트 끝 · 크롬 코 · 남색 골 손잡이 · 바하마 블루 클리어코트 몸통 · 흰 띠 T/L/L PAINT MARKER · 크롬 끝 고리) + 뚜껑(크롬 입구 고리·클립). 쉴 땐 뚜껑을 닫고 눕힘, 집으면 뚜껑만 바닥에 남음
     고친 버그: renderTracks가 곡이 같으면 다시 그리지 않아 동기화로 온 좋아요가 목록에 안 보였음 → likeSig(개수·최근 u)가 바뀌면 다시 그림, render마다 renderTracks 호출, 동기화·계정 바뀜 뒤에도 · 긋기 끝에 그때의 판 키(L.mk → onMark key)로 저장(전엔 지금 판 S.markKey), 판 갈기 시작하면 긋기 취소(tools.cancel) · 카드덱 누름·뒤로가기(Shell.back)에 든 도구 내려놓음
+  - v1.27.2 티슈 모션(같은 날 사용자 '티슈 모션이 조잡해'): 손에 든 한 장 wipe는 같은 꼭짓점(PlaneGeometry 0.26, 14×14)을 FLAT(뽑은 한 장)·PAD(네 겹 접은 도톰한 패드)·BALL(구긴 뭉치) 사이로 섞음(morph). 상태 TS.ph
+    out(0.7초: 팩 틈 peek에서 위로 쭉 → 접으며 판 위로, 다음 장이 틈에서 올라옴 peek.scale) · hold(살랑) · wipe(act 1.5초: 내려 눌러 납작 → 그 표시 반지름에서 홈을 따라 앞뒤 세 번, 점점 작게 → 들어 올림, 표시는 0.18~0.8 사이 사라짐) · toss(0.76초: 구겨 BALL → 왼쪽 뒤로 포물선, 작아짐, sfx.crumple, 끝나면 손이 빔 tool null) · back(도로 넣기: 패드를 펴며 틈으로)
+    던지는·넣는 중엔 눌러도 무시. 확인은 Playwright clock.pauseAt + runFor로 프레임 고정
   - 트랙 목록: 줄마다 하트(.lk) + 좋아요한 곡 이름에 그은 색 형광펜, 목록 머리(#tkLike)에 앨범 하트. 하트로 좋아요하면 각은 곡 id 해시(angOf)
   - 확인: 로컬 Playwright(swiftshader, 가짜 Spotify): 1280×800에서 마커 → 곡 줄 · 라벨 동그라미, 티슈 → 지움, 하트 ↔ 판 표시 연동, 390×844 도구 보임, 오류 0. 실제 폰 터치·소리는 미확인
 - 테스트: `npm test` (test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)

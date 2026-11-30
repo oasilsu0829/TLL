@@ -2280,6 +2280,13 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
         const t = at();
         noise(t, 0.03, { f: jit(4200), q: 3, g: 0.25 }); tone(t, 0.04, { f: 1900, f2: 1400, g: 0.05, type: 'triangle' });
       },
+      // 다 쓴 티슈를 구김: 바스락 몇 번 + 작은 딱딱 소리
+      crumple() {
+        if (!get()) return;
+        const t = at();
+        for (let i = 0; i < 7; i++) noise(t + i * 0.05 + Math.random() * 0.03, 0.06, { f: jit(3200), q: 1.2, g: 0.09, a: 0.003 });
+        noise(t, 0.4, { type: 'highpass', f: 2500, g: 0.03, a: 0.02 });
+      },
       tissue() {
         if (!get()) return;
         const t = at();
