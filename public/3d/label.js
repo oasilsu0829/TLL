@@ -650,6 +650,27 @@ const STYLES = {
       for (let c = 0; c < 4; c++) { let a = rnd() * 6.28, r = 20 + rnd() * 70, px = Math.cos(a) * r, py = Math.sin(a) * r; x.lineWidth = 0.25 + rnd() * 0.3; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.1; px += Math.cos(a) * (3 + rnd() * 5); py += Math.sin(a) * (3 + rnd() * 5); x.lineTo(px, py); } x.stroke(); }
       for (let b = 0; b < 22; b++) { const a = rnd() * 6.28, r = 22 + rnd() * 74, s = 0.4 + rnd() * 1.6; x.lineWidth = 0.18; P.circ(x, s, Math.cos(a) * r, Math.sin(a) * r); x.stroke(); P.circ(x, s * 0.3, Math.cos(a) * r - s * 0.35, Math.sin(a) * r - s * 0.35); x.fill(); }
     }, { c: '#ffffff', a: 0.7, reg: 'ice', era: 'digital', hand: true });
+    // 얼음 굴절: 밑의 도면을 물결 띠로 비틀어 다시 그림(두꺼운 얼음 너머로 보는 것처럼 선이 휘어 보임)
+    P.later(() => {
+      const c = P.g.canvas, tmp = document.createElement('canvas'); tmp.width = tmp.height = S; const t = tmp.getContext('2d'); t.drawImage(c, 0, 0);
+      const g = P.g; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip();
+      const ph = rnd() * 6.28;
+      for (let y = 0; y < S; y += 3) { const dx = Math.sin(y / 41 + ph) * 3.2 + Math.sin(y / 13 + ph * 2) * 1.2; g.drawImage(tmp, 0, y, S, 3, dx, y, S, 3); }
+      for (let x = 0; x < S; x += 3) { const dy = Math.sin(x / 53 + ph) * 2.4; g.globalAlpha = 0.5; g.drawImage(c, x, 0, 3, S, x, dy, 3, S); }
+      g.globalAlpha = 1;
+      // 얼음 속 빛: 깎인 면에 맺힌 밝은 줄 몇 개(굴절 광택)
+      g.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 5; i++) { const a = rnd() * 6.28, r = 30 + rnd() * 60, x0 = C + Math.cos(a) * r * U, y0 = C + Math.sin(a) * r * U, len = (14 + rnd() * 30) * U, an = a + Math.PI / 2 + (rnd() - 0.5);
+        const gr = g.createLinearGradient(x0, y0, x0 + Math.cos(an) * len, y0 + Math.sin(an) * len); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(220,245,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.strokeStyle = gr; g.lineWidth = (1.5 + rnd() * 3) * U; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(an) * len, y0 + Math.sin(an) * len); g.stroke(); }
+      g.restore();
+    })();
+    // 얼음 표면 굴곡(범프): 녹아 울퉁불퉁한 큰 덩어리 + 금은 파이고 기포는 솟음 → 3D에서 빛이 표면을 따라 휘어 번쩍임
+    P.later(() => {
+      const b = P.gb, k = P.kb, n = S * k; b.save(); b.setTransform(1, 0, 0, 1, 0, 0);
+      for (let i = 0; i < 60; i++) { const x = rnd() * n, y = rnd() * n, r = (8 + rnd() * 30) * U * k, v = rnd() < 0.5 ? 255 : 0; const gr = b.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${v},${v},${v},${0.12 + rnd() * 0.18})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); b.fillStyle = gr; b.fillRect(x - r, y - r, r * 2, r * 2); }
+      b.restore();
+    })();
     // 얼음은 매끈하게: 거칠기 맵을 통째로 낮춤(빛을 받으면 라벨 전체가 유리처럼 번쩍)
     P.later(() => { const g = P.gm, k = P.km; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(38,38,0,0.85)'; g.beginPath(); g.arc(C * k, C * k, R * k, 0, 7); g.fill(); g.restore(); })();
   },
