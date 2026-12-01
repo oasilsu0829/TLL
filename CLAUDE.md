@@ -98,7 +98,22 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     던지는·넣는 중엔 눌러도 무시. 확인은 Playwright clock.pauseAt + runFor로 프레임 고정
   - 트랙 목록: 줄마다 하트(.lk) + 좋아요한 곡 이름에 그은 색 형광펜, 목록 머리(#tkLike)에 앨범 하트. 하트로 좋아요하면 각은 곡 id 해시(angOf)
   - 확인: 로컬 Playwright(swiftshader, 가짜 Spotify): 1280×800에서 마커 → 곡 줄 · 라벨 동그라미, 티슈 → 지움, 하트 ↔ 판 표시 연동, 390×844 도구 보임, 오류 0. 실제 폰 터치·소리는 미확인
-- 테스트: `npm test` (test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
+- 판 라벨·면(2026-12-01, v1.28.0, 사용자 '앨범 커버를 LP 정가운데 박는 게 짜치다' → 개선안 1(표지 색으로 만든 종이 라벨) + 2(연대·장르 양식) + '현실성을 변태같이' 목록 전부, 낡음만 뺌)
+  - 라벨 public/3d/label.js(drawLabel): 표지 그림은 넣지 않고 표지 대표색(paletteOf, 못 뽑으면 FALLBACK)으로 인쇄. 양식 styleFor: 장르 먼저(classic·ost·dub·ambient·white(클럽)·kold(한글 + 1995 전)·world) → 연도(<1970 split·stereo, 70s stripe·sun, 80s grad, 90s compact, 그 뒤·연도 없음 indie), 같은 칸은 앨범 id 해시. 바이닐판이 없으면(release none) test = TEST PRESSING 양식 + 볼펜 손글씨, 잡지 부록은 mag(잡지사 라벨 그림)
+    인쇄기 painter: 색판마다 마스크 → 연대 효과(활판 빈 점·눌림 범프, 오프셋 망점 dots·색판 어긋남 regOf, 디지털 얼룩 blotch, 실크 번짐) → 색(c)·거칠기 G/금속 B(m)·범프(b)에 찍음. 은·금 잉크는 metal. 종이 = 연도별 미색 + 섬유 결(fiber), 열압착 기포·가장자리 들뜸(pressFx), 구멍 7.24mm / 7인치 38.2mm + 45 어댑터(hole)
+    조판: text(넘치면 가로 압축 최소 55% → 글자 줄임), text2(두 줄), arc(둘레 글자, bottom = 아래 호), vert(세로쓰기). 단위 = 라벨 반지름 100(=50mm), 구멍 둘레 비움(zone h 17 / 7인치 50). 공통: SIDE, 33⅓/45, 카탈로그(실제 또는 TLL-xxxx), ℗ 연도 레이블, 나라, 법적 문구(한글 앨범은 한국어), 곡 목록 최대 6(7인치 2) + '…외 n곡', 곡마다 (작곡가) [퍼블리셔] 길이
+    글꼴은 처음 그릴 때 Google Fonts 링크를 붙이고(Oswald·Libre Caslon·Righteous·Michroma·Cormorant·Permanent Marker·Black Han Sans·Bebas·Gaegu), 아직 안 온 글자가 있으면 res.fonts 약속 → 다시 그림. 확인용 localStorage tll.lbl = 양식 이름(강제)
+  - 3D(deck3d.js): 라벨 실제 크기 LP lr 170(100mm) · 싱글 252(86mm). 라벨은 판 윗면과 다른 메시(무광 종이, roughness/metalness/bump 맵) + 회전 흐림 겹(blurLabel, 판 속도만큼 불투명 → 돌 땐 안 읽히고 멈추면 읽힘). 라벨 각도는 면마다 해시. 홈 묶음(vin)은 0.2~0.5mm 편심 → 톤암이 한 바퀴에 한 번 살짝 흔들림(wob)
+    판 윗면: 비등방성 반사(anisoTex 공용, 접선 방향) + 거칠기 그림(paintRough: 무음 띠·런아웃 매끈, 매트릭스 각인 거칠게 → 빛 받을 때만 보임). 리드인 넓은 나선 · 면 길이만큼 홈(grooves: gi = 면 길이 비율, 짧은 면은 바깥만) · 리드아웃 나선 · 매끈한 런아웃 · 잠금 홈(lr+12) · 매트릭스(runoutOf: '카탈로그-A1' 찍은 글자 + 이니셜·낙서 손글씨, 앰비언트 양식은 곡 정보도) · 프레스 링
+    면: L.durs·L.plan·L.side → grooves(). markStarts는 지금 면 곡만(다른 면은 빈칸). D.setPlaying(on, 앨범 진행(전축), 면 진행) · D.runout(on)(잠금 홈, 한 바퀴마다 onSound 'lock') · D.flipSide(면) 3초(톤암 쉼 → 들어 올림 → 모서리에서 면 바꿔 그림 → 내려놓음, D._fk로 시점 고정) · D.flashTrack(곡 번호, 앨범 비율) · D.onLabelArt(256px 그림 → 지금 재생 작은 판 · PiP 라벨)
+    바늘 닿음/들림 onSound 'ndown'/'nup'. 버린 판은 disposeRecord(그림판·텍스처 놓음, 폰 메모리). 폰은 거칠기·범프 그림 작게(HQ)
+  - 면 나누기 public/sides.js(TLLSides, 화면·3D·테스트 공용): 실제 발매판 A1·B1이 곡 수와 맞으면 그대로, 아니면 한 면 22분(7인치 7.5분) 기준 짝수 면(2LP = A~D), 순서 유지·가장 긴 면 최소(DP). 한 곡 · 6면 넘는 긴 플레이리스트는 안 나눔. 홈 폭 fill = 면 길이/24분(최소 28%)
+  - 화면(index.html '판 면' 블록): planFor(key) · recExtra(라벨 정보) · sideWatch(다른 면 곡을 고르면 뒤집어 보여 주고 음악은 그대로, Spotify가 다음 면으로 넘어가 버렸으면 첫 곡 0초로 돌리고 멈춤) · tick에서 면 마지막 곡 남은 1.4초 → sideEnd(멈춤 + 잠금 홈 + 'B면으로 뒤집기' 버튼 #flipBtn, 위 상태 RUN-OUT) → doFlip(뒤집기 → 스타트 → 톤암 → 큐 내림 → 다음 면 첫 곡 playAlbum). 재생 버튼·START도 뒤집기. 셔플·한 곡 반복·잼·전축에선 안 멈춤. 트랙 목록에 SIDE A · 길이 머리줄
+    설정: '판 자동으로 뒤집기'(LS music.autoflip, 잠금 홈 두 바퀴 뒤) · '판 잡음'(LS music.crackle, 기존 sfx.surface를 0.22로, 기본 끔 — 2026-11-12에 사용자가 잡음을 끄게 한 적 있음). 효과음 sfx.lock · nup · ndown · flipside
+    정보 대기열(MusicBrainz 초당 1번): /api/music/release(LS music.rel 30일, 실패 1일, partial 1일) · /api/music/tags(아티스트 태그, LS music.atags) + Spotify /albums/{id}(레이블·연도·장르, LS music.ameta). 503이면 쉬었다 다시(최대 5번)
+  - 서버 src/release.js: 찾기(release + artist + 형식 12"·Vinyl·10"·7" 중 하나, 형식 칸은 통째로 맞아야 함) → pickRelease(제목·아티스트 일치 바이닐 중 공식·카탈로그 있음·곡 수 가까움·가장 이른 판) → 1.1초 쉬고 크레딧(곡 → 녹음 → 작품: composer·writer·lyricist, publishing 레이블). 캐시 30일(없음 7일, 크레딧 못 받음 1시간). Kind of Blue → 1959 Columbia CL 1355, A1~B2, Jazz Horn Music 확인
+  - 확인: 라벨 양식 17장 단독 렌더 + 로컬 Playwright(가짜 Spotify·가짜 /api/music, swiftshader): A면 끝 → 멈춤·RUN-OUT·버튼 → 뒤집기(0.3·0.5·0.56·0.66·0.85 시점 고정 캡처) → B1 재생, 트랙 목록 SIDE 머리, 7인치 TEST PRESSING(390×844), 가요반 양식, 오류 0. npm test 통과. 실제 폰 성능·소리·실제 Spotify에서 면 끝 멈춤 타이밍은 미확인, 화면이 꺼져 있거나 앱이 뒤에 있으면 Spotify가 다음 면으로 그냥 넘어감(돌아오면 판만 뒤집어 보여 줌)
+- 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
 ```
@@ -113,6 +128,7 @@ public/3d · jam · mag · deck   턴테이블 3D(deck3d.js) + 황동 실린더 
 src/index.js        라우터(/deck/, 예전 /music/… → 새 경로 301, /api/music/*)
 public/dig/          디깅(table.js 턴테이블 장면 안 카드덱·화면 · data.js 취향·판 찾기·Last.fm/ListenBrainz · tagx.js 태그·씨앗 고르기 · engine.js·atlas.js 장르 지도(키 없을 때)) · src/lastfm.js 프록시 · src/tags.js 아티스트 태그(MusicBrainz, /api/music/tags)
 src/music.js        음악 API · src/util.js 테이블 준비(settings, jam_q) · src/lyrics.js 가사(LRCLIB · NetEase 프록시, /api/music/lyrics)
+public/sides.js     판 면 나누기(화면·3D·테스트 공용) · public/3d/label.js 종이 라벨 인쇄 · src/release.js 실제 바이닐 발매판(MusicBrainz, /api/music/release)
 ```
 
 ## 기능 메모 (Sabathia에서 옮겨 온 그대로, 경로만 새 구조로 고침. '/music/'은 이제 '/')

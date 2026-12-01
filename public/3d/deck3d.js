@@ -11,6 +11,8 @@ import * as THREE from '/3d/three.module.min.js';
 import { RoundedBoxGeometry } from './geometries/RoundedBoxGeometry.js';
 import { buildPhono } from './phono.js';
 import { createDigTable } from '/dig/table.js';
+import { drawLabel, blurLabel, runoutOf, styleFor, paletteOf, hash as lhash } from './label.js';
+import '/sides.js';
 
 const host = document.getElementById('deck3d');
 const D = (window.Deck3D = { ok: false });
@@ -27,8 +29,12 @@ const PIV = new THREE.Vector3(0.645, 0, -0.4);         // 톤암 축
 const GO_PX = 491, GI_PX = 222;                        // 판 그림(1024px)에서 소리 홈 바깥·안쪽 반지름
 // 판 종류: LP(12인치)와 싱글(7인치, 잡지 부록). 싱글은 판을 7/12로 줄이고(두께 그대로, 그룹 scale) 라벨을 크게,
 // 가운데 큰 구멍(지름 1.5인치)에 45 어댑터를 끼운다. 홈·라벨 px은 1024 그림 기준(512 = 판 반지름)
-const LP = { r: REC_R, go: GO_PX, gi: GI_PX, lr: 188, s: 1 };
-const SINGLE = { r: REC_R * 7 / 12, go: 493, gi: 292, lr: 250, hole: 110, s: 7 / 12, big: true };
+// 라벨은 실제 크기(2026-12-01): LP 라벨 지름 100mm(판 302mm), 7인치 싱글 라벨 86mm(판 175mm). 구멍은 라벨 그림(label.js)이 그린다
+const LP = { r: REC_R, go: GO_PX, gi: GI_PX, lr: 170, s: 1 };
+const SINGLE = { r: REC_R * 7 / 12, go: 493, gi: 292, lr: 252, hole: 112, s: 7 / 12, big: true };
+const MM = REC_R / 151; // 1mm(12인치 판 반지름 151mm = REC_R)
+// 폰은 거칠기·라벨 범프 그림을 작게(메모리)
+const HQ = !(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
 const kindOf = (L) => (L && (L.m || L.single) ? SINGLE : LP); // 잡지 부록 · Spotify 'single' 앨범
 
 let renderer;
@@ -901,10 +907,29 @@ void main(){
   // 좋아요 표시(2026-11-30): 판 위 곡 시작선에 마커로 그은 줄 · 앨범은 라벨 둘레 동그라미. L.marks = { al: { a, c } | null, tk: { 곡 번호: { a, c } } }
   // a = 판 그림 위 각(라디안), c = 그을 때 앨범 색. markAnim = 지금 긋는/지우는 중인 것(그 판에만)
   let markAnim = null;
+  // 지금 면의 소리 홈(2026-12-01 면 나누기): go = 바깥 홈, gi = 이 면의 가장 안쪽 홈(짧은 면은 바깥에만), st[곡 번호] = 그 곡 시작 반지름(지금 면 곡만)
+  // L.durs(곡 길이)가 없으면(트랙 목록 전) 예전처럼 앨범 전체 비율 L.tracks로 한 면
+  function grooves(L, K) {
+    const GO = K.go, GI = K.gi, Sd = globalThis.TLLSides, durs = L && L.durs;
+    if (durs && durs.length && Sd) {
+      const plan = L.plan || Sd.plan(durs, { single: !!K.big });
+      const side = Math.max(0, Math.min(L.side || 0, plan.sides.length - 1)), sd = plan.sides[side];
+      const gi = plan.one ? GI : GO - Sd.fill(sd.ms, !!K.big) * (GO - GI);
+      const fr = Sd.starts(plan, side, durs), st = [];
+      fr.forEach((f, k) => { st[sd.i0 + k] = GO - f * (GO - gi); });
+      return { go: GO, gi, st, gaps: fr.slice(1).map((f) => GO - f * (GO - gi)), side, plan, sd, n: sd.i1 - sd.i0 };
+    }
+    const gaps = (L && L.tracks) || [], st = [];
+    [0, ...gaps].forEach((f, i) => { st[i] = GO - f * (GO - GI); });
+    return { go: GO, gi: GI, st: gaps.length || (L && L.tn === 1) ? st : null, gaps: gaps.map((f) => GO - f * (GO - GI)), side: 0, plan: null, sd: null, n: gaps.length + 1 };
+  }
+  const gapW = (G) => Math.max(1.5, Math.min(7, 280 / Math.max(1, G.n)));
+  // 곡 시작선(마커로 긋는 자리): 첫 곡 = 홈 바깥, 나머지 = 무음 홈 바로 안쪽. 다른 면 곡은 비어 있음
   function markStarts(L, K) {
-    const GO = K.go, GI = K.gi, gaps = L && L.tracks, n = L && L.tn;
-    if (gaps && gaps.length) return [0, ...gaps].map((f, i) => (i ? GO - f * (GO - GI) - Math.max(1.5, Math.min(7, 280 / gaps.length)) / 2 - 4 : GO - 3));
-    return n === 1 ? [GO - 3] : null;
+    const G = grooves(L, K); if (!G.st) return null;
+    const out = [], w = gapW(G), first = G.sd ? G.sd.i0 : 0;
+    G.st.forEach((r, i) => { if (r != null) out[i] = i === first ? G.go - 3 : r - w / 2 - 4; });
+    return out;
   }
   function markStroke(g, m, r, a, len, c, al, w) {
     g.save(); g.lineCap = 'round'; g.strokeStyle = c;
@@ -945,14 +970,88 @@ void main(){
       else if (starts && starts[an.i]) markStroke(g, m, starts[an.i], an.a, MARK_LEN * an.p, MARK_C, 1, 9);
     }
   }
-  // 판(레코드): 홈 무늬 + 가운데 라벨을 캔버스 하나에 그린다
+  // 판(레코드): 홈 무늬(색) + 거칠기(무음 띠·런아웃은 매끈, 매트릭스 각인은 거칠게) / 라벨은 따로(종이 원판 메시)
+  const cv = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
   function recordTexture(K = LP) {
-    const c = document.createElement('canvas'); c.width = c.height = 1024;
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    return { c, t, K };
+    const c = cv(1024), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const rc = cv(HQ ? 1024 : 512), rt = new THREE.CanvasTexture(rc); rt.anisotropy = 4;
+    const lab = { c: cv(1024), m: cv(HQ ? 512 : 256), b: cv(HQ ? 512 : 256), blur: cv(512) };
+    lab.t = new THREE.CanvasTexture(lab.c); lab.t.colorSpace = THREE.SRGBColorSpace; lab.t.anisotropy = 8;
+    lab.mt = new THREE.CanvasTexture(lab.m); lab.bt = new THREE.CanvasTexture(lab.b);
+    lab.blurT = new THREE.CanvasTexture(lab.blur); lab.blurT.colorSpace = THREE.SRGBColorSpace;
+    return { c, t, rc, rt, lab, K };
+  }
+  // 홈 결 방향(비등방성 반사, 모든 판이 같이 씀): 홈은 원을 따라 돌므로 결은 반지름 방향으로 퍼진 빛 띠가 된다
+  let ANI = null;
+  function anisoTex() {
+    if (ANI) return ANI;
+    const n = 256, d = new Uint8Array(n * n * 4);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = (x + 0.5) / n - 0.5, v = (y + 0.5) / n - 0.5, l = Math.hypot(u, v) || 1, i = (y * n + x) * 4;
+      // DataTexture는 아래에서 위로(v 증가): 접선 방향 (-v, u)
+      d[i] = (-v / l * 0.5 + 0.5) * 255; d[i + 1] = (u / l * 0.5 + 0.5) * 255; d[i + 2] = l * 2 > 0.33 ? 255 : 0; d[i + 3] = 255;
+    }
+    ANI = new THREE.DataTexture(d, n, n); ANI.needsUpdate = true; ANI.magFilter = THREE.LinearFilter; ANI.minFilter = THREE.LinearFilter;
+    return ANI;
+  }
+  // 둘레를 따라 긁은 글자(런아웃 각인)
+  function etch(g, s2, m, r, mid, size, font, k = 1) {
+    g.save(); g.translate(m, m); g.font = `${size}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const ch = [...s2], ws = ch.map((c) => g.measureText(c).width * k), tot = ws.reduce((a, b) => a + b, 0);
+    let acc = 0;
+    for (let i = 0; i < ch.length; i++) { const a = mid - tot / (2 * r) + (acc + ws[i] / 2) / r; g.save(); g.rotate(a + Math.PI / 2); g.scale(k, 1); g.fillText(ch[i], 0, -r); g.restore(); acc += ws[i]; }
+    g.restore();
+  }
+  // 라벨 그림에 넘길 정보(앨범 · 면 · 실제 발매판)
+  function infoOf(L, K, img) {
+    const G = grooves(L, K), rel = (L && L.rel) || {}, durs = (L && L.durs) || [], tt = (L && L.tt) || [];
+    const sd = G.sd, i0 = sd ? sd.i0 : 0, i1 = sd ? sd.i1 : tt.length;
+    const same = rel.tt && rel.tt.length === durs.length, nm = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const relIdx = (i) => (same ? i : (rel.tt || []).findIndex((t) => nm(t) === nm(tt[i])));
+    const wrOf = (i) => { const k = rel.wr ? relIdx(i) : -1; return k >= 0 ? rel.wr[k] : null; };
+    const pubOf = (i) => { const k = rel.pub ? relIdx(i) : -1; return k >= 0 ? rel.pub[k] : null; };
+    const yS = parseInt((L && L.year) || '', 10) || 0, yR = parseInt((rel.date || '').slice(0, 4), 10) || 0;
+    let force = null; try { force = localStorage.getItem('tll.lbl'); } catch {}
+    return {
+      id: (L && (L.id || L.name)) || 'x', name: (L && L.name) || 'NO RECORD', artist: (L && L.artist) || '', year: yS && yR ? Math.min(yS, yR) : yS || yR || '',
+      gen: (L && L.gen) || [], st: rel.st || '', lab: rel.lab || (L && L.lab) || '', cat: rel.cat || '', ctry: rel.ctry || '',
+      side: G.side, sideName: sd ? sd.n : 'A', sideMs: sd ? sd.ms : 0, big: !!K.big,
+      tracks: tt.slice(i0, i1).map((t, k) => ({ t, ms: durs[i0 + k] || 0, wr: wrOf(i0 + k), pub: pubOf(i0 + k) })),
+      test: !!rel.none, m: L && L.m, img: L && L.m ? img : null, pal: img && !(L && L.m) ? paletteOf(img) : null, force,
+    };
+  }
+  const labKey = (L, K, img) => (L ? [L.id, L.name, L.artist, L.year, L.m, L.side || 0, (L.durs || []).length, (L.tt || []).join('\u0001').length, L.rel ? (L.rel.cat || '') + (L.rel.none ? 'none' : '') + (L.rel.wr ? 'w' : '') : '-', (L.gen || []).join(), K.big ? 7 : 12, img ? 1 : 0].join('|') : '');
+  // 라벨: 바뀔 때만 다시 인쇄(글꼴이 늦게 오면 한 번 더)
+  function paintLabel(rec, L, img) {
+    const R = rec.userData.R, K = R.K || LP, key = labKey(L, K, img);
+    if (R.lk === key) return;
+    R.lk = key;
+    const I = infoOf(L, K, img);
+    const res = drawLabel(I, R.lab);
+    blurLabel(R.lab.c, R.lab.blur, K.big ? 10 : 8);
+    for (const t of [R.lab.t, R.lab.mt, R.lab.bt, R.lab.blurT]) t.needsUpdate = true;
+    // 라벨이 붙은 각도는 판(면)마다 아무렇게나(홈·글자와 관계없음)
+    if (rec.userData.lab) rec.userData.lab.rotation.y = (lhash(I.id + '|' + I.side) % 6283) / 1000;
+    R.artDirty = true; poke = performance.now();
+    if (res.fonts) res.fonts.then(() => { if (R.lk === key) { R.lk = ''; paintLabel(rec, L, img); } });
+  }
+  // 거칠기 그림(G 채널): 소리 홈 0.43 · 무음 띠와 런아웃은 거울처럼 · 매트릭스 각인은 거칠게 → 빛이 비칠 때만 보인다
+  function paintRough(R, L, K, G, run) {
+    const g = R.rc.getContext('2d'), k = R.rc.width / 1024, m = 512, LR = K.lr, lock = LR + (K.big ? 10 : 12);
+    const ringF = (r0, r1, v) => { g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.arc(m, m, r1, 0, 7); g.arc(m, m, r0, 0, 7, true); g.fill(); };
+    g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = 'rgb(110,110,110)'; g.fillRect(0, 0, 1024, 1024);
+    ringF(G.go + 2, 508, 70); ringF(508, 512, 130);
+    ringF(LR, G.gi, 52); ringF(lock - 1.5, lock + 1.5, 150); ringF(LR + 2, LR + 7, 80);
+    const w = gapW(G); for (const r of G.gaps) ringF(r - w / 2, r + w / 2, 44);
+    g.fillStyle = 'rgb(210,210,210)';
+    etch(g, run.stamp, m, lock + 10, -Math.PI / 2 + 0.3, 8, '"JetBrains Mono", monospace', 0.9);
+    etch(g, run.hand, m, lock + 10, Math.PI / 2 + 0.2, 9, '"Gaegu", "Permanent Marker", cursive');
+    if (run.extra && lock + 23 < G.gi - 4) etch(g, run.extra, m, lock + 22, Math.PI, 7, '"Gaegu", cursive');
+    g.setTransform(1, 0, 0, 1, 0, 0); R.rt.needsUpdate = true;
   }
   function drawRecord(R, L, img) {
-    const g = R.c.getContext('2d'), S = 1024, m = S / 2, K = R.K || LP, GO_PX = K.go, GI_PX = K.gi;
+    const g = R.c.getContext('2d'), S = 1024, m = S / 2, K = R.K || LP, G = grooves(L, K), LR = K.lr, lock = LR + (K.big ? 10 : 12);
+    R.G = G;
     g.clearRect(0, 0, S, S);
     g.fillStyle = '#0b0b0e'; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
     // 컬러 바이닐(위클리·데이리스트): 그 슬리브 그림과 같은 색 흐름 + 동심원 무늬
@@ -961,58 +1060,41 @@ void main(){
       const gr = g.createLinearGradient(0, 0, S, S); vc.forEach((x, i) => gr.addColorStop(i / (vc.length - 1), x));
       g.fillStyle = gr; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(m, m, K.lr + 40 + i * ((GO_PX - K.lr - 40) / 8), 0, 7); g.stroke(); }
+      g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(m, m, LR + 40 + i * ((G.go - LR - 40) / 8), 0, 7); g.stroke(); }
     }
     if (R.body) R.body.color.set(vc ? vc[Math.floor(vc.length / 2)] : 0x0b0b0e).multiplyScalar(vc ? 0.7 : 1);
-    // 소리 홈(GO_PX ~ GI_PX). 곡 사이 무음 홈은 실제 곡 길이 비율 자리에 매끈한 띠로
-    for (let r = GI_PX; r < GO_PX; r += 2.2) { g.strokeStyle = `rgba(255,255,255,${0.02 + (Math.sin(r * 0.37) + 1) * 0.013})`; g.lineWidth = 1; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke(); }
-    const gaps = (L && L.tracks) || [];
-    const gw = Math.max(1.5, Math.min(7, 280 / Math.max(1, gaps.length))); // 곡이 많으면(긴 플레이리스트) 띠를 가늘게
-    for (const f of gaps) {
-      const r = GO_PX - f * (GO_PX - GI_PX);
-      g.strokeStyle = vc ? 'rgba(0,0,0,.35)' : '#050507'; g.lineWidth = gw; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 2; g.beginPath(); g.arc(m, m, r + 1.5, 0, 7); g.stroke();
+    const line = (r, a, w = 1) => { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke(); };
+    // 들어가는 홈(리드인): 가장자리에서 간격 넓은 나선 서너 바퀴
+    for (let r = G.go + 4; r < 507; r += 3.4) line(r, 0.05);
+    line(G.go + 2.5, 0.08, 2);
+    // 소리 홈: 이 면 길이만큼(짧은 면은 바깥에만)
+    for (let r = G.gi; r < G.go; r += 2.2) line(r, 0.02 + (Math.sin(r * 0.37) + 1) * 0.013);
+    // 곡 사이 무음 홈: 매끈한 띠(반사가 끊기는 자리)
+    const gw = gapW(G);
+    for (const r of G.gaps) {
+      g.strokeStyle = vc ? 'rgba(0,0,0,.35)' : '#060608'; g.lineWidth = gw; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke();
+      line(r + gw / 2 + 0.6, 0.06, 1.2);
     }
-    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 8; g.beginPath(); g.arc(m, m, GO_PX + 7, 0, 7); g.stroke(); // 들어가는 홈
-    const LR = K.lr;
-    g.save(); g.beginPath(); g.arc(m, m, LR, 0, 7); g.clip();
-    const mg = !!(L && L.m && img); // 잡지 부록 LP: 잡지사 라벨 그림 그대로(글자 얹지 않음)
-    if (mg) g.drawImage(img, m - LR, m - LR, LR * 2, LR * 2);
-    else if (img) { g.drawImage(img, m - LR, m - LR, LR * 2, LR * 2); g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(0, 0, S, S); }
-    else { g.fillStyle = '#f4f4f5'; g.fillRect(0, 0, S, S); }
-    g.restore();
-    g.strokeStyle = 'rgba(200,200,205,.9)'; g.lineWidth = 4; g.beginPath(); g.arc(m, m, LR, 0, 7); g.stroke();
-    if (K.big) {
-      // 7인치: 라벨 위·아래에 제목·아티스트(그림이 없을 때만), 가운데 큰 구멍 + 45 어댑터(세 갈래 스파이더)
-      if (!mg) {
-        g.fillStyle = img ? '#fff' : '#111827'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = '700 34px "Space Grotesk", "Noto Sans KR", sans-serif'; g.fillText(clip(g, ((L && L.name) || 'SINGLE').toUpperCase(), 330), m, m - 168);
-        g.font = '500 24px "JetBrains Mono", "Noto Sans KR", monospace'; g.fillText(clip(g, (L && L.artist) || '', 300), m, m + 170);
-      }
-      g.fillStyle = '#16171b'; g.beginPath(); g.arc(m, m, K.hole, 0, 7); g.fill();
-      const ins = g.createLinearGradient(m - K.hole, m - K.hole, m + K.hole, m + K.hole); ins.addColorStop(0, '#e9c46a'); ins.addColorStop(1, '#b8892f');
-      g.strokeStyle = ins; g.fillStyle = ins;
-      g.lineWidth = 16; g.beginPath(); g.arc(m, m, K.hole - 10, 0, 7); g.stroke();
-      g.lineWidth = 26; g.lineCap = 'round';
-      for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 3; g.beginPath(); g.moveTo(m, m); g.lineTo(m + Math.cos(a) * (K.hole - 12), m + Math.sin(a) * (K.hole - 12)); g.stroke(); }
-      g.lineCap = 'butt'; g.beginPath(); g.arc(m, m, 30, 0, 7); g.fill();
-      g.fillStyle = '#27272a'; g.beginPath(); g.arc(m, m, 8, 0, 7); g.fill();
-    } else if (mg) { g.fillStyle = '#d4d4d8'; g.beginPath(); g.arc(m, m, 13, 0, 7); g.fill(); g.fillStyle = '#27272a'; g.beginPath(); g.arc(m, m, 5, 0, 7); g.fill(); }
-    else {
-    g.fillStyle = img ? '#fff' : '#111827'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 22px "JetBrains Mono", monospace'; g.fillText('T/L/L', m, m - 92);
-    g.font = '700 40px "Space Grotesk", "Noto Sans KR", sans-serif';
-    const name = ((L && L.name) || 'NO RECORD').toUpperCase(), lines = wrap(g, name, 300).slice(0, 2);
-    lines.forEach((s, i) => g.fillText(s, m, m - 40 + i * 44));
-    g.font = '500 24px "JetBrains Mono", "Noto Sans KR", monospace'; g.globalAlpha = 0.8;
-    g.fillText(clip(g, (L && L.artist) || '', 300), m, m + 58 + (lines.length - 1) * 20); g.globalAlpha = 1;
-    g.fillStyle = '#d4d4d8'; g.beginPath(); g.arc(m, m + 118, 13, 0, 7); g.fill(); g.fillStyle = '#27272a'; g.beginPath(); g.arc(m, m + 118, 5, 0, 7); g.fill();
-    }
+    // 나가는 홈(리드아웃): 넓은 간격 나선 몇 바퀴 → 매끈한 런아웃 → 계속 도는 잠금 홈
+    g.fillStyle = vc ? 'rgba(0,0,0,.18)' : 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(m, m, G.gi, 0, 7); g.arc(m, m, LR, 0, 7, true); g.fill();
+    for (let i = 1; i < 4; i++) { const r = G.gi - i * ((G.gi - lock) / 4); if (r > lock + 3) line(r, 0.045); }
+    line(lock, 0.13, 1.6);
+    // 매트릭스 번호(찍은 것 + 손으로 긁은 것). 색에는 아주 옅게, 빛을 받으면 거칠기 그림에서 드러남
+    const I = infoOf(L, K, null), run = runoutOf(I, styleFor(I));
+    g.fillStyle = 'rgba(255,255,255,.075)';
+    etch(g, run.stamp, m, lock + 10, -Math.PI / 2 + 0.3, 8, '"JetBrains Mono", monospace', 0.9);
+    etch(g, run.hand, m, lock + 10, Math.PI / 2 + 0.2, 9, '"Gaegu", "Permanent Marker", cursive');
+    if (run.extra && lock + 23 < G.gi - 4) etch(g, run.extra, m, lock + 22, Math.PI, 7, '"Gaegu", cursive');
+    // 프레스 링: 라벨 바로 바깥의 살짝 솟은 고리
+    line(LR + 4.5, 0.1, 3);
     drawMarks(g, m, K, L, R);
     // 판 위 먼지 몇 점(판과 같이 돈다)
     let x = [...((L && L.name) || 'x')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 2147483647, 11) || 11; const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, r = GI_PX + rnd() * (GO_PX - GI_PX); g.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.45})`; g.beginPath(); g.arc(m + Math.cos(a) * r, m + Math.sin(a) * r, 0.8 + rnd() * 1.6, 0, 7); g.fill(); }
+    for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, r = G.gi + rnd() * (G.go - G.gi); g.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.45})`; g.beginPath(); g.arc(m + Math.cos(a) * r, m + Math.sin(a) * r, 0.8 + rnd() * 1.6, 0, 7); g.fill(); }
     R.t.needsUpdate = true;
+    const rk = [G.go, G.gi, G.gaps.map((r) => r.toFixed(1)).join(), run.stamp, run.hand, run.extra || ''].join('|');
+    if (R.rk !== rk) { R.rk = rk; paintRough(R, L, K, G, run); }
+    if (R.rec) paintLabel(R.rec, L, img);
   }
   function wrap(g, s, w) { const out = []; let cur = ''; for (const word of s.split(/\s+/)) { const t = cur ? cur + ' ' + word : word; if (g.measureText(t).width > w && cur) { out.push(cur); cur = word; } else cur = t; } if (cur) out.push(cur); return out.map((x) => clip(g, x, w)); }
   function clip(g, s, w) { if (g.measureText(s).width <= w) return s; while (s.length > 1 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
@@ -1023,22 +1105,45 @@ void main(){
     if (!imgCache.has(url)) imgCache.set(url, new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { imgReady.set(url, i); res(i); }; i.onerror = () => res(null); i.src = url; }));
     return imgCache.get(url);
   }
-  // 판 = 검은 원기둥(옆·밑) + 윗면 원판(일반 UV라 라벨 글자가 똑바로 보인다)
+  // 판 = 검은 원기둥(옆·밑) + 윗면 원판(홈, 비등방성 반사) + 종이 라벨(무광 원판, 돌 때는 회전 흐림 겹)
+  // 구멍(회전 중심)에서 홈이 0.2~0.5mm 비켜 눌린 판(편심): 홈 묶음만 옮기고 라벨·구멍은 가운데
   function makeRecord(K = LP) {
     const R = recordTexture(K);
     const black = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.45 });
-    const g = new THREE.Group();
+    const g = new THREE.Group(), vin = new THREE.Group();
     const body = new THREE.Mesh(new THREE.CylinderGeometry(REC_R, REC_R, 0.008, 128), black);
-    const top = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.MeshPhysicalMaterial({ map: R.t, roughness: 0.55, metalness: 0.0, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 0.35 }));
+    const top = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.MeshPhysicalMaterial({ map: R.t, roughnessMap: R.rt, roughness: 1, metalness: 0.0, clearcoat: 0.12, clearcoatRoughness: 0.3, anisotropy: 0.8, anisotropyMap: anisoTex(), envMapIntensity: 0.55 }));
     top.rotation.x = -Math.PI / 2; top.position.y = 0.0042;
     body.castShadow = true; top.receiveShadow = true;
     // 실제 LP처럼 가장자리가 살짝 두껍게 말려 올라간 테
     const rim = new THREE.Mesh(new THREE.TorusGeometry(REC_R - 0.004, 0.0045, 8, 128), black); rim.rotation.x = Math.PI / 2; rim.position.y = 0.003;
-    g.add(body, top, rim);
+    vin.add(body, top, rim);
+    const ea = Math.random() * Math.PI * 2, ed = (0.2 + Math.random() * 0.3) * MM / K.s;
+    vin.position.set(Math.cos(ea) * ed, 0, Math.sin(ea) * ed);
+    const lr = REC_R * K.lr / 512, lgeo = new THREE.CircleGeometry(lr, 96);
+    const labM = new THREE.MeshStandardMaterial({ map: R.lab.t, roughnessMap: R.lab.mt, metalnessMap: R.lab.mt, bumpMap: R.lab.bt, bumpScale: 1.2, roughness: 1, metalness: 1, envMapIntensity: 0.8 });
+    const blurM = new THREE.MeshStandardMaterial({ map: R.lab.blurT, roughnessMap: R.lab.mt, metalnessMap: R.lab.mt, roughness: 1, metalness: 1, envMapIntensity: 0.8, transparent: true, opacity: 0, depthWrite: false });
+    const lab = new THREE.Mesh(lgeo, labM), labB = new THREE.Mesh(lgeo, blurM);
+    lab.rotation.x = labB.rotation.x = -Math.PI / 2; lab.position.y = 0.00436; labB.position.y = 0.00446; labB.visible = false;
+    lab.receiveShadow = true; labB.userData.ns = true;
+    const lg = new THREE.Group(); lg.add(lab, labB);
+    g.add(vin, lg);
     g.rotation.x = 0.004; // 판 휨: 살짝 기운 채로 돌아 출렁여 보인다
     g.scale.set(K.s, 1, K.s); // 싱글은 지름만 줄인다(두께 그대로)
-    R.body = black; g.userData.R = R; g.userData.K = K; g.userData.mats = [black, top.material];
+    R.body = black; R.rec = g;
+    g.userData.R = R; g.userData.K = K; g.userData.mats = [black, top.material, labM, blurM];
+    g.userData.lab = lg; g.userData.blur = labB; g.userData.ecc = { a: ea, d: ed * K.s };
     return g;
+  }
+  // 버린 판의 그림판·GPU 텍스처를 놓는다(폰 메모리)
+  function disposeRecord(rec) {
+    if (!rec || !rec.userData || !rec.userData.R || rec.userData.gone) return;
+    rec.userData.gone = true;
+    const R = rec.userData.R;
+    rec.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    (rec.userData.mats || []).forEach((mt) => mt.dispose());
+    for (const t of [R.t, R.rt, R.lab.t, R.lab.mt, R.lab.bt, R.lab.blurT]) t.dispose();
+    for (const c of [R.c, R.rc, R.lab.c, R.lab.m, R.lab.b, R.lab.blur]) { c.width = c.height = 1; }
   }
 
   // 슬리브(앨범 표지)와 클립보드(플레이리스트)
@@ -1240,6 +1345,8 @@ void main(){
 
   let parts = null, record = null, label = null, labelKey = '';
   let playing = false, progress = 0, spin = 0, vel = 0, yaw = 0, lift = 0;
+  // 면(2026-12-01): sideP = 지금 면 안 진행, runout = 면이 끝나 바늘이 잠금 홈을 돎, flip = 판 뒤집는 중
+  let sideP = 0, runout = false, flip = null, lockRev = null, lastOnRec = false;
   let drop = null; // { t0, slam, sleeve, disc, done }
   let grab = null;  // { phi, spin0, t, last, v } 판을 손으로 잡은 상태
   let shakeT = -1;
@@ -1387,7 +1494,7 @@ void main(){
       if (rpx < K.lr + 40) return { k: 'a', i: 0 };
       if (!starts) return { k: 't', i: -1 };
       if (L && L.cur >= 0 && starts[L.cur]) return { k: 't', i: L.cur }; // 지금 재생 중인 곡 시작선
-      let bi = 0; starts.forEach((r, i) => { if (Math.abs(r - rpx) < Math.abs(starts[bi] - rpx)) bi = i; });
+      let bi = starts.findIndex((r) => r != null); starts.forEach((r, i) => { if (Math.abs(r - rpx) < Math.abs(starts[bi] - rpx)) bi = i; });
       return { k: 't', i: bi };
     }
     function down(e) { // 도구를 들고 판을 눌렀을 때. 처리했으면 true
@@ -1743,6 +1850,9 @@ void main(){
   }
 
   const recK = () => (record && record.userData.K) || LP;
+  // 판 내용이 같은지(라벨·홈·면·표시까지)
+  const fullKey = (L) => (L ? [L.name, L.artist, L.img, (L.vc || []).join(), (L.tracks || []).map((f) => f.toFixed(3)).join(','), (L.durs || []).length, L.side || 0, L.rel ? (L.rel.cat || '') + (L.rel.none ? 'n' : '') + (L.rel.wr ? 'w' : '') : '', (L.gen || []).join(), L.year || '', L.tn || 0, JSON.stringify(L.marks || 0)].join('|') : '');
+  const discKey = (L) => fullKey(L && { ...L, marks: 0, tn: 0 });
   // 싱글은 45 rpm에 어댑터를 끼운다(뒤 구석 어댑터가 판 가운데로), LP는 33⅓
   function kindOn() {
     const big = !!recK().big; speed45 = big; RPS = (big ? 45 : 33.333) / 60;
@@ -1752,10 +1862,10 @@ void main(){
     // 판 갈기 없이 라벨만 바뀌는데 판 종류(LP·싱글)가 다르면(처음 열 때 · 움직임 줄이기) 판을 바꿔 끼운다
     if (target === record && record && !drop && kindOf(label) !== record.userData.K) {
       const n = makeRecord(kindOf(label)), p = record.parent;
-      n.position.copy(record.position); n.rotation.copy(record.rotation); p.remove(record); p.add(n);
+      n.position.copy(record.position); n.rotation.copy(record.rotation); p.remove(record); disposeRecord(record); p.add(n);
       record = target = n; labelKey = ''; kindOn();
     }
-    const L = label, key = L ? [L.name, L.artist, L.img, (L.vc || []).join(), (L.tracks || []).map((f) => f.toFixed(3)).join(','), L.tn || 0, JSON.stringify(L.marks || 0)].join('|') : '';
+    const L = label, key = fullKey(L);
     if (target === record && key === labelKey) return;
     poke = performance.now();
     if (target === record) labelKey = key;
@@ -1984,35 +2094,47 @@ void main(){
     if (document.hidden || window.MusicJamOn || !onScreen) { loop.last = now; requestAnimationFrame(loop); return; }
     // 조용할 때(멈춤 · 움직이는 것 없음 · 2초 넘게 안 만짐)는 초당 10번, 덮개가 닫혔으면 초당 2번만 그린다
     const phOn = !!(phono && phono.g.visible);
-    const calm = !(dig.active() || tools.busy() || bar.busy() || (phOn && phono.busy()) || playing || grab || drop || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || fx.gaps.length) &&
+    const calm = !(dig.active() || tools.busy() || bar.busy() || (phOn && phono.busy()) || playing || grab || drop || flip || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || fx.gaps.length) &&
       vel < 0.005 && Math.abs(yaw) < 0.001 && lift < 0.0005 && Math.abs(cueUp - 1) < 0.005 &&
       Math.abs(coverT - coverK) < 0.001 && Math.abs(nightT - night) < 0.001 &&
       Math.abs((0.25 - volume / 100 * 0.5) - ctl.knob.position.z) < 0.0005 && now - poke > 2000;
     // 시가 연기가 있어 조용할 때도 초당 15번(덮개 닫힘은 2번 그대로)
     if (calm && now - loop.last < (coverK > 0.99 ? 500 : 66)) { requestAnimationFrame(loop); return; }
     // 판만 도는 평소 재생은 초당 30번이면 충분하다(120Hz 화면에서 4배 덜 그림). 판 갈기·잡기·조작 중엔 매 프레임
-    const lively = !!(dig.lively() || tools.busy() || grab || drop || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
+    const lively = !!(dig.lively() || tools.busy() || grab || drop || flip || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
     if (!calm && !lively && now - loop.last < 31) { requestAnimationFrame(loop); return; }
     const dt = Math.min(calm ? 0.6 : 0.05, (now - loop.last) / 1000); loop.last = now;
-    const busy = !!drop;
+    const busy = !!drop || !!flip;
     // 플래터: 재생 중이면 33⅓ rpm까지 0.8초에 올라가고, 멈추면 천천히 선다
     const target = (playing || cue || tools.spinning()) && !busy ? RPS * Math.PI * 2 : 0; // 멈춰 있어도 마커로 원을 그리는 동안은 돎
-    if (!grab) { vel += (target - vel) * Math.min(1, dt * (target ? 2.6 : 1.6)); spin -= vel * dt; }
+    if (!grab) { vel += (target - vel) * Math.min(1, dt * (target ? 2.6 : 1.6)); if (flip) vel *= Math.max(0, 1 - dt * 4); spin -= vel * dt; }
     parts.platter.rotation.y = spin;
     // 톤암: 판을 가는 중엔 쉼 자리, 재생 중이면 곡 진행에 따라 안쪽으로. 움직이는 동안엔 들려 있다
     const cueArm = !playing && !busy && !grab && (cue === 'lead' || cue === 'down');
-    const rk = recK(), gO = rk.r * rk.go / 512, gI = rk.r * rk.gi / 512; // 지금 판(LP·싱글)의 소리 홈 바깥·안쪽
-    const yawT = playing && !busy && !grab ? yawFor(gO - clamp01(progress) * (gO - gI)) : grab ? yaw : cueArm ? yawFor(gO) : playing && !busy ? yaw : 0;
+    // 지금 판(LP·싱글)·지금 면의 소리 홈 바깥·안쪽. 면이 끝나면(runout) 잠금 홈
+    const rk = recK(), Gq = (record && record.userData.R.G) || rk, gO = rk.r * Gq.go / 512, gI = rk.r * Gq.gi / 512, lockW = rk.r * (rk.lr + (rk.big ? 10 : 12)) / 512;
+    const rNow = runout ? lockW : gO - clamp01(sideP) * (gO - gI);
+    const yawT = playing && !busy && !grab ? yawFor(rNow) : grab ? yaw : cueArm ? yawFor(gO) : playing && !busy ? yaw : 0;
     const far = Math.abs(yawT - yaw) > 0.012;
     // 들림: 옮길 땐 LIFT_UP, 판 위에선 LIFT_ON(판 높이만큼), 쉴 땐 0. 큐로 띄워 둔 동안은 들린 채, 내릴 땐 기름 댐퍼처럼 천천히
     const liftT = far ? LIFT_UP : cueArm && cue === 'lead' ? LIFT_UP : yawT !== 0 ? LIFT_ON : 0;
     lift += (liftT - lift) * Math.min(1, dt * (cueArm && cue === 'down' ? 2.6 : 7));
     if (!far || lift > LIFT_UP * 0.85) yaw += (yawT - yaw) * Math.min(1, dt * (far ? 3.2 : 1.5));
-    parts.yaw.rotation.y = yaw;
+    // 편심: 구멍에서 홈이 비켜 있어 바늘이 한 바퀴에 한 번 좌우로 아주 살짝 흔들린다
+    const ec = record && record.userData.ecc, wob = lastOnRec && ec ? yawFor(rNow + ec.d * Math.sin(spin + (record.rotation.y || 0) + ec.a)) - yawFor(rNow) : 0;
+    parts.yaw.rotation.y = yaw + wob;
     // 판 휨: 바늘이 판 위에 있으면 휜 판을 따라 톤암이 아주 살짝 오르내린다
     const onRec = playing && !busy && !far && yaw < -0.1;
+    // 바늘이 판에 닿고 떨어질 때 '퍽' · 잠금 홈에선 한 바퀴마다 '틱'
+    if (onRec !== lastOnRec) { if (!grab && D.onSound) D.onSound(onRec ? 'ndown' : 'nup'); lastOnRec = onRec; }
+    if (runout && onRec && !grab) { const rev = Math.floor(-spin / (Math.PI * 2)); if (lockRev != null && rev !== lockRev && D.onSound) D.onSound('lock'); lockRev = rev; } else lockRev = null;
     parts.lift.rotation.x = -lift - (onRec ? 0.0025 * (1 + Math.sin(spin)) : 0);
     if (drop) stepDrop(now);
+    if (flip) stepFlip(now);
+    // 돌 때 라벨 글자는 흐려 안 읽히고, 멈추면 읽힌다(1/30초 동안 도는 만큼 흐린 겹을 속도만큼 얹음)
+    if (record && record.userData.blur) { const b = record.userData.blur, w = grab ? Math.abs(grab.v || 0) : Math.abs(vel), k = clamp01((w / (RPS * Math.PI * 2) - 0.12) / 0.6); b.material.opacity = k * 0.95; b.visible = k > 0.01; }
+    // 라벨 그림이 바뀌면 화면(지금 재생 판·CSS 턴테이블)에도 작게 넘긴다
+    if (record && record.userData.R.artDirty && D.onLabelArt) { const R = record.userData.R; R.artDirty = false; try { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(R.lab.c, 0, 0, 256, 256); D.onLabelArt(c.toDataURL('image/webp', 0.86)); } catch {} }
     tools.step(now, dt);
     const T = now / 1000;
     // 스트로브 착시: 속도가 맞으면 점이 멈춰 보이고, 잡거나 속도가 오르내리면 흘러간다
@@ -2143,10 +2265,23 @@ void main(){
     if (v === 2) disc.quaternion.premultiply(_q3.setFromAxisAngle(_Z, Math.sin(k * Math.PI) * 0.35));
   }
 
+  // 판 뒤집기(3초): 톤암이 쉼 자리로 · 플래터가 섬 → 판을 들어 → 옆으로 뒤집어(모서리가 보일 때 면을 바꿔 그림) → 내려놓음
+  function stepFlip(now) {
+    const f = flip, t = D._fk != null ? D._fk : clamp01((now - f.t0) / 3000); // D._fk: 화면 확인용으로 시점 고정(0~1)
+    if (!record) { flip = null; f.res(); return; }
+    const up = ease(seg(t, 0.2, 0.4)) - easeIn(seg(t, 0.74, 0.9));
+    if (!f.s1 && t > 0.2) { f.s1 = true; D.onSound && D.onSound('flipside'); }
+    record.position.y = REC_Y + up * 0.17;
+    const k = ease(seg(t, 0.38, 0.72));
+    if (!f.swapped && k >= 0.5) { f.swapped = true; if (label) label = { ...label, side: f.to }; labelKey = ''; applyLabel(); }
+    record.rotation.z = k * Math.PI - (f.swapped ? Math.PI : 0);
+    if (!f.s2 && t > 0.9) { f.s2 = true; D.onSound && D.onSound('drop'); }
+    if (t >= 1) { record.position.y = REC_Y; record.rotation.z = 0; flip = null; applyLabel(); f.res(); }
+  }
   function stepDrop(now) {
     const d = drop, T = d.slam ? 1900 : 3000, t = (D._at != null ? D._at : now - d.t0) / T; // D._at: 화면 확인용으로 시점 고정(ms)
     const P = PLATTER, wp = (x, y, z) => new THREE.Vector3(P.x + x, y, P.z + z);
-    if (d.old) { const k = seg(t, 0, d.slam ? 0.3 : 0.12); d.old.position.y = REC_Y + easeIn(k) * (d.slam ? 0 : 0.5); d.old.userData.mats.forEach((m) => { m.transparent = true; m.opacity = 1 - k; }); if (k >= 1) { d.old.parent && d.old.parent.remove(d.old); d.old = null; } }
+    if (d.old) { const k = seg(t, 0, d.slam ? 0.3 : 0.12); d.old.position.y = REC_Y + easeIn(k) * (d.slam ? 0 : 0.5); d.old.userData.mats.forEach((m) => { m.transparent = true; m.opacity = 1 - k; }); if (k >= 1) { d.old.parent && d.old.parent.remove(d.old); disposeRecord(d.old); d.old = null; } }
     if (!d.slam && d.v) albumPath(d, t, wp);
     else if (!d.slam) {
       const s = d.sleeve, disc = d.disc;
@@ -2185,7 +2320,7 @@ void main(){
       labelKey = d.key; vel = 0;
       kindOn();
       // 장면에 남은 판(옛 판 등)이 있으면 치운다
-      for (const o of [...scene.children]) if (o !== d.old && o.userData && o.userData.R) scene.remove(o);
+      for (const o of [...scene.children]) if (o !== d.old && o.userData && o.userData.R) { scene.remove(o); disposeRecord(o); }
     }
     if (t >= 1) { scene.remove(d.sleeve); drop = null; }
   }
@@ -2193,11 +2328,11 @@ void main(){
   // 판 갈기 준비 중(표지 그림을 기다리는 동안)에는 플래터 위 옛 판 라벨을 바꾸지 않는다
   let preparing = 0;
   // 판 갈기에 쓸 새 판·슬리브를 미리 만들어 둔다(크레이트에서 고른 판). 누르는 순간엔 그리기 없이 바로 시작
-  const preKey = (a, slam) => [a.id, a.img, (a.vc || []).join(), slam ? 1 : 0, a.single ? 1 : 0, (a.tracks || []).map((f) => f.toFixed(3)).join(','), (a.p || 0) >> 2].join('|');
+  const preKey = (a, slam) => [a.id, discKey(a), slam ? 1 : 0, a.single ? 1 : 0, (a.p || 0) >> 2].join('|');
   let pre = null; // { k, disc, sleeve, L }
   let lastDropV = -1;
   function build(a, slam, img) {
-    const L = { name: a.name, artist: a.artist, img: a.img, m: a.m, vc: a.vc || null, single: !!a.single, tracks: a.tracks || null };
+    const L = { name: a.name, artist: a.artist, img: a.img, m: a.m, vc: a.vc || null, single: !!a.single, tracks: a.tracks || null, id: a.id, year: a.year, durs: a.durs || null, tt: a.tt || null, plan: a.plan || null, side: a.side || 0, rel: a.rel || null, gen: a.gen || null, lab: a.lab || '', marks: a.marks, tn: a.tn, mk: a.mk };
     const K = kindOf(L), disc = makeRecord(K);
     if (a.m) { drawRecord(disc.userData.R, L, null); loadImg(lblSrc(L)).then((im) => im && drawRecord(disc.userData.R, L, im)); }
     else { drawRecord(disc.userData.R, L, img); if (!img && a.img) loadImg(a.img).then((im) => im && drawRecord(disc.userData.R, L, im)); }
@@ -2210,7 +2345,7 @@ void main(){
   D.prebuild = (a, slam) => {
     if (!a) return;
     const k = preKey(a, slam); if (pre && pre.k === k) return;
-    const go = (img) => { if (pre && pre.k === k) return; pre = { k, ...build(a, slam, img) }; };
+    const go = (img) => { if (pre && pre.k === k) return; if (pre) disposeRecord(pre.disc); pre = { k, ...build(a, slam, img) }; };
     const im = imgReady.get(a.img); if (im || !a.img) go(im || null); else loadImg(a.img).then(go);
   };
   // 전축일 때: 숨은 턴테이블 판은 모션 없이 바로 바꿔 두고(돌아갈 때 맞는 판), 전축은 실린더 갈기
@@ -2218,10 +2353,10 @@ void main(){
     idle = 0; preparing = 0;
     const k = preKey(a, slam), P = pre && pre.k === k ? pre : build(a, slam, imgReady.get(a.img) || null);
     pre = null;
-    if (drop) { scene.remove(drop.sleeve); if (!drop.handed) scene.remove(drop.disc); if (drop.old) scene.remove(drop.old); drop = null; }
-    if (record && record.parent) record.parent.remove(record);
+    if (drop) { scene.remove(drop.sleeve); if (!drop.handed) { scene.remove(drop.disc); disposeRecord(drop.disc); } if (drop.old) { scene.remove(drop.old); disposeRecord(drop.old); } drop = null; }
+    if (record && record.parent) { record.parent.remove(record); disposeRecord(record); }
     record = P.disc; record.visible = true; record.position.set(0, REC_Y, 0); record.rotation.set(0, 0, 0); parts.platter.add(record);
-    label = P.L; labelKey = [label.name, label.artist, label.img, (label.vc || []).join(), (label.tracks || []).map((f) => f.toFixed(3)).join(',')].join('|'); kindOn();
+    label = P.L; labelKey = fullKey(label); kindOn();
     phono.drop(P.L, slam, imgReady.get(a.img) || null);
   }
   D.drop = (a, slam) => {
@@ -2231,7 +2366,7 @@ void main(){
     ++preparing; idle = 0; coverT = 0;
     // 판을 가는 도중에 또 갈면(잡지가 열려 3D가 멈춘 동안 등) 옛 판이 장면에 남아 새 판과 겹쳤다(2026-11-13) → 옛 판은 이어받아 사라지게
     let carry = null;
-    if (drop) { scene.remove(drop.sleeve); if (!drop.handed) scene.remove(drop.disc); carry = drop.old; drop = null; }
+    if (drop) { scene.remove(drop.sleeve); if (!drop.handed) { scene.remove(drop.disc); disposeRecord(drop.disc); } carry = drop.old; drop = null; }
     const k = preKey(a, slam);
     const P = pre && pre.k === k ? pre : build(a, slam, imgReady.get(a.img) || null);
     pre = null;
@@ -2240,15 +2375,35 @@ void main(){
     // 옛 판: 플래터에서 떼어 장면에 두고 사라지게
     let old = null;
     if (record) { old = record; const wpos = new THREE.Vector3(); old.getWorldPosition(wpos); old.parent.remove(old); old.position.copy(wpos); scene.add(old); record = null; }
-    if (carry && carry !== old) { if (old) scene.remove(carry); else old = carry; }
+    if (carry && carry !== old) { if (old) { scene.remove(carry); disposeRecord(carry); } else old = carry; }
     label = L;
     // 앨범은 판 갈기 모션 0~4 중 바로 전과 다른 하나(D._dropV로 고정 가능: 화면 확인용)
     let v = 0;
     if (!slam) { if (D._dropV != null) v = D._dropV; else { do { v = Math.floor(Math.random() * 5); } while (v === lastDropV); } lastDropV = v; }
-    drop = { v, t0: performance.now(), slam: !!slam, sleeve, disc, old, handed: false, key: [L.name, L.artist, L.img, (L.vc || []).join(), (L.tracks || []).map((f) => f.toFixed(3)).join(',')].join('|') };
+    drop = { v, t0: performance.now(), slam: !!slam, sleeve, disc, old, handed: false, key: fullKey(L) };
     preparing = 0;
   };
-  D.setPlaying = (on, prog) => { playing = !!on; if (Number.isFinite(prog)) progress = prog; };
+  // prog = 앨범 전체 진행(전축 실린더), sp = 지금 면 안 진행(턴테이블 바늘)
+  D.setPlaying = (on, prog, sp) => { playing = !!on; if (Number.isFinite(prog)) progress = prog; sideP = Number.isFinite(sp) ? sp : progress; };
+  // 면이 끝남: 바늘이 리드아웃을 지나 잠금 홈을 돈다(index.html이 음악을 멈추고 플래터는 계속 돌게 둔다)
+  D.runout = (on) => { runout = !!on; };
+  D.inRunout = () => runout;
+  // 판 뒤집기: 다 뒤집고 내려놓으면 풀리는 약속. 전축이면 그림만 바꿈
+  D.flipSide = (side) => new Promise((res) => {
+    runout = false;
+    if (deckMode === 'phono' || !record || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (label) { label = { ...label, side }; applyLabel(); } res(); return; }
+    if (flip) { const o = flip; flip = null; record.rotation.z = 0; record.position.y = REC_Y; o.res(); }
+    tools.cancel(); flip = { t0: performance.now(), to: side, swapped: false, res }; idle = 0; coverT = 0;
+  });
+  D.flipping = () => !!flip;
+  // 곡이 바뀔 때 그 곡 시작 무음 홈이 빛남(지금 면 곡만). f = 앨범 전체 비율(전축용)
+  D.flashTrack = (i, f) => {
+    if (deckMode === 'phono' && phono) { if (Number.isFinite(f)) phono.flashGap(f); return; }
+    const R = record && record.userData.R, G = R && R.G, rk = recK(); if (!G || !G.st || G.st[i] == null) return;
+    const r = rk.r * G.st[i] / 512;
+    const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.006, r + 0.006, 160), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set(PLATTER.x, REC_Y + 0.008, PLATTER.z); scene.add(m); fx.gaps.push({ m, t0: performance.now() });
+  };
   D.setNight = (on) => { nightT = on ? 1 : 0; };
   // 앨범 대표색: 밤 조명이 그 색을 조금 머금는다
   const warm = new THREE.Color(0xffd8a8), tintC = new THREE.Color(0xffd8a8);
@@ -2267,7 +2422,7 @@ void main(){
   D.grabbing = () => !!grab;
   D.tool = () => tools.active(); D.toolDown = () => tools.set(null);
   D.dropping = () => !!drop || !!(phono && phono.dropping());
-  D.setLabel = (L) => { label = L; if (!drop && !preparing && record) applyLabel(); if (phono && !phono.dropping() && !preparing) phono.setLabel(L); };
+  D.setLabel = (L) => { label = flip && L ? { ...L, side: flip.swapped ? flip.to : (label && label.side) || 0 } : L; if (!drop && !preparing && !flip && record) applyLabel(); if (phono && !phono.dropping() && !preparing) phono.setLabel(L); };
   D.preload = (url) => { if (url) loadImg(url); };
   // 판 갈기 직전에 불러 옛 판 라벨을 잠근다(drop이 조금 늦게 불려도)
   D.prepare = () => { if (!preparing) preparing = 1; };
@@ -2295,7 +2450,7 @@ void main(){
   D.cue = (m) => { cue = m || null; idle = 0; coverT = 0; poke = performance.now(); if (m === 'spin') press(ctl.start); };
   D.brush = () => { if (deckMode === 'phono') return; brushT0 = performance.now(); poke = brushT0; };
   // 깨우기: 판 갈기·흔들기·홈 빛·덮개 열기. 라벨·색·시간창은 실제로 바뀔 때만, 재생·조명·볼륨은 calm 조건이 본다
-  for (const k of ['drop', 'shake', 'flashGap', 'coverOpen']) {
+  for (const k of ['drop', 'shake', 'flashGap', 'flashTrack', 'coverOpen', 'flipSide', 'runout']) {
     const f = D[k]; D[k] = (...a) => { poke = performance.now(); return f(...a); };
   }
   for (const ev of ['pointerdown', 'pointermove', 'wheel']) el.addEventListener(ev, () => { poke = touchAt = performance.now(); }, { passive: true });

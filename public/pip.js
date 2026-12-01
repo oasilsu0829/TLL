@@ -4,6 +4,9 @@
 // PiP 창의 재생/일시정지 = 음악 재생/일시정지, 앞뒤 버튼 = 이전/다음 곡(mediaSession)
 const W = 640, H = 320;
 let cv, g, video, timer = 0, img = null, imgSrc = '', ang = 0, last = 0, ours = false, C = null;
+// 판 가운데는 앨범 표지가 아니라 3D 판과 같은 종이 라벨(2026-12-01, index.html이 window.__tllLabelArt에 둠)
+let lab = null, labSrc = '';
+function loadLabel(src) { if (src === labSrc) return; labSrc = src; lab = null; if (!src) return; const i = new Image(); i.onload = () => { if (labSrc === src) lab = i; }; i.src = src; }
 
 const st = () => (C && C.state()) || null;
 const coverOf = (it) => {
@@ -23,7 +26,7 @@ function loadCover(src) {
 
 function draw() {
   const s = st(), it = s && s.item, on = !!(s && s.is_playing);
-  loadCover(coverOf(it));
+  loadCover(coverOf(it)); loadLabel(window.__tllLabelArt || '');
   const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
   if (on) ang += dt * Math.PI * 2 * (33.333 / 60);
   g.fillStyle = '#0d0d0f'; g.fillRect(0, 0, W, H);
@@ -37,11 +40,11 @@ function draw() {
   g.fillStyle = 'rgba(255,255,255,.07)';
   g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -0.35, 0.35); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, Math.PI - 0.35, Math.PI + 0.35); g.closePath(); g.fill();
-  const lr = r * 0.34;
+  const lr = r * 0.331; // 라벨 지름 100mm / 판 302mm
   g.save(); g.beginPath(); g.arc(0, 0, lr, 0, 7); g.clip();
-  if (img) g.drawImage(img, -lr, -lr, lr * 2, lr * 2); else { g.fillStyle = '#026395'; g.fillRect(-lr, -lr, lr * 2, lr * 2); }
+  if (lab) g.drawImage(lab, -lr, -lr, lr * 2, lr * 2); else { g.fillStyle = '#efe7d4'; g.fillRect(-lr, -lr, lr * 2, lr * 2); }
   g.restore();
-  g.fillStyle = '#0d0d0f'; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
+  if (!lab) { g.fillStyle = '#0d0d0f'; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill(); }
   g.restore();
   // 오른쪽: 앨범 표지
   const sz = H - 36, x = W - sz - 18, y = 18;
