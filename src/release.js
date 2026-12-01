@@ -113,10 +113,10 @@ export async function releaseApi(req) {
       st: String((pick['release-group'] && (pick['release-group']['secondary-types'] || []).join(',')) || '').slice(0, 60),
       pos: null, tt: [], len: [], wr: [], pub: [],
     };
-    await sleep(1100);
+    await sleep(1000);
     const path = 'release/' + pick.id + '?fmt=json&inc=recordings+labels+work-rels+recording-level-rels+work-level-rels+artist-rels+label-rels';
     let s2 = await mb(path);
-    if (s2.err === 503) { await sleep(1600); s2 = await mb(path); } // 바쁘면 한 번 더
+    if (s2.err === 503) { await sleep(1100); s2 = await mb(path); } // 바쁘면 한 번 더
     if (s2.j) Object.assign(body, creditsOf(s2.j));
     else body.partial = 1; // 크레딧을 못 받음(바쁨): 한 시간만 두고 다시
   }

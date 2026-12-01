@@ -2456,7 +2456,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (use3d) {
       // 트랙 목록이 이미 있으면 새 판에 무음 홈을 그려서 꺼낸다(없으면 받아지는 대로 다시 그림)
       // 기다리지 않고 바로(트랙 목록을 이미 받아 뒀으면 무음 홈까지)
-      Deck3D.drop({ ...a, vc: vcFor(key), single: isSingle(a), tracks: gapsOf(tkDone.get(key)), ...recExtra(key, tkDone.get(key), a) }, slam);
+      Deck3D.drop({ ...a, vc: vcFor(key), single: isSingle(a), tracks: gapsOf(tkDone.get(key)), ...recExtra(key, tkDone.get(key), a, true) }, slam);
     }
     D.hidden = use3d; document.body.classList.add('changing');
     render();
@@ -2691,7 +2691,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
         const P = planFor(X.key);
         if (!playing() && ctxKey(S.st) === X.key && P && P.sides[X.to]) { showSide(X.key, X.to); toast(P.sides[X.to].n + '면은 소리 없는 에칭면입니다', 2400); }
       }, 1800);
-    }    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(lk), single: isSingle(L), tracks: lk && S.tracksFor === lk ? trackGaps() : null, ...recExtra(lk, ltr, L) } : null);
+    }    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(lk), single: isSingle(L), tracks: lk && S.tracksFor === lk ? trackGaps() : null, ...recExtra(lk, ltr, L, true) } : null);
     if (!on && !S.flip) sfx.surface(0);
     applyAmb((L && L.img) || '');
     renderNow(it, L, pend, on, key);
@@ -2844,26 +2844,36 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     const ks = Object.keys(obj); if (ks.length > max) ks.sort((a, b) => (obj[a].t || 0) - (obj[b].t || 0)).slice(0, ks.length - max).forEach((k) => delete obj[k]);
     LS.set(key, obj);
   }
-  const relQ = []; let relBusy = false;
-  function enqueue(q) { if (relQ.some((x) => x.k === q.k && x.id === q.id)) return; relQ.push(q); pumpRel(); }
+  // 줄 둘(발매판 rel · 아티스트 태그 tag)을 따로 돌리고, 지금 판(now)은 줄 맨 앞으로(크레이트를 넘기며 쌓인 미리 받기보다 먼저)
+  const relQ = [], busyK = {};
+  function enqueue(q, now) {
+    const i = relQ.findIndex((x) => x.k === q.k && x.id === q.id);
+    if (i >= 0) { if (now && i > 0) relQ.unshift(relQ.splice(i, 1)[0]); return; }
+    if (now) relQ.unshift(q); else relQ.push(q);
+    pumpRel();
+  }
   // MusicBrainz는 초당 1번 정도: 하나씩, 바쁘면(503) 쉬었다 다시(최대 5번)
-  async function pumpRel() {
-    if (relBusy || !relQ.length) return; relBusy = true;
-    const q = relQ[0], enc = encodeURIComponent; let wait = 1200;
+  function pumpRel() { for (const k of ['rel', 'tag']) runLane(k); }
+  async function runLane(lane) {
+    if (busyK[lane]) return;
+    const qi = relQ.findIndex((x) => x.k === lane); if (qi < 0) return;
+    busyK[lane] = true;
+    const q = relQ[qi], enc = encodeURIComponent; let wait = 300;
     try {
       const r = await fetch(q.k === 'rel' ? `/api/music/release?a=${enc(q.a)}&al=${enc(q.al)}&n=${q.n}&s=${q.s}` : `/api/music/tags?a=${enc(q.a)}`);
-      if (r.status === 503 && (q.tries = (q.tries || 0) + 1) < 5) { relBusy = false; setTimeout(pumpRel, 4000 * q.tries); return; }
+      if (r.status === 503 && (q.tries = (q.tries || 0) + 1) < 5) { busyK[lane] = false; setTimeout(pumpRel, 1200 * q.tries); return; }
       const d = r.ok ? await r.json().catch(() => null) : null;
       if (q.k === 'rel') { REL[q.id] = { d: d && (d.ok || d.none) ? d : null, t: Date.now() }; keepNewest('music.rel', REL); }
       else { ATAGS[q.id] = { g: d && Array.isArray(d.tags) ? d.tags.map((x) => x[0]).slice(0, 8) : [], t: Date.now() }; keepNewest('music.atags', ATAGS); }
       render();
     } catch {}
-    relQ.shift(); relBusy = false; if (relQ.length) setTimeout(pumpRel, wait);
+    const j = relQ.indexOf(q); if (j >= 0) relQ.splice(j, 1);
+    busyK[lane] = false; if (relQ.length) setTimeout(pumpRel, wait);
   }
-  function relOf(id, E, tr) {
+  function relOf(id, E, tr, now) {
     const c = REL[id];
     if (c && Date.now() - c.t < (c.d && !c.d.partial ? 30 : 1) * 864e5) return c.d;
-    if (E && E.name && !E.m) enqueue({ k: 'rel', id, a: E.artist || '', al: E.name, n: tr && tr.length ? tr.length : E.n || 0, s: isSingle(E) ? 1 : 0 });
+    if (E && E.name && !E.m) enqueue({ k: 'rel', id, a: E.artist || '', al: E.name, n: tr && tr.length ? tr.length : E.n || 0, s: isSingle(E) ? 1 : 0 }, now);
     return c ? c.d : null;
   }
   const amPend = new Set();
@@ -2875,9 +2885,9 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     }
     return null;
   }
-  function genOf(artist, am) {
+  function genOf(artist, am, now) {
     const a = String(artist || '').split(',')[0].trim(), out = [...((am && am.g) || [])];
-    if (a) { const c = ATAGS[a]; if (c && Date.now() - c.t < 30 * 864e5) out.push(...c.g); else enqueue({ k: 'tag', id: a, a }); }
+    if (a) { const c = ATAGS[a]; if (c && Date.now() - c.t < 30 * 864e5) out.push(...c.g); else enqueue({ k: 'tag', id: a, a }, now); }
     return out;
   }
   const planC = new Map();
@@ -2893,13 +2903,13 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     planC.set(ck, P); return P;
   }
   // 3D 판에 넘길 것: 앨범 id · 연도 · 곡 길이·이름 · 면 나눔 · 지금 면 · 발매판 · 장르 · 레이블
-  function recExtra(key, tr, E) {
+  function recExtra(key, tr, E, now) {
     if (!key) return {};
     const id = keyId(key), alb = key.startsWith('spotify:album:');
     const durs = tr && tr.length ? tr.map((t) => t.duration_ms || 0) : null;
-    const rel = alb ? relOf(id, E, tr) : null, am = alb ? ametaOf(id) : null;
+    const rel = alb ? relOf(id, E, tr, now) : null, am = alb ? ametaOf(id) : null;
     const P = durs ? planFor(key) || SD.plan(durs, { single: isSingle(E) }) : null;
-    return { id, year: (E && E.year) || (am && am.y) || '', durs, tt: durs ? tr.map((t) => t.name || '') : null, plan: P, side: P && S.sideKey === key ? Math.min(S.side || 0, P.sides.length - 1) : 0, rel: rel && (rel.ok || rel.none) ? rel : null, gen: genOf(E && E.artist, am), lab: (am && am.l) || '' };
+    return { id, year: (E && E.year) || (am && am.y) || '', durs, tt: durs ? tr.map((t) => t.name || '') : null, plan: P, side: P && S.sideKey === key ? Math.min(S.side || 0, P.sides.length - 1) : 0, rel: rel && (rel.ok || rel.none) ? rel : null, gen: genOf(E && E.artist, am, now), lab: (am && am.l) || '' };
   }
   // 셔플·한 곡 반복·잼·전축에선 면을 나눠 멈추지 않는다
   const sidesOn = () => !!SD && !(S.st && (S.st.shuffle_state || S.st.repeat_state === 'track')) && !window.MusicJamOn && !(window.Deck3D && Deck3D.mode === 'phono');

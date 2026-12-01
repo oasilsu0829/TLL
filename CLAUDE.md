@@ -126,6 +126,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - deck3d.js: grooves() 에칭면 = 홈 없음. drawEtched: 방사선 무광 결 + 펭귄(penguinPath: 몸·배·눈·부리·지느러미·발)을 색 그림자·거칠기(매끈)·범프(솟음)로. 판 윗면에 bumpMap(R.bc, 평소엔 평평)
   - 라벨 하얀 채로: 아이패드도 터치 기기라 거칠기·범프·흐림 그림판을 작게(HQ = 마우스 기기만), 대기열 단계마다 try/catch(사파리 캔버스 메모리 한도로 실패해도 멈추지 않음, D._lqErr), 모으는 시간 0.12초, 글꼴 다시 그리기 두 번까지. 실제 원인은 실기기 미확인
   - 관찰 모드: 큐 레버(act 'cue')가 재생 대신 관찰 들어가기/나가기(insp). 플래터 가운데를 도는 카메라(yaw·pitch·dist)로 섞음, 끌기 = 돌려 보기, 휠·두 손가락 = 거리, Esc = 나가기. D.inspect · D.inspecting · D.onInspect(index 토스트)
+- v1.29.1(사용자 '라벨이 기본 모양만, 로딩을 빠르게'): 라벨 정보 대기열을 두 줄(rel·tag)로 동시에, 지금 판(setLabel·drop, recExtra now=true)은 줄 맨 앞, 503 다시 시도 1.2초×회, 줄 사이 0.3초, 서버 크레딧 전 쉼 1초
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
