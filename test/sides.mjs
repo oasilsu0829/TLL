@@ -1,0 +1,64 @@
+// 판 면 나누기 · 바이닐 발매판 고르기 검증: node test/sides.mjs
+import assert from 'node:assert/strict';
+import '../public/sides.js';
+import { pickRelease, creditsOf, bare } from '../src/release.js';
+const { plan, sideOf, fill, starts, progress } = globalThis.TLLSides;
+const min = 60000;
+
+// 40분 앨범 10곡(4분씩) → 2면 5곡씩
+let p = plan(new Array(10).fill(4 * min));
+assert.equal(p.sides.length, 2);
+assert.deepEqual(p.sides.map((s) => [s.n, s.i0, s.i1]), [['A', 0, 5], ['B', 5, 10]]);
+// 순서는 그대로, 가장 긴 면이 가장 짧게
+p = plan([10 * min, 2 * min, 2 * min, 2 * min, 10 * min]);
+assert.deepEqual(p.sides.map((s) => [s.i0, s.i1]), [[0, 3], [3, 5]]); // 둘 다 14분이면 A면을 길게
+assert.equal(Math.max(...p.sides.map((s) => s.ms)), 14 * min);
+// 70분 → 4면(2LP)
+p = plan(new Array(14).fill(5 * min));
+assert.equal(p.sides.length, 4);
+assert.deepEqual(p.sides.map((s) => s.n), ['A', 'B', 'C', 'D']);
+// 3시간 플레이리스트 → 나누지 않음
+p = plan(new Array(60).fill(3 * min));
+assert.equal(p.one, true); assert.equal(p.sides.length, 1);
+// 한 곡짜리 → 한 면
+assert.equal(plan([5 * min]).one, true);
+// 7인치 싱글 두 곡 → A면 B면
+p = plan([3 * min, 3.5 * min], { single: true });
+assert.deepEqual(p.sides.map((s) => [s.n, s.i0, s.i1]), [['A', 0, 1], ['B', 1, 2]]);
+// 실제 발매판의 A1·B1을 그대로(곡 수가 같을 때만)
+p = plan([9 * min, 9.5 * min, 5.5 * min, 11.5 * min, 9.4 * min], { pos: ['A1', 'A2', 'A3', 'B1', 'B2'] });
+assert.equal(p.real, true);
+assert.deepEqual(p.sides.map((s) => [s.i0, s.i1]), [[0, 3], [3, 5]]);
+assert.equal(plan([1, 2, 3], { pos: ['A1', 'B1'] }).real, undefined); // 곡 수가 다르면 길이로
+assert.equal(plan([min, min, min], { pos: ['B1', 'A1', 'A2'] }).real, undefined); // 뒤섞인 면은 안 믿음
+// C·D면만 있는 판도 A부터
+p = plan([min, min, min, min], { pos: ['C1', 'C2', 'D1', 'D2'] });
+assert.deepEqual(p.sides.map((s) => s.n), ['A', 'B']);
+// 곡 → 면, 면 안 진행, 시작 위치
+p = plan(new Array(6).fill(4 * min));
+assert.equal(sideOf(p, 2), 0); assert.equal(sideOf(p, 3), 1); assert.equal(sideOf(p, -1), 0);
+assert.equal(progress(p, 4, 2 * min, new Array(6).fill(4 * min)), 0.5);
+assert.deepEqual(starts(p, 1, new Array(6).fill(4 * min)).map((x) => +x.toFixed(3)), [0, 0.333, 0.667]);
+// 홈 폭: 짧은 면은 좁게(최소 28%), 24분이면 꽉
+assert.equal(fill(24 * min), 1); assert.equal(fill(2 * min), 0.28); assert.ok(fill(12 * min) > 0.45 && fill(12 * min) < 0.55);
+
+// 바이닐 발매판 고르기
+assert.equal(bare('Kind of Blue (Legacy Edition)'), 'Kind of Blue');
+assert.equal(bare('Abbey Road (Remastered 2009)'), 'Abbey Road');
+assert.equal(bare('Rumours - 2004 Remaster'), 'Rumours');
+const R = (o) => ({ score: 100, title: 'Kind of Blue', status: 'Official', 'artist-credit': [{ name: 'Miles Davis', artist: { name: 'Miles Davis' } }], media: [{ format: '12" Vinyl' }], 'track-count': 5, 'label-info': [{ 'catalog-number': 'X 1' }], ...o });
+const list = [R({ id: 'cd', media: [{ format: 'CD' }] }), R({ id: 'new', date: '2015' }), R({ id: 'orig', date: '1959-08-17' }), R({ id: 'promo', status: 'Promotion', date: '1950' }), R({ id: 'other', title: 'Sketches of Spain' })];
+assert.equal(pickRelease(list, { a: 'Miles Davis', al: 'Kind of Blue (Legacy Edition)', n: 5 }).id, 'orig');
+assert.equal(pickRelease(list, { a: 'Someone Else', al: 'Kind of Blue', n: 5 }), null);
+assert.equal(pickRelease([R({ id: 'cd', media: [{ format: 'CD' }] })], { a: 'Miles Davis', al: 'Kind of Blue', n: 5 }), null);
+// 크레딧: 곡 → 녹음 → 작품 → 작곡가, 면 글자가 없으면 pos null
+const rel = { media: [{ tracks: [
+  { number: 'A1', title: 'So What', length: 545000, recording: { relations: [{ type: 'performance', work: { relations: [{ type: 'composer', artist: { name: 'Miles Davis' } }] } }] } },
+  { number: 'B1', title: 'All Blues', length: 693000, recording: { relations: [{ type: 'performance', work: { relations: [{ type: 'composer', artist: { name: 'Miles Davis' } }, { type: 'lyricist', artist: { name: 'Oscar Brown Jr.' } }, { type: 'arranger', artist: { name: 'X' } }, { type: 'publishing', label: { name: 'Jazz Horn Music' } }] } }] } },
+] }] };
+let c = creditsOf(rel);
+assert.deepEqual(c.pos, ['A1', 'B1']); assert.deepEqual(c.wr, [['Miles Davis'], ['Miles Davis', 'Oscar Brown Jr.']]);
+assert.deepEqual(c.pub, [[], ['Jazz Horn Music']]);
+c = creditsOf({ media: [{ tracks: [{ number: '1', title: 'a' }, { number: '2', title: 'b' }] }] });
+assert.equal(c.pos, null);
+console.log('sides ok');

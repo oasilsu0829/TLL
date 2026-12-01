@@ -557,6 +557,7 @@ dialog::backdrop { background: rgba(17,24,39,.35); }
 .np.s7 .np-tilt { scale: .6; }
 .np.s7 .np-disc .lbl { left: 25%; top: 25%; width: 50%; height: 50%; }
 .np.s7 .np-disc .lbl::after { left: 39%; top: 39%; width: 22%; height: 22%; background: #16171b; box-shadow: inset 0 0 0 3px #d9a43a; }
+.np-disc .lbl.paper::after { display: none; } /* 종이 라벨 그림에 구멍·어댑터가 이미 있음 */
 .np-sleeve { position: absolute; inset: 0; border-radius: 4px; background: #2b2b30 center/cover no-repeat; transform: translateZ(0); box-shadow: 0 30px 60px -18px color-mix(in srgb, var(--a1, #000) 70%, #000), 0 12px 24px -10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.18); -webkit-box-reflect: below 4px linear-gradient(transparent 84%, rgba(255,255,255,.16)); }
 .np-sleeve::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.42) 46%, rgba(255,255,255,.08) 52%, transparent 62%); background-size: 260% 100%; background-position: var(--gx, 60%) 0; mix-blend-mode: soft-light; transition: background-position .5s; }
 .np-sleeve::after { content: ''; position: absolute; inset: 7%; border-radius: 50%; border: calc(1px + var(--w, 0) * 3px) solid rgba(255,252,245, calc(.06 + var(--w, 0) * .35)); pointer-events: none; }
@@ -679,6 +680,14 @@ body.lpfull .lpmeta { display: block; position: absolute; left: 4px; bottom: 6px
 .fsb:hover { background: rgba(255,255,255,.14); color: #fff; }
 body.lpfull.lpidle .fsb { opacity: 0; pointer-events: none; }
 .fsb.pipb { right: 44px; }
+/* 판 뒤집기(2026-12-01): 한 면이 끝나 바늘이 잠금 홈을 돌 때만 뜬다 */
+.flipb { position: absolute; left: 50%; bottom: 14px; z-index: 11; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #fff; background: rgba(12,12,14,.72); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 8px 24px rgba(0,0,0,.35); animation: flipIn .5s cubic-bezier(.2,.8,.2,1) both, flipPulse 2.4s 1s ease-in-out infinite; }
+.flipb .ico { width: 18px; height: 18px; }
+.flipb:hover { background: rgba(12,12,14,.86); }
+@keyframes flipIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+@keyframes flipPulse { 50% { box-shadow: 0 8px 24px rgba(0,0,0,.35), 0 0 0 6px color-mix(in srgb, var(--main-glow, #2f9fd8) 35%, transparent); } }
+.tkside { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 8px 4px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted); border-bottom: 1px solid var(--z200, rgba(0,0,0,.08)); }
+.tkside.on { color: var(--main); }
 body.lpfull .tw { display: none; }
 /* 전체화면 가사(애플 뮤직처럼): 턴테이블을 왼쪽으로 밀고 오른쪽에 가사. 배경은 앨범 색을 머금은 어둠 */
 body.lpfull { --lyrw: 44%; }
@@ -785,6 +794,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       <button class="fsb pipb" type="button" id="pipBtn" hidden aria-label="PiP" title="PiP (아이폰·아이패드)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg></button>
       <div class="lyr" id="lyr" aria-label="가사"></div>
       <div class="tw" id="tw" aria-live="polite"></div>
+      <button class="flipb" type="button" id="flipBtn" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="flipTxt">B면으로 뒤집기</span></button>
       <div class="lpmeta" aria-hidden="true"><p class="lt" id="lpT"></p><p class="la" id="lpA"></p></div>
       <div class="dof" aria-hidden="true"></div>
       <div class="tower" aria-hidden="true"><i></i><span>STROBE</span></div>
@@ -969,6 +979,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     <p class="note" id="who"></p>
     <p class="note" id="sdkNote"></p>
     <label class="sfxrow"><input type="checkbox" id="sfxOn"> 효과음 (크레이트 넘김 · 판 갈아 끼우기)</label>
+    <label class="sfxrow"><input type="checkbox" id="flipAuto"> 판 자동으로 뒤집기 (한 면이 끝나면 잠금 홈을 두 바퀴 돈 뒤 다음 면)</label>
+    <label class="sfxrow"><input type="checkbox" id="crackleOn"> 판 잡음 (바늘이 판 위에 있는 동안 아주 작게 지직)</label>
     <p class="note" id="syncNote"></p>
     <div class="verrow"><span class="note" id="verNote"></span><button class="btn" type="button" id="verBtn">업데이트 확인</button></div>
     <div class="owner-only">
@@ -1046,6 +1058,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
 <script src="/version.js"></script>
 <script src="/shell.js"></script>
 <script src="/merge.js"></script>
+<script src="/sides.js"></script>
 <script type="importmap">{"imports":{"three":"/3d/three.module.min.js"}}</script>
 <script type="module" src="/3d/deck3d.js"></script>
 <script>
@@ -1338,6 +1351,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     doc.likes[k][id] = on ? { v: 1, u: Date.now(), a: info.a ?? (old && old.v ? old.a : angOf(id)), c: LIKE_C, n: info.n || '', ar: info.ar || '', ...(info.al ? { al: info.al } : {}) } : { v: 0, u: Date.now() };
     storeDoc(); syncSoon(); renderTracks(true); render();
   }
+  const keyId = (key) => (key || '').split(':').pop();
   const likeSig = () => { const L = doc.likes; if (!L) return ''; let n = 0, u = 0; for (const k of ['t', 'a']) for (const x of Object.values(L[k] || {})) { n++; if (x.u > u) u = x.u; } return n + ':' + u; };
   function likeTrack(t, on, E, a) { setLike('t', t.id, on, { a, n: t.name, ar: artists(t), al: E && !isPl(E) ? E.id : t.album && t.album.id }); sfx.unlock(); }
   function paintAlbumLike(E) {
@@ -1639,7 +1653,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (loggedIn()) A.slice(i0, i0 + 2).forEach((x) => fetchTracks(uriOf(x)).catch(() => {}));
     // 지금 고른 판은 3D 새 판·슬리브까지 미리 만들어 둔다(누르는 순간 바로 모션)
     if (a && window.Deck3D && Deck3D.prebuild) {
-      const k2 = uriOf(a), mk = () => Deck3D.prebuild({ ...a, vc: vcFor(k2), single: isSingle(a), tracks: gapsOf(tkDone.get(k2)) }, isPl(a) && !a.sealed && !a.m);
+      const k2 = uriOf(a), mk = () => Deck3D.prebuild({ ...a, vc: vcFor(k2), single: isSingle(a), tracks: gapsOf(tkDone.get(k2)), ...recExtra(k2, tkDone.get(k2), a) }, isPl(a) && !a.sealed && !a.m);
       clearTimeout(S.preT); S.preT = setTimeout(() => { mk(); if (loggedIn() && !tkDone.has(k2)) fetchTracks(k2).then(mk).catch(() => {}); }, 150);
     }
     clearTimeout(S.atT); S.atT = setTimeout(fillTypes, 1500);
@@ -2102,6 +2116,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   const playing = () => !!(S.st && S.st.is_playing);
   async function toggle() {
     if (!loggedIn()) { connect(); return; }
+    if (S.flip) { doFlip(); return; } // 면이 끝나 잠금 홈을 도는 중이면 재생 = 뒤집기
     wake();
     try {
       if (playing()) { S.st.is_playing = false; render(); await api('/me/player/pause', { method: 'PUT' }); }
@@ -2113,6 +2128,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   // 앨범(플레이리스트) 단위로 듣는다: 셔플을 끄고 처음(또는 고른 곡)부터. 판이 바뀌면 모션
   async function playAlbum(a, trackUri) {
     if (!loggedIn()) { connect(); return; }
+    S.userAct = Date.now();
+    if (S.flip && !S.flip.busy && uriOf(a) !== S.flip.key) endFlip(); // 다른 판을 고르면 뒤집기 대기 끝
     if (a && a.t && !trackUri) { jam().then((m) => m.replay(a)); return; } // JAM 크레이트 테이프 = 카세트로 다시 듣기
     wake(); sfx.unlock();
     const key = uriOf(a), changing = ctxKey(S.st) !== key;
@@ -2142,7 +2159,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   }
   async function skip(dir) {
     if (!loggedIn()) return;
-    wake();
+    wake(); S.userAct = Date.now();
     try { await api('/me/player/' + (dir > 0 ? 'next' : 'previous'), { method: 'POST' }); } catch (e) { fail(e); }
     schedulePoll(500);
   }
@@ -2338,6 +2355,11 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       motor() { if (!get()) return; const t = at(); tone(t, 1.1, { type: 'sawtooth', f: 40, f2: 95, g: 0.025, a: 0.3 }); tone(t, 1.1, { f: 120, f2: 300, g: 0.012, a: 0.4 }); },
       // 판 브러시: 벨벳이 판 위를 스치는 소리
       brush(d) { if (!get()) return; const t = at(d); noise(t, 0.25, { f: 2600, f2: 1800, q: 0.7, g: 0.06, a: 0.08 }); noise(t + 0.3, 0.8, { f: 1600, f2: 1300, q: 0.6, g: 0.035, a: 0.2 }); },
+      // 판 면(2026-12-01): 잠금 홈 '틱'(한 바퀴마다) · 바늘 들림 '퍽' · 바늘 닿음 '퍽 + 지직' · 판 뒤집기(손끝이 판을 스침)
+      lock() { if (!get()) return; const t = at(); noise(t, 0.016, { type: 'highpass', f: 1800, g: 0.14, a: 0.001 }); tone(t, 0.06, { f: 72, f2: 44, g: 0.11 }); },
+      nup() { if (!get()) return; const t = at(); noise(t, 0.05, { type: 'lowpass', f: 620, g: 0.1, a: 0.004 }); noise(t + 0.004, 0.018, { type: 'highpass', f: 2600, g: 0.04, a: 0.001 }); },
+      ndown() { if (!get()) return; const t = at(); tone(t, 0.09, { f: 96, f2: 54, g: 0.13 }); noise(t, 0.05, { type: 'lowpass', f: 700, g: 0.11, a: 0.003 }); for (let i = 0; i < 4; i++) noise(t + 0.05 + Math.random() * 0.3, 0.008, { type: 'highpass', f: 3000, g: 0.04, a: 0.001 }); },
+      flipside() { if (!get()) return; const t = at(); noise(t, 0.45, { f: 900, f2: 2600, q: 0.5, g: 0.06, a: 0.15 }); noise(t + 0.4, 0.35, { f: 2400, f2: 1200, q: 0.6, g: 0.04, a: 0.1 }); },
       // 타자기 한 글자
       key() { if (!get()) return; noise(at(), 0.015, { type: 'highpass', f: 3500 + Math.random() * 1500, g: 0.06, a: 0.001 }); },
       // 바늘이 판 위에 있는 동안 깔리는 잡음(낡은 판일수록 크게). level 0이면 끈다
@@ -2426,7 +2448,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (use3d) {
       // 트랙 목록이 이미 있으면 새 판에 무음 홈을 그려서 꺼낸다(없으면 받아지는 대로 다시 그림)
       // 기다리지 않고 바로(트랙 목록을 이미 받아 뒀으면 무음 홈까지)
-      Deck3D.drop({ ...a, vc: vcFor(key), single: isSingle(a), tracks: gapsOf(tkDone.get(key)) }, slam);
+      Deck3D.drop({ ...a, vc: vcFor(key), single: isSingle(a), tracks: gapsOf(tkDone.get(key)), ...recExtra(key, tkDone.get(key), a) }, slam);
     }
     D.hidden = use3d; document.body.classList.add('changing');
     render();
@@ -2651,11 +2673,14 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     $('labA').textContent = L ? L.artist : (loggedIn() ? '크레이트에서 고르세요' : '눌러서 Spotify 연결');
     $('label').classList.toggle('art', !!(L && L.img));
     $('label').style.backgroundImage = bg(L && L.img);
-    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(pend ? pend.key : key), single: isSingle(L), tracks: (pend ? pend.key : key) && S.tracksFor === (pend ? pend.key : key) ? trackGaps() : null } : null);
+    const lk = pend ? pend.key : key, ltr = lk && S.tracksFor === lk && S.tracks ? S.tracks : lk ? tkDone.get(lk) : null;
+    if (!pend) sideWatch(key, it);
+    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(lk), single: isSingle(L), tracks: lk && S.tracksFor === lk ? trackGaps() : null, ...recExtra(lk, ltr, L) } : null);
+    if (!on && !S.flip) sfx.surface(0);
     applyAmb((L && L.img) || '');
     renderNow(it, L, pend, on, key);
     $('topLed').classList.toggle('on', on);
-    $('topState').textContent = !loggedIn() ? 'OFFLINE' : on ? 'PLAYING' : it ? 'PAUSED' : 'STANDBY';
+    $('topState').textContent = !loggedIn() ? 'OFFLINE' : S.flip ? 'RUN-OUT' : on ? 'PLAYING' : it ? 'PAUSED' : 'STANDBY';
     $('goLed').classList.toggle('on', on);
     $('goTxt').textContent = on ? '정지' : '재생';
     $('playUse').setAttribute('href', on ? '#i-pause' : '#i-play');
@@ -2702,7 +2727,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     disc.classList.toggle('vc', !!vc); disc.style.setProperty('--vc', vc ? vc.join(', ') : '');
     if (changed) {
       npImg = img;
-      $('npSleeve').style.backgroundImage = bg(img); $('npLbl').style.backgroundImage = bg(img); $('npGlow').style.backgroundImage = bg(img);
+      $('npSleeve').style.backgroundImage = bg(img); $('npLbl').style.backgroundImage = bg(S.labArt || img); $('npGlow').style.backgroundImage = bg(img);
     }
     const E = key ? entryFor(key, it) : null;
     $('np').classList.toggle('s7', isSingle(pend || E)); // 7인치 싱글은 작은 슬리브 · 큰 라벨
@@ -2765,9 +2790,9 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       return;
     }
     const i = trackIndex(it);
-    if (i > 0 && window.Deck3D && Deck3D.ok && Deck3D.flashGap) {
+    if (i > 0 && window.Deck3D && Deck3D.ok && Deck3D.flashTrack) {
       const total = S.tracks.reduce((x, t) => x + (t.duration_ms || 0), 0); let before = 0; for (let k = 0; k < i; k++) before += S.tracks[k].duration_ms || 0;
-      if (total) Deck3D.flashGap(before / total);
+      Deck3D.flashTrack(i, total ? before / total : NaN);
     }
     if (i > 0) { const dp = document.querySelector('.deckp'); if (dp) { dp.classList.remove('gap'); void dp.offsetWidth; dp.classList.add('gap'); setTimeout(() => dp.classList.remove('gap'), 1400); } }
     typeOut(`▸ ${String(i >= 0 ? i + 1 : (it.track_number || '')).padStart(2, '0')}  ${it.name}`);
@@ -2793,6 +2818,125 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     return total ? (before + pos) / total : 0;
   }
   // 곡 사이 무음 홈 자리(누적 비율, 처음·끝 빼고)
+  // ---------- 판 면(A/B…) · 실제 바이닐 발매판 (2026-12-01) ----------
+  // 면: 실제 발매판(MusicBrainz)의 A1·B1이 곡 수와 맞으면 그대로, 아니면 곡 길이로(public/sides.js). 한 면이 끝나면 음악을 멈추고
+  // 바늘은 잠금 홈을 돈다(틱) → 판을 뒤집어야(버튼 · 재생 · START · 설정의 자동 뒤집기) 다음 면 첫 곡부터
+  // 라벨 정보: 발매판(카탈로그 번호·레이블·나라·연도·작곡가, /api/music/release) · Spotify 앨범(레이블·연도·장르) · 아티스트 태그(/api/music/tags)
+  const SD = window.TLLSides;
+  const REL = LS.get('music.rel') || {}, AMETA = LS.get('music.ameta') || {}, ATAGS = LS.get('music.atags') || {};
+  function keepNewest(key, obj, max = 400) {
+    const ks = Object.keys(obj); if (ks.length > max) ks.sort((a, b) => (obj[a].t || 0) - (obj[b].t || 0)).slice(0, ks.length - max).forEach((k) => delete obj[k]);
+    LS.set(key, obj);
+  }
+  const relQ = []; let relBusy = false;
+  function enqueue(q) { if (relQ.some((x) => x.k === q.k && x.id === q.id)) return; relQ.push(q); pumpRel(); }
+  // MusicBrainz는 초당 1번 정도: 하나씩, 바쁘면(503) 쉬었다 다시(최대 5번)
+  async function pumpRel() {
+    if (relBusy || !relQ.length) return; relBusy = true;
+    const q = relQ[0], enc = encodeURIComponent; let wait = 1200;
+    try {
+      const r = await fetch(q.k === 'rel' ? `/api/music/release?a=${enc(q.a)}&al=${enc(q.al)}&n=${q.n}&s=${q.s}` : `/api/music/tags?a=${enc(q.a)}`);
+      if (r.status === 503 && (q.tries = (q.tries || 0) + 1) < 5) { relBusy = false; setTimeout(pumpRel, 4000 * q.tries); return; }
+      const d = r.ok ? await r.json().catch(() => null) : null;
+      if (q.k === 'rel') { REL[q.id] = { d: d && (d.ok || d.none) ? d : null, t: Date.now() }; keepNewest('music.rel', REL); }
+      else { ATAGS[q.id] = { g: d && Array.isArray(d.tags) ? d.tags.map((x) => x[0]).slice(0, 8) : [], t: Date.now() }; keepNewest('music.atags', ATAGS); }
+      render();
+    } catch {}
+    relQ.shift(); relBusy = false; if (relQ.length) setTimeout(pumpRel, wait);
+  }
+  function relOf(id, E, tr) {
+    const c = REL[id];
+    if (c && Date.now() - c.t < (c.d && !c.d.partial ? 30 : 1) * 864e5) return c.d;
+    if (E && E.name && !E.m) enqueue({ k: 'rel', id, a: E.artist || '', al: E.name, n: tr && tr.length ? tr.length : E.n || 0, s: isSingle(E) ? 1 : 0 });
+    return c ? c.d : null;
+  }
+  const amPend = new Set();
+  function ametaOf(id) {
+    const c = AMETA[id]; if (c) return c;
+    if (!amPend.has(id) && loggedIn()) {
+      amPend.add(id);
+      api('/albums/' + id).then((x) => { if (x && x.id) { AMETA[id] = { l: String(x.label || '').slice(0, 60), y: (x.release_date || '').slice(0, 4), g: (x.genres || []).slice(0, 6), t: Date.now() }; keepNewest('music.ameta', AMETA); render(); } }).catch(() => {});
+    }
+    return null;
+  }
+  function genOf(artist, am) {
+    const a = String(artist || '').split(',')[0].trim(), out = [...((am && am.g) || [])];
+    if (a) { const c = ATAGS[a]; if (c && Date.now() - c.t < 30 * 864e5) out.push(...c.g); else enqueue({ k: 'tag', id: a, a }); }
+    return out;
+  }
+  const planC = new Map();
+  function planFor(key) {
+    if (!key || !SD) return null;
+    const tr = S.tracksFor === key && S.tracks ? S.tracks : tkDone.get(key); if (!tr || !tr.length) return null;
+    const E = entryFor(key, S.st && S.st.item) || {}, single = isSingle(E);
+    const c = key.startsWith('spotify:album:') ? REL[keyId(key)] : null, rel = c && c.d && c.d.ok ? c.d : null;
+    const ck = [key, tr.length, rel && rel.pos ? rel.pos.join('') : '', single ? 's' : ''].join('|');
+    if (planC.has(ck)) return planC.get(ck);
+    const P = SD.plan(tr.map((t) => t.duration_ms || 0), { single, pos: rel ? rel.pos : null });
+    if (planC.size > 30) planC.delete(planC.keys().next().value);
+    planC.set(ck, P); return P;
+  }
+  // 3D 판에 넘길 것: 앨범 id · 연도 · 곡 길이·이름 · 면 나눔 · 지금 면 · 발매판 · 장르 · 레이블
+  function recExtra(key, tr, E) {
+    if (!key) return {};
+    const id = keyId(key), alb = key.startsWith('spotify:album:');
+    const durs = tr && tr.length ? tr.map((t) => t.duration_ms || 0) : null;
+    const rel = alb ? relOf(id, E, tr) : null, am = alb ? ametaOf(id) : null;
+    const P = durs ? planFor(key) || SD.plan(durs, { single: isSingle(E) }) : null;
+    return { id, year: (E && E.year) || (am && am.y) || '', durs, tt: durs ? tr.map((t) => t.name || '') : null, plan: P, side: P && S.sideKey === key ? Math.min(S.side || 0, P.sides.length - 1) : 0, rel: rel && (rel.ok || rel.none) ? rel : null, gen: genOf(E && E.artist, am), lab: (am && am.l) || '' };
+  }
+  // 셔플·한 곡 반복·잼·전축에선 면을 나눠 멈추지 않는다
+  const sidesOn = () => !!SD && !(S.st && (S.st.shuffle_state || S.st.repeat_state === 'track')) && !window.MusicJamOn && !(window.Deck3D && Deck3D.mode === 'phono');
+  // 지금 곡이 어느 면인지 보고 판 면을 맞춘다(다른 면 곡을 고르면 뒤집어 보여 줌, Spotify가 다음 면으로 넘어가 버렸으면 멈추고 뒤집기 대기)
+  function sideWatch(key, it) {
+    const P = planFor(key);
+    if (!P || P.one || !it || key !== S.lastKey || S.pending) return;
+    const i = trackIndex(it); if (i < 0) return;
+    const k = SD.sideOf(P, i);
+    if (S.sideKey !== key) { S.sideKey = key; S.side = k; return; }
+    if (S.flip) {
+      if (S.flip.key !== key) endFlip();
+      else if (!S.flip.busy && playing() && Date.now() - S.flip.at > 5000) endFlip(); // 다른 기기·앱에서 다시 틂
+      else return;
+    }
+    if (k === S.side) return;
+    const pos = (S.st && S.st.progress_ms) || 0;
+    if (sidesOn() && k === S.side + 1 && i === P.sides[k].i0 && Date.now() - (S.userAct || 0) > 5000 && pos < 8000 && document.visibilityState === 'visible') {
+      ctl('seek', 0).catch(() => {}); sideEnd(key, k); return;
+    }
+    S.side = k;
+    if (window.Deck3D && Deck3D.ok && Deck3D.flipSide) Deck3D.flipSide(k);
+  }
+  function sideEnd(key, to) {
+    if (S.flip) return;
+    const P = planFor(key);
+    S.flip = { key, to, at: Date.now() };
+    if (S.st) S.st.is_playing = false;
+    ctl('pause').catch(() => {});
+    if (window.Deck3D && Deck3D.ok) Deck3D.runout(true);
+    $('flipTxt').textContent = (P && P.sides[to] ? P.sides[to].n : 'B') + '면으로 뒤집기'; $('flipBtn').hidden = false;
+    render();
+    if (LS.get('music.autoflip')) S.flip.auto = setTimeout(doFlip, 3800);
+  }
+  function endFlip() {
+    const F = S.flip; if (!F) return;
+    clearTimeout(F.auto); S.flip = null; $('flipBtn').hidden = true;
+    if (window.Deck3D && Deck3D.ok) Deck3D.runout(false);
+  }
+  // 뒤집기: 톤암 쉼 → 판을 들어 뒤집어 내려놓음(3초) → 스타트 → 톤암 가장자리 → 큐 내림 = 다음 면 첫 곡
+  async function doFlip() {
+    const F = S.flip; if (!F || F.busy) return;
+    F.busy = true; clearTimeout(F.auto); $('flipBtn').hidden = true; wake();
+    const P = planFor(F.key), sd = P && P.sides[F.to], E = entryFor(F.key, S.st && S.st.item);
+    const T = sd && S.tracksFor === F.key && S.tracks ? S.tracks[sd.i0] : null;
+    const d3 = !!(window.Deck3D && Deck3D.ok && Deck3D.flipSide);
+    if (d3) { Deck3D.setPlaying(false, NaN, 1); await Deck3D.flipSide(F.to); }
+    S.side = F.to; S.sideKey = F.key; S.flip = null;
+    if (d3) { Deck3D.runout(false); Deck3D.cue('spin'); sfx.click(); sfx.motor(); await sleep(700); Deck3D.cue('lead'); sfx.cue(); await sleep(1100); Deck3D.cue('down'); sfx.cue(); }
+    render();
+    if (E && T) await playAlbum(E, T.uri); else await toggle();
+    if (d3) setTimeout(() => Deck3D.cue(null), 2500);
+  }
   function trackGaps() {
     if (!S.tracks || S.tracks.length < 2) return null;
     const total = S.tracks.reduce((x, t) => x + (t.duration_ms || 0), 0); if (!total) return null;
@@ -2812,7 +2956,16 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     // 판 잡음(surface)은 끔(2026-11-12 사용자 요청)
     // 스크래치 중엔 음악은 멈췄어도 바늘은 판 위에 둔다
     if (window.Deck3D && Deck3D.ok && Deck3D.setTime) Deck3D.setTime(it ? mmss(pos) : '--:--', trackIndex(it) + 1);
-    if (window.Deck3D && Deck3D.ok) Deck3D.setPlaying(!!(st && st.is_playing) || !!(scr && scr.was), albumProgress(it, pos, dur));
+    // 면: 바늘은 지금 면 안 진행으로. 한 면의 마지막 곡이 끝나기 직전이면 멈추고 잠금 홈으로(sideEnd)
+    const key = ctxKey(st), P = planFor(key), i = trackIndex(it);
+    const sp = P && !P.one && i >= 0 ? SD.progress(P, i, pos, S.tracks.map((t) => t.duration_ms || 0)) : albumProgress(it, pos, dur);
+    if (S.flip && S.flip.key === key) { if (window.Deck3D && Deck3D.ok) Deck3D.setPlaying(!S.flip.busy, albumProgress(it, pos, dur), 1); }
+    else if (window.Deck3D && Deck3D.ok) Deck3D.setPlaying(!!(st && st.is_playing) || !!(scr && scr.was), albumProgress(it, pos, dur), sp);
+    if (st && st.is_playing && P && !P.one && i >= 0 && !S.flip && !scr && sidesOn()) {
+      const k = SD.sideOf(P, i), sd = P.sides[k];
+      if (i === sd.i1 - 1 && k < P.sides.length - 1 && dur - pos < 1400) sideEnd(key, k + 1);
+    }
+    sfx.surface(LS.get('music.crackle') && ((st && st.is_playing) || (S.flip && !S.flip.busy)) && !scr ? 0.22 : 0);
     tickNow(pos, dur);
     if (!S.seeking) {
       $('tCur').textContent = mmss(pos);
@@ -2836,7 +2989,9 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (!S.tracks.length) { none('트랙 정보 없음'); return; }
     const multi = !isPl(E) && S.tracks.some((t) => t.disc_number > 1);
     let onEl = null;
-    for (const t of S.tracks) {
+    const P = planFor(S.tracksFor), curSide = P && !P.one ? SD.sideOf(P, trackIndex(it)) : -1;
+    for (const [ti, t] of S.tracks.entries()) {
+      if (P && !P.one) { const k = P.sides.findIndex((x) => x.i0 === ti); if (k >= 0) { const h = document.createElement('div'); h.className = 'tkside' + (k === curSide && S.tracksFor === S.lastKey ? ' on' : ''); h.innerHTML = '<span></span><span></span>'; h.firstChild.textContent = 'SIDE ' + P.sides[k].n; h.lastChild.textContent = mmss(P.sides[k].ms); box.appendChild(h); } }
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tk';
       const on = !!it && (t.id === it.id || (t.linked_from && t.linked_from.id === it.id) || (!t._no && t.name === it.name && t.track_number === it.track_number));
       b.classList.toggle('on', on);
@@ -2946,6 +3101,11 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   for (const b of document.querySelectorAll('#findTabs button')) b.addEventListener('click', () => setFindType(b.dataset.t));
   $('sfxOn').checked = LS.get('music.sfx') !== false;
   $('sfxOn').addEventListener('change', (e) => { LS.set('music.sfx', e.target.checked); if (e.target.checked) sfx.flip(); });
+  $('flipAuto').checked = !!LS.get('music.autoflip');
+  $('flipAuto').addEventListener('change', (e) => { LS.set('music.autoflip', e.target.checked); if (e.target.checked && S.flip && !S.flip.busy) S.flip.auto = setTimeout(doFlip, 1500); });
+  $('crackleOn').checked = !!LS.get('music.crackle');
+  $('crackleOn').addEventListener('change', (e) => { LS.set('music.crackle', e.target.checked); if (!e.target.checked) sfx.surface(0); else tick(); });
+  $('flipBtn').addEventListener('click', () => { sfx.unlock(); doFlip(); });
   // iOS·안드로이드는 처음 누를 때 소리를 깨워야 한다
   document.addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture: true });
   $('devBtn').addEventListener('click', (e) => {
@@ -3041,6 +3201,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       Deck3D.onButton = (k) => { if (k === 'start' || k === 'cue') toggle(); else if (k === 'reset') setVol(50); };
       Deck3D.onVolume = (v) => setVol(v);
       Deck3D.onSound = (k) => { if (sfx[k]) sfx[k](); };
+      // 3D 판 라벨 그림을 지금 재생 탭의 작은 판에도
+      Deck3D.onLabelArt = (u) => { S.labArt = window.__tllLabelArt = u; $('npLbl').style.backgroundImage = bg(u); $('npLbl').classList.add('paper'); };
       Deck3D.setVolume(LS.get('music.vol') ?? 50);
       Deck3D.onBar = () => { sfx.clink && sfx.clink(); }; // 온더락 잔을 누르면 잔이 살짝 돌며 쨍
       Deck3D.onMode = (m) => toast(m === 'phono' ? '황동 실린더 전축으로 바뀌었습니다 · 시가렛을 꾹 누르면 턴테이블로' : '턴테이블로 돌아왔습니다 · 시가를 꾹 누르면 실린더 전축으로');
@@ -3048,7 +3210,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       Deck3D.onScratch = onScratch; Deck3D.setNight(true); render(); return; }
     setTimeout(hook3d, 400);
   })();
-  setInterval(() => { if (playing() && document.visibilityState === 'visible') tick(); }, 500);
+  setInterval(() => { if ((playing() || S.flip) && document.visibilityState === 'visible') tick(); }, 500);
 
   // ---------- 밀봉 신보 (위클리 · 데이리스트) ----------
   // 링크는 설정 창에서 붙여넣는다(music.special). 나온 회차 키가 지난번에 뜯은 키(music.opened)와 다르면 비닐째 띄운다
