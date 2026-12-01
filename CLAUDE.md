@@ -98,6 +98,8 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     던지는·넣는 중엔 눌러도 무시. 확인은 Playwright clock.pauseAt + runFor로 프레임 고정
   - 트랙 목록: 줄마다 하트(.lk) + 좋아요한 곡 이름에 그은 색 형광펜, 목록 머리(#tkLike)에 앨범 하트. 하트로 좋아요하면 각은 곡 id 해시(angOf)
   - 확인: 로컬 Playwright(swiftshader, 가짜 Spotify): 1280×800에서 마커 → 곡 줄 · 라벨 동그라미, 티슈 → 지움, 하트 ↔ 판 표시 연동, 390×844 도구 보임, 오류 0. 실제 폰 터치·소리는 미확인
+- 마커 시스템 삭제(2026-12-01, v1.27.3, 사용자 '좋아요 시스템은 남기고, 마커 시스템은 삭제'): deck3d.js는 v1.26.1(f32c13b) 그대로로 되돌림(마커·티슈·판 위 표시 drawMarks·markStarts·tools·D.onMark·D.tool 없음). index.html에서 labelMarks·marksFor·onMark·sfx.marker/cap/tissue/crumple 지움
+  - 남은 것: doc.likes(merge.js cleanLikes/mergeLikes) · 트랙 목록 하트 .lk + 좋아요 곡 형광펜 · #tkLike 앨범 하트 · likeSig로 동기화 뒤 다시 그림. 위 좋아요 항목의 3D·마커·티슈 설명은 기록용(지금 코드엔 없음). 저장 항목의 a·c 칸은 마커 때 것이라 이제 안 씀
 - 테스트: `npm test` (test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
