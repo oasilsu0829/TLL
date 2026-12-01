@@ -2246,13 +2246,19 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       if (!on()) return null;
       try {
         if (!ctx) {
-          ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          try { ctx = new AC({ latencyHint: 'interactive' }); } catch { ctx = new AC(); }
+          // 아이패드 사파리: 탭을 오갔거나 다른 앱(Spotify)이 소리를 잡으면 'interrupted'가 되고, 그동안 예약한 소리는 풀릴 때 한꺼번에 늦게 남 → 돌아오면 바로 깨움
+          document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx.state !== 'running') ctx.resume().catch(() => {}); });
           const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 6;
           out = ctx.createGain(); out.gain.value = 0.7; out.connect(comp); comp.connect(ctx.destination);
           nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
           const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         }
-        if (ctx.state === 'suspended') ctx.resume();
+        if (ctx.state !== 'running') {
+          ctx.resume().catch(() => {});
+          if (ctx.state === 'interrupted') return null; // 중단된 동안 예약하면 나중에 늦게 남: 이번 소리는 건너뜀
+        }
         return ctx;
       } catch { return null; }
     }

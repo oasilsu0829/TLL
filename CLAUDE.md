@@ -115,6 +115,11 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     정보 대기열(MusicBrainz 초당 1번): /api/music/release(LS music.rel 30일, 실패 1일, partial 1일) · /api/music/tags(아티스트 태그, LS music.atags) + Spotify /albums/{id}(레이블·연도·장르, LS music.ameta). 503이면 쉬었다 다시(최대 5번)
   - 서버 src/release.js: 찾기(release + artist + 형식 12"·Vinyl·10"·7" 중 하나, 형식 칸은 통째로 맞아야 함) → pickRelease(제목·아티스트 일치 바이닐 중 공식·카탈로그 있음·곡 수 가까움·가장 이른 판) → 1.1초 쉬고 크레딧(곡 → 녹음 → 작품: composer·writer·lyricist, publishing 레이블). 캐시 30일(없음 7일, 크레딧 못 받음 1시간). Kind of Blue → 1959 Columbia CL 1355, A1~B2, Jazz Horn Music 확인
   - 확인: 라벨 양식 17장 단독 렌더 + 로컬 Playwright(가짜 Spotify·가짜 /api/music, swiftshader): A면 끝 → 멈춤·RUN-OUT·버튼 → 뒤집기(0.3·0.5·0.56·0.66·0.85 시점 고정 캡처) → B1 재생, 트랙 목록 SIDE 머리, 7인치 TEST PRESSING(390×844), 가요반 양식, 오류 0. npm test 통과. 실제 폰 성능·소리·실제 Spotify에서 면 끝 멈춤 타이밍은 미확인, 화면이 꺼져 있거나 앱이 뒤에 있으면 Spotify가 다음 면으로 그냥 넘어감(돌아오면 판만 뒤집어 보여 줌)
+- v1.28.1(2026-12-01 사용자 '소리가 늦게 나오는 랙', 아이패드 · 판 갈기·버튼·뒤집기 효과음 전부): 라벨 한 장 인쇄가 메인 스레드를 0.3~1초(CPU 4배 느리게 해서 재면 0.5~2.5초) 잡아 효과음 setTimeout·3D 루프가 밀렸음. 판 정보가 올 때마다(곡 목록·발매판·태그·표지·글꼴) 다시 그리고 크레이트 넘길 때 prebuild도 그렸음
+  - label.js drawLabel(I, maps, { defer: true }) → { steps, finish } (색판·종이·압착을 차례에 쌓음), 거칠기·범프 맵은 작은 그림판에서 색 입힘(smallStamp), 망점 그림판 재사용
+  - deck3d.js 대기열 LQ(paintLabel → runLQ): 0.25초 모아 마지막 것만, 지금 판 먼저, 한 프레임 6ms까지(한 단계는 실기기 약 30ms 안팎), 다 찍은 뒤 텍스처 한 번에 올림, 처음엔 종이 바탕만 바로. D._lq = 단계별 ms(확인용)
+  - index.html sfx: AudioContext latencyHint interactive, 사파리 'interrupted' 상태면 깨우고 그 소리는 건너뜀(쌓였다 늦게 나는 것 방지), 화면에 돌아오면 resume
+  - 확인: Playwright CPU 4배 느리게: 라벨 다시 그릴 때 가장 긴 작업 2529ms → 단계 최대 약 120ms(나머지 0.5초 작업은 라벨과 상관없이 나오는 swiftshader 그리기). 실제 아이패드는 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
