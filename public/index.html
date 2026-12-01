@@ -285,7 +285,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .tk span:last-child { font-family: var(--mono); font-size: 10px; color: var(--muted); }
 .tk.on { background: var(--z100); }
 .tk.on b { font-weight: 700; }
-/* 좋아요(2026-11-30): 판 위 마커 줄과 같은 색(그을 때 앨범 색)으로 곡 이름에 형광펜, 하트 버튼은 판 위 표시와 연동 */
+/* 좋아요(2026-11-30): 곡 하트 + 좋아요한 곡 이름에 바하마 블루 형광펜, 목록 머리에 앨범 하트 */
 .lk { flex: none; width: 26px; height: 26px; margin: -4px -2px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); opacity: .45; cursor: pointer; }
 .lk svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 .lk:hover { opacity: .9; }
@@ -1327,10 +1327,10 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   const pos = LS.get('music.pos') || {};
   const idxOf = (c) => Math.max(0, Math.min(pos[c.id] || 0, c.albums.length - 1));
   const storeDoc = () => { if (uid) LS.set(docKey(), doc); };
-  // ---------- 좋아요(2026-11-30): 곡·앨범. 판 위 마커 줄 / 라벨 동그라미(3D)와 트랙 목록 하트가 같은 기록(doc.likes, 계정 문서로 동기화) ----------
+  // ---------- 좋아요(2026-11-30): 곡·앨범. 트랙 목록 하트(doc.likes, 계정 문서로 동기화). 판 위 마커·티슈는 2026-12-01 사용자 요청으로 지움 ----------
   const likeOf = (k, id) => { const x = id && doc.likes && doc.likes[k] && doc.likes[k][id]; return x && x.v ? x : null; };
   const angOf = (id) => { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 100003; return +((h / 100003) * 6.2832).toFixed(3); };
-  const LIKE_C = '#026395'; // 좋아요 색은 바하마 블루 하나(2026-11-30 사용자 요청, 판 위 마커와 같음)
+  const LIKE_C = '#026395'; // 좋아요 색은 바하마 블루 하나(2026-11-30 사용자 요청)
   function setLike(k, id, on, info) {
     if (!id) return;
     doc.likes = doc.likes || { t: {}, a: {} }; doc.likes[k] = doc.likes[k] || {};
@@ -1338,20 +1338,12 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     doc.likes[k][id] = on ? { v: 1, u: Date.now(), a: info.a ?? (old && old.v ? old.a : angOf(id)), c: LIKE_C, n: info.n || '', ar: info.ar || '', ...(info.al ? { al: info.al } : {}) } : { v: 0, u: Date.now() };
     storeDoc(); syncSoon(); renderTracks(true); render();
   }
-  const keyId = (key) => (key || '').split(':').pop();
   const likeSig = () => { const L = doc.likes; if (!L) return ''; let n = 0, u = 0; for (const k of ['t', 'a']) for (const x of Object.values(L[k] || {})) { n++; if (x.u > u) u = x.u; } return n + ':' + u; };
   function likeTrack(t, on, E, a) { setLike('t', t.id, on, { a, n: t.name, ar: artists(t), al: E && !isPl(E) ? E.id : t.album && t.album.id }); sfx.unlock(); }
   function paintAlbumLike(E) {
     const b = $('tkLike'), x = E && likeOf('a', E.id);
     b.hidden = !E; b.classList.toggle('on', !!x); b.setAttribute('aria-pressed', String(!!x));
     b.setAttribute('aria-label', E && isPl(E) ? '플레이리스트 좋아요' : '앨범 좋아요');
-  }
-  // 판에 넘길 표시: { al: { a, c } | null, tk: { 곡 번호: { a, c } } }
-  function marksFor(key, tracks) {
-    if (!key) return null;
-    const al = likeOf('a', keyId(key)), tk = {};
-    (tracks || []).forEach((t, i) => { const x = t && likeOf('t', t.id); if (x) tk[i] = { a: x.a, c: x.c }; });
-    return { al: al ? { a: al.a, c: al.c } : null, tk };
   }
   // 로그인한 계정이 바뀌면(처음 로그인 포함) 그 계정의 크레이트로 갈아 끼운다
   function setUser(id) {
@@ -1647,7 +1639,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (loggedIn()) A.slice(i0, i0 + 2).forEach((x) => fetchTracks(uriOf(x)).catch(() => {}));
     // 지금 고른 판은 3D 새 판·슬리브까지 미리 만들어 둔다(누르는 순간 바로 모션)
     if (a && window.Deck3D && Deck3D.prebuild) {
-      const k2 = uriOf(a), mk = () => Deck3D.prebuild({ ...a, vc: vcFor(k2), single: isSingle(a), tracks: gapsOf(tkDone.get(k2)), marks: marksFor(k2, tkDone.get(k2)), tn: (tkDone.get(k2) || []).length }, isPl(a) && !a.sealed && !a.m);
+      const k2 = uriOf(a), mk = () => Deck3D.prebuild({ ...a, vc: vcFor(k2), single: isSingle(a), tracks: gapsOf(tkDone.get(k2)) }, isPl(a) && !a.sealed && !a.m);
       clearTimeout(S.preT); S.preT = setTimeout(() => { mk(); if (loggedIn() && !tkDone.has(k2)) fetchTracks(k2).then(mk).catch(() => {}); }, 150);
     }
     clearTimeout(S.atT); S.atT = setTimeout(fillTypes, 1500);
@@ -2268,30 +2260,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     const jit = (x) => x * (0.85 + Math.random() * 0.3);
     return {
       unlock() { get(); },
-      // 마커(2026-11-30): 펠트 끝이 판 위를 긋는 사각 소리 · 뚜껑 딸깍 · 티슈 문지름
-      marker() {
-        if (!get()) return;
-        const t = at();
-        noise(t + 0.08, 0.55, { f: jit(3400), f2: 2600, q: 1.6, g: 0.09, a: 0.03 });
-        noise(t + 0.1, 0.5, { f: jit(7200), q: 2.2, g: 0.04, a: 0.04 });
-      },
-      cap() {
-        if (!get()) return;
-        const t = at();
-        noise(t, 0.03, { f: jit(4200), q: 3, g: 0.25 }); tone(t, 0.04, { f: 1900, f2: 1400, g: 0.05, type: 'triangle' });
-      },
-      // 다 쓴 티슈를 구김: 바스락 몇 번 + 작은 딱딱 소리
-      crumple() {
-        if (!get()) return;
-        const t = at();
-        for (let i = 0; i < 7; i++) noise(t + i * 0.05 + Math.random() * 0.03, 0.06, { f: jit(3200), q: 1.2, g: 0.09, a: 0.003 });
-        noise(t, 0.4, { type: 'highpass', f: 2500, g: 0.03, a: 0.02 });
-      },
-      tissue() {
-        if (!get()) return;
-        const t = at();
-        for (let i = 0; i < 5; i++) noise(t + i * 0.16, 0.14, { f: jit(1800), f2: 1100, q: 0.6, g: 0.07, a: 0.04 });
-      },
       // 크레이트 넘김: 마분지 슬리브가 앞판에 툭
       flip() {
         if (!get()) return;
@@ -2458,7 +2426,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (use3d) {
       // 트랙 목록이 이미 있으면 새 판에 무음 홈을 그려서 꺼낸다(없으면 받아지는 대로 다시 그림)
       // 기다리지 않고 바로(트랙 목록을 이미 받아 뒀으면 무음 홈까지)
-      Deck3D.drop({ ...a, vc: vcFor(key), single: isSingle(a), tracks: gapsOf(tkDone.get(key)), marks: marksFor(key, tkDone.get(key)), tn: (tkDone.get(key) || []).length }, slam);
+      Deck3D.drop({ ...a, vc: vcFor(key), single: isSingle(a), tracks: gapsOf(tkDone.get(key)) }, slam);
     }
     D.hidden = use3d; document.body.classList.add('changing');
     render();
@@ -2683,8 +2651,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     $('labA').textContent = L ? L.artist : (loggedIn() ? '크레이트에서 고르세요' : '눌러서 Spotify 연결');
     $('label').classList.toggle('art', !!(L && L.img));
     $('label').style.backgroundImage = bg(L && L.img);
-    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(pend ? pend.key : key), single: isSingle(L), tracks: (pend ? pend.key : key) && S.tracksFor === (pend ? pend.key : key) ? trackGaps() : null, ...labelMarks(pend ? pend.key : key) } : null);
-    S.markKey = pend ? pend.key : key;
+    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(pend ? pend.key : key), single: isSingle(L), tracks: (pend ? pend.key : key) && S.tracksFor === (pend ? pend.key : key) ? trackGaps() : null } : null);
     applyAmb((L && L.img) || '');
     renderNow(it, L, pend, on, key);
     $('topLed').classList.toggle('on', on);
@@ -2826,11 +2793,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     return total ? (before + pos) / total : 0;
   }
   // 곡 사이 무음 홈 자리(누적 비율, 처음·끝 빼고)
-  function labelMarks(k) {
-    const tr = k && S.tracksFor === k && S.tracks ? S.tracks : null;
-    const it = S.st && S.st.item, cur = tr && k === S.lastKey && !S.pending ? trackIndex(it) : -1; // 지금 재생 중인 곡(마커가 그 시작선에 원)
-    return { marks: marksFor(k, tr), tn: tr ? tr.length : 0, cur, mk: k || '' };
-  }
   function trackGaps() {
     if (!S.tracks || S.tracks.length < 2) return null;
     const total = S.tracks.reduce((x, t) => x + (t.duration_ms || 0), 0); if (!total) return null;
@@ -2943,7 +2905,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (!$('dlg').open) $('dlg').showModal();
   }
   Shell.back = () => {
-    if (window.Deck3D && Deck3D.tool && Deck3D.tool()) { Deck3D.toolDown(); return true; } // 든 마커·티슈 내려놓기
     if (!$('seal').hidden) { S.sealLater = true; closeSeal(); return true; }
     for (const id of ['cdlg', 'find', 'dlg']) if ($(id).open) { $(id).close(); return true; }
     if (!$('devs').hidden) { $('devs').hidden = true; return true; }
@@ -3059,7 +3020,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (e.key === 'Escape' && !$('devs').hidden) { $('devs').hidden = true; $('devBtn').setAttribute('aria-expanded', 'false'); return; }
     if (document.querySelector('dialog[open]') || e.target.matches('input, select')) return;
     if (window.Deck3D && Deck3D.digging && Deck3D.digging()) return; // 카드덱(디깅) 중엔 덱이 키를 씀
-    if (e.key === 'Escape' && window.Deck3D && Deck3D.tool && Deck3D.tool()) { Deck3D.toolDown(); return; } // 든 마커·티슈 내려놓기
     if (e.key === ' ') { e.preventDefault(); toggle(); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); flip(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); flip(-1); }
@@ -3085,15 +3045,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       Deck3D.onBar = () => { sfx.clink && sfx.clink(); }; // 온더락 잔을 누르면 잔이 살짝 돌며 쨍
       Deck3D.onMode = (m) => toast(m === 'phono' ? '황동 실린더 전축으로 바뀌었습니다 · 시가렛을 꾹 누르면 턴테이블로' : '턴테이블로 돌아왔습니다 · 시가를 꾹 누르면 실린더 전축으로');
       LS.del('tll.jazz'); // 재즈바(잠깐 있었음)는 지움
-      // 마커로 그음 / 티슈로 지움(판 위). k 't' = 곡 번호 i, 'a' = 앨범(라벨 동그라미)
-      Deck3D.onMark = ({ k, i, a, on, key: k0 }) => {
-        const key = k0 || S.markKey, E = key ? entryFor(key, S.st && S.st.item) : null;
-        if (!E) { toast('판이 올라가 있지 않습니다', 1800); return; }
-        if (k === 'a') { setLike('a', E.id, on, { a, n: E.name, ar: E.artist }); toast((on ? (isPl(E) ? '플레이리스트 좋아요 · ' : '앨범 좋아요 · ') : '지움 · ') + E.name, 1800); return; }
-        const tr = S.tracksFor === key && S.tracks ? S.tracks : tkDone.get(key), t = tr && i >= 0 ? tr[i] : null;
-        if (!t || !t.id) { toast('트랙 목록을 불러오는 중입니다', 1800); return; }
-        likeTrack(t, on, E, a); toast((on ? '좋아요 · ' : '지움 · ') + t.name, 1800);
-      };
       Deck3D.onScratch = onScratch; Deck3D.setNight(true); render(); return; }
     setTimeout(hook3d, 400);
   })();
