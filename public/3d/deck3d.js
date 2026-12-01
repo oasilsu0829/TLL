@@ -972,19 +972,42 @@ void main(){
     };
   }
   const labKey = (L, K, img) => (L ? [L.id, L.name, L.artist, L.year, L.m, L.side || 0, (L.durs || []).length, (L.tt || []).join('\u0001').length, L.rel ? (L.rel.cat || '') + (L.rel.none ? 'none' : '') + (L.rel.wr ? 'w' : '') : '-', (L.gen || []).join(), K.big ? 7 : 12, img ? 1 : 0].join('|') : '');
-  // 라벨: 바뀔 때만 다시 인쇄(글꼴이 늦게 오면 한 번 더)
+  // 라벨: 바뀔 때만 다시 인쇄(글꼴이 늦게 오면 한 번 더). 2026-12-01 아이패드 '소리가 늦게 나옴': 한 장을 한 번에 그리면 0.3~1초 멈춰
+  // 효과음 타이머·3D가 밀렸다 → 대기열 LQ에 넣고 0.25초 모아(곡 목록·발매판·태그·표지가 연달아 와도 마지막 것만), 한 프레임에 6ms까지만 찍는다
+  // 처음엔 종이 바탕만 바로 깔아 둠(검은 구멍처럼 보이지 않게). 지금 판이 먼저, 미리 만든 판(크레이트)은 그다음
+  const LQ = [];
+  let lqT = 0;
   function paintLabel(rec, L, img) {
     const R = rec.userData.R, K = R.K || LP, key = labKey(L, K, img);
     if (R.lk === key) return;
     R.lk = key;
-    const I = infoOf(L, K, img);
-    const res = drawLabel(I, R.lab);
-    blurLabel(R.lab.c, R.lab.blur, K.big ? 10 : 8);
-    for (const t of [R.lab.t, R.lab.mt, R.lab.bt, R.lab.blurT]) t.needsUpdate = true;
-    // 라벨이 붙은 각도는 판(면)마다 아무렇게나(홈·글자와 관계없음)
-    if (rec.userData.lab) rec.userData.lab.rotation.y = (lhash(I.id + '|' + I.side) % 6283) / 1000;
-    R.artDirty = true; poke = performance.now();
-    if (res.fonts) res.fonts.then(() => { if (R.lk === key) { R.lk = ''; paintLabel(rec, L, img); } });
+    if (!R.painted) { const g = R.lab.c.getContext('2d'); g.fillStyle = '#ece4d0'; g.beginPath(); g.arc(512, 512, 511, 0, 7); g.fill(); R.lab.t.needsUpdate = true; R.painted = 1; }
+    for (let i = LQ.length - 1; i >= 0; i--) if (LQ[i].R === R) LQ.splice(i, 1);
+    LQ.push({ rec, R, key, L, img, at: performance.now() });
+    kickLQ();
+  }
+  function kickLQ() { if (!lqT && LQ.length) lqT = setTimeout(runLQ, 16); }
+  function runLQ() {
+    lqT = 0;
+    const now = performance.now(), t0 = now;
+    // 지금 판 우선, 0.25초 안에 다시 바뀐 것은 기다림
+    LQ.sort((x, y) => (x.rec === record ? 0 : 1) - (y.rec === record ? 0 : 1));
+    for (let n = 0; n < LQ.length && performance.now() - t0 < 6; ) {
+      const j = LQ[n];
+      if (j.rec.userData.gone || j.R.lk !== j.key) { LQ.splice(n, 1); continue; }
+      if (!j.steps && now - j.at < 250) { n++; continue; }
+      const K = j.R.K || LP;
+      if (!j.steps) { j.I = infoOf(j.L, K, j.img); j.res = drawLabel(j.I, j.R.lab, { defer: true }); j.steps = [...j.res.steps, () => blurLabel(j.R.lab.c, j.R.lab.blur, K.big ? 10 : 8)]; j.i = 0; continue; }
+      if (j.i < j.steps.length) { const a = performance.now(); j.steps[j.i++](); const d = performance.now() - a; D._lq = D._lq || []; D._lq.push(Math.round(d)); if (D._lq.length > 200) D._lq.shift(); continue; } // D._lq: 단계마다 걸린 ms(확인용)
+      // 다 찍음: 한 번에 올림
+      LQ.splice(n, 1);
+      for (const t of [j.R.lab.t, j.R.lab.mt, j.R.lab.bt, j.R.lab.blurT]) t.needsUpdate = true;
+      if (j.rec.userData.lab) j.rec.userData.lab.rotation.y = (lhash(j.I.id + '|' + j.I.side) % 6283) / 1000; // 라벨이 붙은 각도는 판(면)마다 아무렇게나
+      j.R.artDirty = true; poke = performance.now();
+      const fp = j.res.finish();
+      if (fp) fp.then(() => { if (j.R.lk === j.key && !j.rec.userData.gone) { j.R.lk = ''; paintLabel(j.rec, j.L, j.img); } });
+    }
+    if (LQ.length) lqT = setTimeout(runLQ, LQ.some((j) => j.steps) ? 0 : 60);
   }
   // 거칠기 그림(G 채널): 소리 홈 0.43 · 무음 띠와 런아웃은 거울처럼 · 매트릭스 각인은 거칠게 → 빛이 비칠 때만 보인다
   function paintRough(R, L, K, G, run) {

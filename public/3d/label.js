@@ -156,7 +156,17 @@ function blotch() {
 }
 
 // ---------- 인쇄기 ----------
-function painter(maps, era, rnd) {
+// 작은 그림판(거칠기·범프 맵 크기)에서 마스크에 색 입히기: 1024 전체 합성보다 4~16배 가볍다
+const SC = {};
+function smallStamp(src, n, style) {
+  const c = SC[n] || (SC[n] = mk(n)), x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(src, 0, 0, n, n);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = style; x.fillRect(0, 0, n, n); x.globalCompositeOperation = 'source-over';
+  return c;
+}
+// defer = true면 색판·종이·압착을 바로 찍지 않고 차례(q)에 쌓는다 → 부르는 쪽이 한 프레임에 하나씩 찍음(아이패드에서 한 번에 1초 가까이 멈춰 효과음이 늦던 것)
+function painter(maps, era, rnd, defer) {
+  const q = [];
   const g = maps.c.getContext('2d'), gm = maps.m.getContext('2d'), gb = maps.b.getContext('2d');
   const km = maps.m.width / S, kb = maps.b.width / S;
   const L = lay(0), gl = L.getContext('2d'), L2 = lay(1), g2 = L2.getContext('2d');
@@ -172,7 +182,7 @@ function painter(maps, era, rnd) {
   // 망점: cov(x, y) 0~1(단위 좌표) → 점 크기. 각도·간격은 색판마다
   function dots(cov, cell, ang) {
     gl.save(); gl.setTransform(1, 0, 0, 1, 0, 0); gl.globalCompositeOperation = 'destination-in';
-    const h = mk(S), hg = h.getContext('2d'); hg.fillStyle = '#000';
+    const h = lay(2), hg = h.getContext('2d'); hg.setTransform(1, 0, 0, 1, 0, 0); hg.clearRect(0, 0, S, S); hg.fillStyle = '#000';
     const ca = Math.cos(ang * Math.PI / 180), sa = Math.sin(ang * Math.PI / 180), n = Math.ceil(S * 0.75 / cell);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
       const x = C + (i * ca - j * sa) * cell, y = C + (i * sa + j * ca) * cell;
@@ -214,10 +224,10 @@ function painter(maps, era, rnd) {
     }
     // 거칠기(G)·금속(B): 보통 잉크는 종이보다 조금 매끈, 은·금 잉크는 매끈한 금속, 니스는 반짝
     const G = o.metal ? 70 : o.gloss ? 140 : o.hand ? 215 : 200, B = o.metal ? 255 : 0;
-    gm.save(); gm.setTransform(1, 0, 0, 1, 0, 0); gm.drawImage(colorize(`rgb(${G},${G},${B})`), dx * km, dy * km, S * km, S * km); gm.restore();
+    gm.save(); gm.setTransform(1, 0, 0, 1, 0, 0); gm.drawImage(smallStamp(L, maps.m.width, `rgb(${G},${G},${B})`), dx * km, dy * km); gm.restore();
     // 범프: 활판·금박은 눌려 들어가고(어둡게), 오프셋·디지털은 잉크 두께만큼 아주 살짝
     const deb = o.metal || ef === 'letterpress' || o.stamp;
-    gb.save(); gb.setTransform(1, 0, 0, 1, 0, 0); gb.globalAlpha = deb ? 0.55 : 0.1; gb.drawImage(colorize(deb ? '#000' : '#fff'), dx * kb, dy * kb, S * kb, S * kb); gb.restore();
+    gb.save(); gb.setTransform(1, 0, 0, 1, 0, 0); gb.globalAlpha = deb ? 0.55 : 0.1; gb.drawImage(smallStamp(L, maps.b.width, deb ? '#000' : '#fff'), dx * kb, dy * kb); gb.restore();
   }
   function paperBase(col) {
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip();
@@ -291,7 +301,8 @@ function painter(maps, era, rnd) {
   const circ = (x, r, cx = 0, cy = 0) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); };
   const ring = (x, r0, r1) => { x.beginPath(); x.arc(0, 0, r1, 0, Math.PI * 2); x.arc(0, 0, r0, 0, Math.PI * 2, true); x.fill(); };
   const lin = (x0, y0, x1, y1, stops) => (gg) => { const gr = gg.createLinearGradient(C + x0 * U, C + y0 * U, C + x1 * U, C + y1 * U); stops.forEach(([t, c]) => gr.addColorStop(t, c)); return gr; };
-  return { g, gm, gb, ink: inkOn, paperBase, text, text2, arc, vert, chord, circ, ring, lin, used, rnd, km, kb };
+  const later = (f) => (...a) => (defer ? q.push(() => f(...a)) : f(...a));
+  return { g, gm, gb, ink: later(inkOn), paperBase: later(paperBase), later, q, text, text2, arc, vert, chord, circ, ring, lin, used, rnd, km, kb };
 }
 
 // ---------- 공통 글 ----------
@@ -676,20 +687,22 @@ export function runoutOf(I, st) {
 
 /* 라벨 그리기. I = { id, name, artist, year, gen[], st, lab, cat, ctry, side, sideName, sideMs, big, tracks: [{ t, ms, wr, pub }], test, m, img(잡지 라벨 그림), pal }
    돌려줌: { style, era, runout, fonts: Promise|null(글꼴이 늦게 오면 다시 그릴 것) } */
-export function drawLabel(I, maps) {
+// defer: true면 { steps: [함수], finish() } — 한 단계씩 불러 찍고, 다 찍은 뒤 finish()가 글꼴 약속(fonts)을 돌려준다
+export function drawLabel(I, maps, opt = {}) {
   linkFonts();
   const st = styleFor(I), y = +I.year || 0, rnd = rng((I.id || I.name || 'x') + '|' + (I.side || 0));
-  const P = painter(maps, eraFor(st, y), rnd);
+  const P = painter(maps, eraFor(st, y), rnd, !!opt.defer);
   P.paperBase(st === 'white' || st === 'test' ? '#f6f4ee' : paperFor(y));
   if (st === 'mag' && I.img) {
-    const g = maps.c.getContext('2d'); g.save(); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip(); g.globalCompositeOperation = 'multiply'; g.drawImage(I.img, C - R, C - R, R * 2, R * 2); g.restore();
+    P.later(() => { const g = maps.c.getContext('2d'); g.save(); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip(); g.globalCompositeOperation = 'multiply'; g.drawImage(I.img, C - R, C - R, R * 2, R * 2); g.restore(); })();
   } else if (STYLES[st]) {
     const T = themeOf(I.pal, I.id || I.name);
     STYLES[st](P, I, T, common(I), zone(I), rnd);
   }
-  pressFx(P, rnd, maps);
-  hole(P, I);
-  return { style: st, era: eraFor(st, y), runout: runoutOf(I, st), fonts: pendingFonts(P.used) };
+  P.later(() => { pressFx(P, rnd, maps); hole(P, I); })();
+  const out = { style: st, era: eraFor(st, y), runout: runoutOf(I, st) };
+  if (opt.defer) return { ...out, steps: P.q, finish: () => pendingFonts(P.used) };
+  return { ...out, fonts: pendingFonts(P.used) };
 }
 
 // 돌 때 보이는 흐린 라벨: 판이 1/30초에 도는 만큼(33⅓ rpm ≈ 7°) 회전 흐림
