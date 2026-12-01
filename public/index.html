@@ -688,6 +688,8 @@ body.lpfull.lpidle .fsb { opacity: 0; pointer-events: none; }
 @keyframes flipPulse { 50% { box-shadow: 0 8px 24px rgba(0,0,0,.35), 0 0 0 6px color-mix(in srgb, var(--main-glow, #2f9fd8) 35%, transparent); } }
 .tkside { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 8px 4px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--muted); border-bottom: 1px solid var(--z200, rgba(0,0,0,.08)); }
 .tkside.on { color: var(--main); }
+button.tkside { width: 100%; text-align: left; cursor: pointer; }
+.tkside.etch span:last-child { letter-spacing: .06em; }
 body.lpfull .tw { display: none; }
 /* 전체화면 가사(애플 뮤직처럼): 턴테이블을 왼쪽으로 밀고 오른쪽에 가사. 배경은 앨범 색을 머금은 어둠 */
 body.lpfull { --lyrw: 44%; }
@@ -2681,7 +2683,15 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     $('label').style.backgroundImage = bg(L && L.img);
     const lk = pend ? pend.key : key, ltr = lk && S.tracksFor === lk && S.tracks ? S.tracks : lk ? tkDone.get(lk) : null;
     if (!pend) sideWatch(key, it);
-    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(lk), single: isSingle(L), tracks: lk && S.tracksFor === lk ? trackGaps() : null, ...recExtra(lk, ltr, L) } : null);
+    if (S.etch && !on && !S.etch.t) {
+      const X = S.etch;
+      X.t = setTimeout(() => {
+        if (S.etch !== X) return;
+        S.etch = null;
+        const P = planFor(X.key);
+        if (!playing() && ctxKey(S.st) === X.key && P && P.sides[X.to]) { showSide(X.key, X.to); toast(P.sides[X.to].n + '면은 소리 없는 에칭면입니다', 2400); }
+      }, 1800);
+    }    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(lk), single: isSingle(L), tracks: lk && S.tracksFor === lk ? trackGaps() : null, ...recExtra(lk, ltr, L) } : null);
     if (!on && !S.flip) sfx.surface(0);
     applyAmb((L && L.img) || '');
     renderNow(it, L, pend, on, key);
@@ -2906,21 +2916,34 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       else return;
     }
     if (k === S.side) return;
+    if (P.sides[S.side] && P.sides[S.side].etched && !playing()) return; // 앨범이 끝나 에칭면을 올려 둔 동안
     const pos = (S.st && S.st.progress_ms) || 0;
     if (sidesOn() && k === S.side + 1 && i === P.sides[k].i0 && Date.now() - (S.userAct || 0) > 5000 && pos < 8000 && document.visibilityState === 'visible') {
-      ctl('seek', 0).catch(() => {}); sideEnd(key, k); return;
+      ctl('seek', 0).catch(() => {}); sideEnd(key, k, S.side); return;
     }
-    S.side = k;
-    if (window.Deck3D && Deck3D.ok && Deck3D.flipSide) Deck3D.flipSide(k);
+    showSide(key, k);
   }
-  function sideEnd(key, to) {
+  // 그 면을 턴테이블에 올려 보여 줌: 같은 판이면 뒤집고, 다른 판(2LP의 C·D면 등)이면 판을 갈아 끼움(슬리브에서 꺼내는 모션). 끝나면 풀리는 약속
+  function showSide(key, k) {
+    const from = S.sideKey === key ? S.side || 0 : 0;
+    S.side = k; S.sideKey = key;
+    if (!(window.Deck3D && Deck3D.ok)) return Promise.resolve();
+    if (SD.discOf(from) === SD.discOf(k)) return Deck3D.flipSide(k);
+    const E = entryFor(key, S.st && S.st.item), tr = S.tracksFor === key && S.tracks ? S.tracks : tkDone.get(key);
+    Deck3D.drop({ ...E, vc: vcFor(key), single: isSingle(E), tracks: gapsOf(tr), ...recExtra(key, tr, E) }, false);
+    sfx.slide(0, 0.45); sfx.pull(0.5, 0.85); sfx.slide(1.5, 0.55); sfx.drop(2.5);
+    return sleep(2900);
+  }
+  function sideEnd(key, to, from) {
     if (S.flip) return;
     const P = planFor(key);
-    S.flip = { key, to, at: Date.now() };
+    if (from == null) from = S.sideKey === key ? S.side || 0 : 0;
+    S.flip = { key, to, from, at: Date.now() };
     if (S.st) S.st.is_playing = false;
     ctl('pause').catch(() => {});
     if (window.Deck3D && Deck3D.ok) Deck3D.runout(true);
-    $('flipTxt').textContent = (P && P.sides[to] ? P.sides[to].n : 'B') + '면으로 뒤집기'; $('flipBtn').hidden = false;
+    const nm = P && P.sides[to] ? P.sides[to].n : 'B';
+    $('flipTxt').textContent = SD.discOf(from) === SD.discOf(to) ? nm + '면으로 뒤집기' : nm + '면 판으로 바꾸기'; $('flipBtn').hidden = false;
     render();
     if (LS.get('music.autoflip')) S.flip.auto = setTimeout(doFlip, 3800);
   }
@@ -2936,8 +2959,9 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     const P = planFor(F.key), sd = P && P.sides[F.to], E = entryFor(F.key, S.st && S.st.item);
     const T = sd && S.tracksFor === F.key && S.tracks ? S.tracks[sd.i0] : null;
     const d3 = !!(window.Deck3D && Deck3D.ok && Deck3D.flipSide);
-    if (d3) { Deck3D.setPlaying(false, NaN, 1); await Deck3D.flipSide(F.to); }
-    S.side = F.to; S.sideKey = F.key; S.flip = null;
+    if (d3) Deck3D.setPlaying(false, NaN, 1);
+    await showSide(F.key, F.to); // 같은 판이면 뒤집기, 다음 판이면 갈아 끼우기
+    S.flip = null;
     if (d3) { Deck3D.runout(false); Deck3D.cue('spin'); sfx.click(); sfx.motor(); await sleep(700); Deck3D.cue('lead'); sfx.cue(); await sleep(1100); Deck3D.cue('down'); sfx.cue(); }
     render();
     if (E && T) await playAlbum(E, T.uri); else await toggle();
@@ -2968,8 +2992,12 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (S.flip && S.flip.key === key) { if (window.Deck3D && Deck3D.ok) Deck3D.setPlaying(!S.flip.busy, albumProgress(it, pos, dur), 1); }
     else if (window.Deck3D && Deck3D.ok) Deck3D.setPlaying(!!(st && st.is_playing) || !!(scr && scr.was), albumProgress(it, pos, dur), sp);
     if (st && st.is_playing && P && !P.one && i >= 0 && !S.flip && !scr && sidesOn()) {
-      const k = SD.sideOf(P, i), sd = P.sides[k];
-      if (i === sd.i1 - 1 && k < P.sides.length - 1 && dur - pos < 1400) sideEnd(key, k + 1);
+      const k = SD.sideOf(P, i), sd = P.sides[k], nx = SD.nextMusic(P, k);
+      if (S.etch && (S.etch.key !== key || i !== sd.i1 - 1)) S.etch = null; // 끝 곡에서 벗어났으면 에칭면 예약 취소
+      if (i === sd.i1 - 1 && dur - pos < 1400) {
+        if (nx >= 0) sideEnd(key, nx, k);
+        else if (P.sides[k + 1] && P.sides[k + 1].etched && !S.etch) S.etch = { key, to: k + 1 }; // 마지막 음악 면이 끝나면 에칭면(펭귄)을 보여 줌
+      }
     }
     sfx.surface(LS.get('music.crackle') && ((st && st.is_playing) || (S.flip && !S.flip.busy)) && !scr ? 0.22 : 0);
     tickNow(pos, dur);
@@ -2997,7 +3025,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     let onEl = null;
     const P = planFor(S.tracksFor), curSide = P && !P.one ? SD.sideOf(P, trackIndex(it)) : -1;
     for (const [ti, t] of S.tracks.entries()) {
-      if (P && !P.one) { const k = P.sides.findIndex((x) => x.i0 === ti); if (k >= 0) { const h = document.createElement('div'); h.className = 'tkside' + (k === curSide && S.tracksFor === S.lastKey ? ' on' : ''); h.innerHTML = '<span></span><span></span>'; h.firstChild.textContent = 'SIDE ' + P.sides[k].n; h.lastChild.textContent = mmss(P.sides[k].ms); box.appendChild(h); } }
+      if (P && !P.one) { const k = P.sides.findIndex((x) => x.i0 === ti); if (k >= 0) { const h = document.createElement('div'); h.className = 'tkside' + (k === curSide && S.tracksFor === S.lastKey ? ' on' : ''); h.innerHTML = '<span></span><span></span>'; h.firstChild.textContent = (P.sides.length > 2 ? 'LP ' + (SD.discOf(k) + 1) + ' · ' : '') + 'SIDE ' + P.sides[k].n; h.lastChild.textContent = mmss(P.sides[k].ms); box.appendChild(h); } }
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tk';
       const on = !!it && (t.id === it.id || (t.linked_from && t.linked_from.id === it.id) || (!t._no && t.name === it.name && t.track_number === it.track_number));
       b.classList.toggle('on', on);
@@ -3014,6 +3042,14 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       if (on) onEl = b;
       box.appendChild(b);
     }
+    // 에칭면(소리 없음): 머리줄만. 멈춰 있을 때 누르면 그 면을 올려 봄
+    if (P && !P.one) P.sides.forEach((x, k) => {
+      if (!x.etched) return;
+      const h = document.createElement('button'); h.type = 'button'; h.className = 'tkside etch' + (S.sideKey === S.tracksFor && S.side === k ? ' on' : '');
+      h.innerHTML = '<span></span><span>에칭 · 펭귄</span>'; h.firstChild.textContent = 'LP ' + (SD.discOf(k) + 1) + ' · SIDE ' + x.n;
+      h.addEventListener('click', () => { if (playing()) { toast('음악이 멈춘 뒤에 볼 수 있습니다', 1800); return; } if (S.tracksFor) showSide(S.tracksFor, k); });
+      box.appendChild(h);
+    });
     // 지금 곡 줄이 보이게 목록 상자만 위아래로 스크롤한다(scrollIntoView는 사파리에서 칸 전체를 옆으로 밀어 버림)
     if (onEl && box.scrollHeight > box.clientHeight) {
       const br = box.getBoundingClientRect(), er = onEl.getBoundingClientRect();

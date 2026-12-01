@@ -911,6 +911,7 @@ void main(){
     if (durs && durs.length && Sd) {
       const plan = L.plan || Sd.plan(durs, { single: !!K.big });
       const side = Math.max(0, Math.min(L.side || 0, plan.sides.length - 1)), sd = plan.sides[side];
+      if (sd.etched) return { go: GO, gi: GO, st: [], gaps: [], side, plan, sd, n: 0, etched: true }; // 에칭면: 소리 홈 없음
       const gi = plan.one ? GI : GO - Sd.fill(sd.ms, !!K.big) * (GO - GI);
       const fr = Sd.starts(plan, side, durs), st = [];
       fr.forEach((f, k) => { st[sd.i0 + k] = GO - f * (GO - gi); });
@@ -926,11 +927,12 @@ void main(){
   function recordTexture(K = LP) {
     const c = cv(1024), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const rc = cv(HQ ? 1024 : 512), rt = new THREE.CanvasTexture(rc); rt.anisotropy = 4;
+    const bc = cv(512), bt = new THREE.CanvasTexture(bc); { const g = bc.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); } // 판 범프(에칭면 펭귄이 솟음, 평소엔 평평)
     const lab = { c: cv(1024), m: cv(HQ ? 512 : 256), b: cv(HQ ? 512 : 256), blur: cv(512) };
     lab.t = new THREE.CanvasTexture(lab.c); lab.t.colorSpace = THREE.SRGBColorSpace; lab.t.anisotropy = 8;
     lab.mt = new THREE.CanvasTexture(lab.m); lab.bt = new THREE.CanvasTexture(lab.b);
     lab.blurT = new THREE.CanvasTexture(lab.blur); lab.blurT.colorSpace = THREE.SRGBColorSpace;
-    return { c, t, rc, rt, lab, K };
+    return { c, t, rc, rt, bc, bt, lab, K };
   }
   // 홈 결 방향(비등방성 반사, 모든 판이 같이 씀): 홈은 원을 따라 돌므로 결은 반지름 방향으로 퍼진 빛 띠가 된다
   let ANI = null;
@@ -1023,6 +1025,47 @@ void main(){
     if (run.extra && lock + 23 < G.gi - 4) etch(g, run.extra, m, lock + 22, Math.PI, 7, '"Gaegu", cursive');
     g.setTransform(1, 0, 0, 1, 0, 0); R.rt.needsUpdate = true;
   }
+  // 에칭면 펭귄(2026-12-01 사용자 'A·B·C면만 있으면 D면은 펭귄 모양으로 튀어나오게'): 잼의 펭귄 p처럼 통통한 몸 · 흰 배 · 흰 눈 · 작은 부리 · 지느러미 · 발
+  // 판 그림(1024) 위쪽 홈 자리에 머리를 바깥으로 두고 선다. part: 'body' | 'belly' | 'eyes' | 'beak' | 'flip' | 'feet' — 단위 s = 키
+  function penguinPath(g, cx, cy, s, part) {
+    g.beginPath();
+    const E = (x, y, rx, ry, rot = 0) => { g.moveTo(cx + x * s + rx * s, cy + y * s); g.ellipse(cx + x * s, cy + y * s, rx * s, ry * s, rot, 0, Math.PI * 2); };
+    if (part === 'body') { E(0, 0.1, 0.36, 0.42); E(0, -0.26, 0.27, 0.25); }
+    if (part === 'belly') { E(0, 0.14, 0.25, 0.32); E(-0.1, -0.24, 0.12, 0.12); E(0.1, -0.24, 0.12, 0.12); }
+    if (part === 'eyes') { E(-0.1, -0.27, 0.045, 0.055); E(0.1, -0.27, 0.045, 0.055); }
+    if (part === 'beak') { g.moveTo(cx - 0.055 * s, cy - 0.19 * s); g.lineTo(cx + 0.055 * s, cy - 0.19 * s); g.lineTo(cx, cy - 0.12 * s); g.closePath(); }
+    if (part === 'flip') { E(-0.37, 0.06, 0.07, 0.2, 0.45); E(0.37, 0.06, 0.07, 0.2, -0.45); }
+    if (part === 'feet') { E(-0.13, 0.51, 0.1, 0.045); E(0.13, 0.51, 0.1, 0.045); }
+  }
+  // 에칭면: 소리 홈 대신 결이 거친 방사선 무늬 + 가운데 솟은 펭귄. 색·거칠기·범프를 함께 그린다
+  function drawEtched(R, g, m, K) {
+    const LR = K.lr, s = K.big ? 200 : 290, cx = m, cy = m - (LR + (512 - LR) / 2) - 6;
+    // 바탕: 무광으로 깎인 결(방사선) + 고리 몇 개
+    g.save(); g.beginPath(); g.arc(m, m, 507, 0, 7); g.arc(m, m, LR + 8, 0, 7, true); g.clip();
+    g.fillStyle = '#141418'; g.fillRect(0, 0, 1024, 1024);
+    g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1;
+    for (let i = 0; i < 360; i++) { const a = i / 360 * Math.PI * 2; g.beginPath(); g.moveTo(m + Math.cos(a) * (LR + 8), m + Math.sin(a) * (LR + 8)); g.lineTo(m + Math.cos(a) * 507, m + Math.sin(a) * 507); g.stroke(); }
+    g.restore();
+    // 펭귄: 솟은 면은 매끈한 검정 + 왼쪽 위 빛 테 · 오른쪽 아래 그림자
+    const fillP = (part, col, dx = 0, dy = 0) => { g.save(); g.translate(dx, dy); penguinPath(g, cx, cy, s, part); g.fillStyle = col; g.fill(); g.restore(); };
+    for (const part of ['flip', 'feet', 'body']) { fillP(part, 'rgba(0,0,0,.55)', 5, 6); fillP(part, 'rgba(255,255,255,.16)', -3, -3); fillP(part, '#0c0c0f'); }
+    fillP('belly', 'rgba(255,255,255,.07)', -2, -2); fillP('belly', '#17171c');
+    fillP('beak', 'rgba(255,255,255,.2)', -1, -1); fillP('beak', '#101013');
+    fillP('eyes', 'rgba(255,255,255,.38)');
+    // 거칠기: 바탕 무광, 펭귄 매끈(빛을 받으면 몸이 번쩍)
+    const r = R.rc.getContext('2d'), kr = R.rc.width / 1024;
+    r.save(); r.setTransform(kr, 0, 0, kr, 0, 0);
+    r.fillStyle = 'rgb(205,205,205)'; r.beginPath(); r.arc(m, m, 507, 0, 7); r.arc(m, m, LR + 8, 0, 7, true); r.fill();
+    for (const [part, v] of [['flip', 55], ['feet', 55], ['body', 50], ['belly', 85], ['beak', 60], ['eyes', 40]]) { penguinPath(r, cx, cy, s, part); r.fillStyle = `rgb(${v},${v},${v})`; r.fill(); }
+    r.restore(); R.rt.needsUpdate = true;
+    // 범프: 바탕은 조금 파이고, 펭귄은 솟음(배는 덜, 눈은 더)
+    const b = R.bc.getContext('2d'), kb = R.bc.width / 1024;
+    b.save(); b.setTransform(kb, 0, 0, kb, 0, 0); b.fillStyle = '#808080'; b.fillRect(0, 0, 1024, 1024);
+    b.fillStyle = '#727272'; b.beginPath(); b.arc(m, m, 507, 0, 7); b.arc(m, m, LR + 8, 0, 7, true); b.fill();
+    b.filter = 'blur(3px)';
+    for (const [part, v] of [['flip', 205], ['feet', 200], ['body', 215], ['belly', 190], ['beak', 230], ['eyes', 240]]) { penguinPath(b, cx, cy, s, part); b.fillStyle = `rgb(${v},${v},${v})`; b.fill(); }
+    b.filter = 'none'; b.restore(); R.bt.needsUpdate = true; R.flatB = false;
+  }
   function drawRecord(R, L, img) {
     const g = R.c.getContext('2d'), S = 1024, m = S / 2, K = R.K || LP, G = grooves(L, K), LR = K.lr, lock = LR + (K.big ? 10 : 12);
     R.G = G;
@@ -1038,6 +1081,17 @@ void main(){
     }
     if (R.body) R.body.color.set(vc ? vc[Math.floor(vc.length / 2)] : 0x0b0b0e).multiplyScalar(vc ? 0.7 : 1);
     const line = (r, a, w = 1) => { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke(); };
+    if (G.etched) {
+      drawEtched(R, g, m, K);
+      const I0 = infoOf(L, K, null), run0 = runoutOf(I0, styleFor(I0));
+      g.fillStyle = 'rgba(255,255,255,.075)'; etch(g, run0.stamp, m, lock + 10, -Math.PI / 2 + 0.3, 8, '"JetBrains Mono", monospace', 0.9);
+      line(LR + 4.5, 0.1, 3);
+      R.t.needsUpdate = true; R.rk = 'etched';
+      if (R.rec) paintLabel(R.rec, L, img);
+      return;
+    }
+    // 평소 면: 범프는 평평(에칭면에서 돌아왔으면 되돌림)
+    if (R.flatB === false) { const b = R.bc.getContext('2d'); b.filter = 'none'; b.setTransform(1, 0, 0, 1, 0, 0); b.fillStyle = '#808080'; b.fillRect(0, 0, R.bc.width, R.bc.height); R.bt.needsUpdate = true; R.flatB = true; }
     // 들어가는 홈(리드인): 가장자리에서 간격 넓은 나선 서너 바퀴
     for (let r = G.go + 4; r < 507; r += 3.4) line(r, 0.05);
     line(G.go + 2.5, 0.08, 2);
@@ -1085,7 +1139,7 @@ void main(){
     const black = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.45 });
     const g = new THREE.Group(), vin = new THREE.Group();
     const body = new THREE.Mesh(new THREE.CylinderGeometry(REC_R, REC_R, 0.008, 128), black);
-    const top = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.MeshPhysicalMaterial({ map: R.t, roughnessMap: R.rt, roughness: 1, metalness: 0.0, clearcoat: 0.12, clearcoatRoughness: 0.3, anisotropy: 0.8, anisotropyMap: anisoTex(), envMapIntensity: 0.55 }));
+    const top = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.MeshPhysicalMaterial({ map: R.t, roughnessMap: R.rt, bumpMap: R.bt, bumpScale: 2.5, roughness: 1, metalness: 0.0, clearcoat: 0.12, clearcoatRoughness: 0.3, anisotropy: 0.8, anisotropyMap: anisoTex(), envMapIntensity: 0.55 }));
     top.rotation.x = -Math.PI / 2; top.position.y = 0.0042;
     body.castShadow = true; top.receiveShadow = true;
     // 실제 LP처럼 가장자리가 살짝 두껍게 말려 올라간 테
@@ -1115,8 +1169,8 @@ void main(){
     const R = rec.userData.R;
     rec.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     (rec.userData.mats || []).forEach((mt) => mt.dispose());
-    for (const t of [R.t, R.rt, R.lab.t, R.lab.mt, R.lab.bt, R.lab.blurT]) t.dispose();
-    for (const c of [R.c, R.rc, R.lab.c, R.lab.m, R.lab.b, R.lab.blur]) { c.width = c.height = 1; }
+    for (const t of [R.t, R.rt, R.bt, R.lab.t, R.lab.mt, R.lab.bt, R.lab.blurT]) t.dispose();
+    for (const c of [R.c, R.rc, R.bc, R.lab.c, R.lab.m, R.lab.b, R.lab.blur]) { c.width = c.height = 1; }
   }
 
   // 슬리브(앨범 표지)와 클립보드(플레이리스트)
