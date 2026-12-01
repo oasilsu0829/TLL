@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import '../public/sides.js';
 import { pickRelease, creditsOf, bare } from '../src/release.js';
-const { plan, sideOf, fill, starts, progress } = globalThis.TLLSides;
+const { plan, sideOf, fill, starts, progress, discOf, nextMusic } = globalThis.TLLSides;
 const min = 60000;
 
 // 40분 앨범 10곡(4분씩) → 2면 5곡씩
@@ -13,10 +13,20 @@ assert.deepEqual(p.sides.map((s) => [s.n, s.i0, s.i1]), [['A', 0, 5], ['B', 5, 1
 p = plan([10 * min, 2 * min, 2 * min, 2 * min, 10 * min]);
 assert.deepEqual(p.sides.map((s) => [s.i0, s.i1]), [[0, 3], [3, 5]]); // 둘 다 14분이면 A면을 길게
 assert.equal(Math.max(...p.sides.map((s) => s.ms)), 14 * min);
-// 70분 → 4면(2LP)
+// 70분 → 음악 3면(24분 기준) + D면 에칭(펭귄)
 p = plan(new Array(14).fill(5 * min));
-assert.equal(p.sides.length, 4);
 assert.deepEqual(p.sides.map((s) => s.n), ['A', 'B', 'C', 'D']);
+assert.equal(p.sides[3].etched, true); assert.equal(p.sides[3].ms, 0);
+assert.deepEqual(p.sides.slice(0, 3).map((s) => s.i1 - s.i0), [5, 5, 4]); // 25 · 25 · 20분
+assert.equal(nextMusic(p, 1), 2); assert.equal(nextMusic(p, 2), -1);
+assert.deepEqual([0, 1, 2, 3].map(discOf), [0, 0, 1, 1]);
+// 90분 → 4면, 어느 면도 치우치지 않게(가장 긴 면 − 가장 짧은 면 ≤ 한 곡)
+p = plan([3, 9, 4, 4, 8, 3, 7, 5, 6, 4, 9, 3, 6, 5, 7, 7].map((x) => x * min));
+assert.equal(p.sides.length, 4); assert.ok(!p.sides.some((s) => s.etched));
+{ const ms = p.sides.map((s) => s.ms / min); assert.ok(Math.max(...ms) - Math.min(...ms) <= 9, String(ms)); }
+// 끝 곡이 아주 짧아도 마지막 면만 쪼그라들지 않음(가장 긴 면만 줄이던 예전 기준은 [20,20,20,5] 같은 꼴이 나왔음)
+p = plan([10, 10, 10, 10, 10, 10, 2, 3].map((x) => x * min));
+{ const mu = p.sides.filter((s) => !s.etched); assert.equal(mu.length, 3); const ms = mu.map((s) => s.ms / min); assert.ok(Math.min(...ms) >= 15, String(ms)); }
 // 3시간 플레이리스트 → 나누지 않음
 p = plan(new Array(60).fill(3 * min));
 assert.equal(p.one, true); assert.equal(p.sides.length, 1);
@@ -31,6 +41,9 @@ assert.equal(p.real, true);
 assert.deepEqual(p.sides.map((s) => [s.i0, s.i1]), [[0, 3], [3, 5]]);
 assert.equal(plan([1, 2, 3], { pos: ['A1', 'B1'] }).real, undefined); // 곡 수가 다르면 길이로
 assert.equal(plan([min, min, min], { pos: ['B1', 'A1', 'A2'] }).real, undefined); // 뒤섞인 면은 안 믿음
+// 실제 발매판이 3면이면 D면 에칭을 붙임
+p = plan([min, min, min], { pos: ['A1', 'B1', 'C1'] });
+assert.deepEqual(p.sides.map((s) => s.n + (s.etched ? '*' : '')), ['A', 'B', 'C', 'D*']);
 // C·D면만 있는 판도 A부터
 p = plan([min, min, min, min], { pos: ['C1', 'C2', 'D1', 'D2'] });
 assert.deepEqual(p.sides.map((s) => s.n), ['A', 'B']);

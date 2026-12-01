@@ -34,7 +34,7 @@ const LP = { r: REC_R, go: GO_PX, gi: GI_PX, lr: 170, s: 1 };
 const SINGLE = { r: REC_R * 7 / 12, go: 493, gi: 292, lr: 252, hole: 112, s: 7 / 12, big: true };
 const MM = REC_R / 151; // 1mm(12인치 판 반지름 151mm = REC_R)
 // 폰은 거칠기·라벨 범프 그림을 작게(메모리)
-const HQ = !(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
+const HQ = !matchMedia('(pointer: coarse)').matches; // 터치 기기(폰·아이패드)는 거칠기·범프·흐림 그림판을 작게(사파리 캔버스 메모리 한도)
 const kindOf = (L) => (L && (L.m || L.single) ? SINGLE : LP); // 잡지 부록 · Spotify 'single' 앨범
 
 let renderer;
@@ -911,6 +911,7 @@ void main(){
     if (durs && durs.length && Sd) {
       const plan = L.plan || Sd.plan(durs, { single: !!K.big });
       const side = Math.max(0, Math.min(L.side || 0, plan.sides.length - 1)), sd = plan.sides[side];
+      if (sd.etched) return { go: GO, gi: GO, st: [], gaps: [], side, plan, sd, n: 0, etched: true }; // 에칭면: 소리 홈 없음
       const gi = plan.one ? GI : GO - Sd.fill(sd.ms, !!K.big) * (GO - GI);
       const fr = Sd.starts(plan, side, durs), st = [];
       fr.forEach((f, k) => { st[sd.i0 + k] = GO - f * (GO - gi); });
@@ -926,11 +927,12 @@ void main(){
   function recordTexture(K = LP) {
     const c = cv(1024), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const rc = cv(HQ ? 1024 : 512), rt = new THREE.CanvasTexture(rc); rt.anisotropy = 4;
-    const lab = { c: cv(1024), m: cv(HQ ? 512 : 256), b: cv(HQ ? 512 : 256), blur: cv(512) };
+    const bc = cv(HQ ? 512 : 256), bt = new THREE.CanvasTexture(bc); { const g = bc.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); } // 판 범프(에칭면 펭귄이 솟음, 평소엔 평평)
+    const lab = { c: cv(1024), m: cv(HQ ? 512 : 256), b: cv(HQ ? 512 : 256), blur: cv(HQ ? 512 : 256) };
     lab.t = new THREE.CanvasTexture(lab.c); lab.t.colorSpace = THREE.SRGBColorSpace; lab.t.anisotropy = 8;
     lab.mt = new THREE.CanvasTexture(lab.m); lab.bt = new THREE.CanvasTexture(lab.b);
     lab.blurT = new THREE.CanvasTexture(lab.blur); lab.blurT.colorSpace = THREE.SRGBColorSpace;
-    return { c, t, rc, rt, lab, K };
+    return { c, t, rc, rt, bc, bt, lab, K };
   }
   // 홈 결 방향(비등방성 반사, 모든 판이 같이 씀): 홈은 원을 따라 돌므로 결은 반지름 방향으로 퍼진 빛 띠가 된다
   let ANI = null;
@@ -995,17 +997,18 @@ void main(){
     for (let n = 0; n < LQ.length && performance.now() - t0 < 6; ) {
       const j = LQ[n];
       if (j.rec.userData.gone || j.R.lk !== j.key) { LQ.splice(n, 1); continue; }
-      if (!j.steps && now - j.at < 250) { n++; continue; }
+      if (!j.steps && now - j.at < 120) { n++; continue; }
       const K = j.R.K || LP;
-      if (!j.steps) { j.I = infoOf(j.L, K, j.img); j.res = drawLabel(j.I, j.R.lab, { defer: true }); j.steps = [...j.res.steps, () => blurLabel(j.R.lab.c, j.R.lab.blur, K.big ? 10 : 8)]; j.i = 0; continue; }
-      if (j.i < j.steps.length) { const a = performance.now(); j.steps[j.i++](); const d = performance.now() - a; D._lq = D._lq || []; D._lq.push(Math.round(d)); if (D._lq.length > 200) D._lq.shift(); continue; } // D._lq: 단계마다 걸린 ms(확인용)
+      if (!j.steps) { try { j.I = infoOf(j.L, K, j.img); j.res = drawLabel(j.I, j.R.lab, { defer: true }); } catch (err) { D._lqErr = String(err); LQ.splice(n, 1); continue; } j.steps = [...j.res.steps, () => blurLabel(j.R.lab.c, j.R.lab.blur, K.big ? 10 : 8)]; j.i = 0; continue; }
+      if (j.i < j.steps.length) { const a = performance.now(); try { j.steps[j.i++](); } catch (err) { D._lqErr = String(err); } const d = performance.now() - a; D._lq = D._lq || []; D._lq.push(Math.round(d)); if (D._lq.length > 200) D._lq.shift(); continue; } // D._lq: 단계마다 걸린 ms(확인용)
       // 다 찍음: 한 번에 올림
       LQ.splice(n, 1);
       for (const t of [j.R.lab.t, j.R.lab.mt, j.R.lab.bt, j.R.lab.blurT]) t.needsUpdate = true;
       if (j.rec.userData.lab) j.rec.userData.lab.rotation.y = (lhash(j.I.id + '|' + j.I.side) % 6283) / 1000; // 라벨이 붙은 각도는 판(면)마다 아무렇게나
       j.R.artDirty = true; poke = performance.now();
-      const fp = j.res.finish();
-      if (fp) fp.then(() => { if (j.R.lk === j.key && !j.rec.userData.gone) { j.R.lk = ''; paintLabel(j.rec, j.L, j.img); } });
+      let fp = null; try { fp = j.res.finish(); } catch {}
+      if (j.fontTry > 1) fp = null; // 글꼴 때문에 다시 그리는 건 두 번까지
+      if (fp) fp.then(() => { if (j.R.lk === j.key && !j.rec.userData.gone) { j.R.lk = ''; paintLabel(j.rec, j.L, j.img); const nj = LQ.find((x) => x.R === j.R); if (nj) { nj.fontTry = (j.fontTry || 0) + 1; nj.at = 0; } } });
     }
     if (LQ.length) lqT = setTimeout(runLQ, LQ.some((j) => j.steps) ? 0 : 60);
   }
@@ -1023,6 +1026,47 @@ void main(){
     if (run.extra && lock + 23 < G.gi - 4) etch(g, run.extra, m, lock + 22, Math.PI, 7, '"Gaegu", cursive');
     g.setTransform(1, 0, 0, 1, 0, 0); R.rt.needsUpdate = true;
   }
+  // 에칭면 펭귄(2026-12-01 사용자 'A·B·C면만 있으면 D면은 펭귄 모양으로 튀어나오게'): 잼의 펭귄 p처럼 통통한 몸 · 흰 배 · 흰 눈 · 작은 부리 · 지느러미 · 발
+  // 판 그림(1024) 위쪽 홈 자리에 머리를 바깥으로 두고 선다. part: 'body' | 'belly' | 'eyes' | 'beak' | 'flip' | 'feet' — 단위 s = 키
+  function penguinPath(g, cx, cy, s, part) {
+    g.beginPath();
+    const E = (x, y, rx, ry, rot = 0) => { g.moveTo(cx + x * s + rx * s, cy + y * s); g.ellipse(cx + x * s, cy + y * s, rx * s, ry * s, rot, 0, Math.PI * 2); };
+    if (part === 'body') { E(0, 0.1, 0.36, 0.42); E(0, -0.26, 0.27, 0.25); }
+    if (part === 'belly') { E(0, 0.14, 0.25, 0.32); E(-0.1, -0.24, 0.12, 0.12); E(0.1, -0.24, 0.12, 0.12); }
+    if (part === 'eyes') { E(-0.1, -0.27, 0.045, 0.055); E(0.1, -0.27, 0.045, 0.055); }
+    if (part === 'beak') { g.moveTo(cx - 0.055 * s, cy - 0.19 * s); g.lineTo(cx + 0.055 * s, cy - 0.19 * s); g.lineTo(cx, cy - 0.12 * s); g.closePath(); }
+    if (part === 'flip') { E(-0.37, 0.06, 0.07, 0.2, 0.45); E(0.37, 0.06, 0.07, 0.2, -0.45); }
+    if (part === 'feet') { E(-0.13, 0.51, 0.1, 0.045); E(0.13, 0.51, 0.1, 0.045); }
+  }
+  // 에칭면: 소리 홈 대신 결이 거친 방사선 무늬 + 가운데 솟은 펭귄. 색·거칠기·범프를 함께 그린다
+  function drawEtched(R, g, m, K) {
+    const LR = K.lr, s = K.big ? 200 : 290, cx = m, cy = m - (LR + (512 - LR) / 2) - 6;
+    // 바탕: 무광으로 깎인 결(방사선) + 고리 몇 개
+    g.save(); g.beginPath(); g.arc(m, m, 507, 0, 7); g.arc(m, m, LR + 8, 0, 7, true); g.clip();
+    g.fillStyle = '#141418'; g.fillRect(0, 0, 1024, 1024);
+    g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1;
+    for (let i = 0; i < 360; i++) { const a = i / 360 * Math.PI * 2; g.beginPath(); g.moveTo(m + Math.cos(a) * (LR + 8), m + Math.sin(a) * (LR + 8)); g.lineTo(m + Math.cos(a) * 507, m + Math.sin(a) * 507); g.stroke(); }
+    g.restore();
+    // 펭귄: 솟은 면은 매끈한 검정 + 왼쪽 위 빛 테 · 오른쪽 아래 그림자
+    const fillP = (part, col, dx = 0, dy = 0) => { g.save(); g.translate(dx, dy); penguinPath(g, cx, cy, s, part); g.fillStyle = col; g.fill(); g.restore(); };
+    for (const part of ['flip', 'feet', 'body']) { fillP(part, 'rgba(0,0,0,.55)', 5, 6); fillP(part, 'rgba(255,255,255,.16)', -3, -3); fillP(part, '#0c0c0f'); }
+    fillP('belly', 'rgba(255,255,255,.07)', -2, -2); fillP('belly', '#17171c');
+    fillP('beak', 'rgba(255,255,255,.2)', -1, -1); fillP('beak', '#101013');
+    fillP('eyes', 'rgba(255,255,255,.38)');
+    // 거칠기: 바탕 무광, 펭귄 매끈(빛을 받으면 몸이 번쩍)
+    const r = R.rc.getContext('2d'), kr = R.rc.width / 1024;
+    r.save(); r.setTransform(kr, 0, 0, kr, 0, 0);
+    r.fillStyle = 'rgb(205,205,205)'; r.beginPath(); r.arc(m, m, 507, 0, 7); r.arc(m, m, LR + 8, 0, 7, true); r.fill();
+    for (const [part, v] of [['flip', 55], ['feet', 55], ['body', 50], ['belly', 85], ['beak', 60], ['eyes', 40]]) { penguinPath(r, cx, cy, s, part); r.fillStyle = `rgb(${v},${v},${v})`; r.fill(); }
+    r.restore(); R.rt.needsUpdate = true;
+    // 범프: 바탕은 조금 파이고, 펭귄은 솟음(배는 덜, 눈은 더)
+    const b = R.bc.getContext('2d'), kb = R.bc.width / 1024;
+    b.save(); b.setTransform(kb, 0, 0, kb, 0, 0); b.fillStyle = '#808080'; b.fillRect(0, 0, 1024, 1024);
+    b.fillStyle = '#727272'; b.beginPath(); b.arc(m, m, 507, 0, 7); b.arc(m, m, LR + 8, 0, 7, true); b.fill();
+    b.filter = 'blur(3px)';
+    for (const [part, v] of [['flip', 205], ['feet', 200], ['body', 215], ['belly', 190], ['beak', 230], ['eyes', 240]]) { penguinPath(b, cx, cy, s, part); b.fillStyle = `rgb(${v},${v},${v})`; b.fill(); }
+    b.filter = 'none'; b.restore(); R.bt.needsUpdate = true; R.flatB = false;
+  }
   function drawRecord(R, L, img) {
     const g = R.c.getContext('2d'), S = 1024, m = S / 2, K = R.K || LP, G = grooves(L, K), LR = K.lr, lock = LR + (K.big ? 10 : 12);
     R.G = G;
@@ -1038,6 +1082,17 @@ void main(){
     }
     if (R.body) R.body.color.set(vc ? vc[Math.floor(vc.length / 2)] : 0x0b0b0e).multiplyScalar(vc ? 0.7 : 1);
     const line = (r, a, w = 1) => { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke(); };
+    if (G.etched) {
+      drawEtched(R, g, m, K);
+      const I0 = infoOf(L, K, null), run0 = runoutOf(I0, styleFor(I0));
+      g.fillStyle = 'rgba(255,255,255,.075)'; etch(g, run0.stamp, m, lock + 10, -Math.PI / 2 + 0.3, 8, '"JetBrains Mono", monospace', 0.9);
+      line(LR + 4.5, 0.1, 3);
+      R.t.needsUpdate = true; R.rk = 'etched';
+      if (R.rec) paintLabel(R.rec, L, img);
+      return;
+    }
+    // 평소 면: 범프는 평평(에칭면에서 돌아왔으면 되돌림)
+    if (R.flatB === false) { const b = R.bc.getContext('2d'); b.filter = 'none'; b.setTransform(1, 0, 0, 1, 0, 0); b.fillStyle = '#808080'; b.fillRect(0, 0, R.bc.width, R.bc.height); R.bt.needsUpdate = true; R.flatB = true; }
     // 들어가는 홈(리드인): 가장자리에서 간격 넓은 나선 서너 바퀴
     for (let r = G.go + 4; r < 507; r += 3.4) line(r, 0.05);
     line(G.go + 2.5, 0.08, 2);
@@ -1085,7 +1140,7 @@ void main(){
     const black = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.45 });
     const g = new THREE.Group(), vin = new THREE.Group();
     const body = new THREE.Mesh(new THREE.CylinderGeometry(REC_R, REC_R, 0.008, 128), black);
-    const top = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.MeshPhysicalMaterial({ map: R.t, roughnessMap: R.rt, roughness: 1, metalness: 0.0, clearcoat: 0.12, clearcoatRoughness: 0.3, anisotropy: 0.8, anisotropyMap: anisoTex(), envMapIntensity: 0.55 }));
+    const top = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.MeshPhysicalMaterial({ map: R.t, roughnessMap: R.rt, bumpMap: R.bt, bumpScale: 2.5, roughness: 1, metalness: 0.0, clearcoat: 0.12, clearcoatRoughness: 0.3, anisotropy: 0.8, anisotropyMap: anisoTex(), envMapIntensity: 0.55 }));
     top.rotation.x = -Math.PI / 2; top.position.y = 0.0042;
     body.castShadow = true; top.receiveShadow = true;
     // 실제 LP처럼 가장자리가 살짝 두껍게 말려 올라간 테
@@ -1115,8 +1170,8 @@ void main(){
     const R = rec.userData.R;
     rec.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     (rec.userData.mats || []).forEach((mt) => mt.dispose());
-    for (const t of [R.t, R.rt, R.lab.t, R.lab.mt, R.lab.bt, R.lab.blurT]) t.dispose();
-    for (const c of [R.c, R.rc, R.lab.c, R.lab.m, R.lab.b, R.lab.blur]) { c.width = c.height = 1; }
+    for (const t of [R.t, R.rt, R.bt, R.lab.t, R.lab.mt, R.lab.bt, R.lab.blurT]) t.dispose();
+    for (const c of [R.c, R.rc, R.bc, R.lab.c, R.lab.m, R.lab.b, R.lab.blur]) { c.width = c.height = 1; }
   }
 
   // 슬리브(앨범 표지)와 클립보드(플레이리스트)
@@ -1320,6 +1375,11 @@ void main(){
   let playing = false, progress = 0, spin = 0, vel = 0, yaw = 0, lift = 0;
   // 면(2026-12-01): sideP = 지금 면 안 진행, runout = 면이 끝나 바늘이 잠금 홈을 돎, flip = 판 뒤집는 중
   let sideP = 0, runout = false, flip = null, lockRev = null, lastOnRec = false;
+  // LP 관찰 모드(2026-12-01 사용자 '톤암 올리는 레버를 누르면 LP를 자세히 관찰'): 큐 레버 = 들어가기/나가기, 끌기 = 돌려 보기, 휠·두 손가락 = 가까이/멀리, Esc = 나가기
+  const insp = { t: 0, k: 0, yaw: 0.35, pitch: 0.95, dist: 0.95, drag: null, pts: new Map(), pinch: 0 };
+  function setInspect(on) { insp.t = on ? 1 : 0; insp.drag = null; insp.pts.clear(); poke = performance.now(); if (on) { coverT = 0; idle = 0; } D.onInspect && D.onInspect(!!on); }
+  D.inspect = (on) => setInspect(on == null ? !insp.t : on);
+  D.inspecting = () => !!insp.t;
   let drop = null; // { t0, slam, sleeve, disc, done }
   let grab = null;  // { phi, spin0, t, last, v } 판을 손으로 잡은 상태
   let shakeT = -1;
@@ -1642,6 +1702,12 @@ void main(){
     idle = 0;
     if (dig.active()) { e.preventDefault(); dig.pointerdown(e); return; }
     if (hitControl(e) === 'dig') { e.preventDefault(); touchAt = performance.now(); dig.enter(); return; }
+    if (insp.t) { // 관찰 중: 레버를 다시 누르면 나가고, 그 밖은 끌어 돌려 보기
+      e.preventDefault(); touchAt = performance.now();
+      if (hitControl(e) === 'cue') { D.onSound && D.onSound('cue'); setInspect(false); return; }
+      insp.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); el.setPointerCapture && el.setPointerCapture(e.pointerId);
+      insp.drag = { x: e.clientX, y: e.clientY }; return;
+    }
     // 덮개가 닫혀 있으면 먼저 연다
     if (coverK > 0.3) { coverT = 0; D.onSound && D.onSound('cover'); e.preventDefault(); return; }
     const act = hitControl(e);
@@ -1659,7 +1725,7 @@ void main(){
         cigT0 = performance.now(); cigHold = setTimeout(() => { cigHold = 0; bar.hold(false); startDunk(); }, 650);
       }
       else if (act === 'phono') { if (!playing) { phono.crank(); D.onSound && D.onSound('crank'); } else D.onSound && D.onSound('click'); D.onButton && D.onButton('start'); }
-      else if (act === 'cue') { D.onSound && D.onSound('cue'); D.onButton && D.onButton('cue'); }
+      else if (act === 'cue') { D.onSound && D.onSound('cue'); setInspect(!insp.t); }
       else if (act === 'slider' || act === 'dial') { dragCtl = { act, x: e.clientX, y: e.clientY, rot: ctl.dial.rotation.y }; el.setPointerCapture(e.pointerId); }
       return;
     }
@@ -1671,6 +1737,14 @@ void main(){
     D.onScratch && D.onScratch('start');
   });
   el.addEventListener('pointermove', (e) => {
+    if (insp.t && insp.pts.has(e.pointerId)) {
+      touchAt = poke = performance.now();
+      const pr = insp.pts.get(e.pointerId); insp.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (insp.pts.size >= 2) { const [a, b] = [...insp.pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (insp.pinch) insp.dist = Math.min(2.2, Math.max(0.32, insp.dist * insp.pinch / d)); insp.pinch = d; return; }
+      insp.yaw -= (e.clientX - pr.x) * 0.006; insp.pitch = Math.min(1.45, Math.max(0.18, insp.pitch + (e.clientY - pr.y) * 0.005));
+      return;
+    }
+    if (insp.t) return;
     if (dig.active()) { dig.pointermove(e); return; }
     if (dragCtl) {
       if (dragCtl.act === 'slider') {
@@ -1701,7 +1775,11 @@ void main(){
     grab = null; el.style.cursor = '';
     D.onScratch && D.onScratch('end', sec, held);
   };
+  const inspUp = (e) => { if (insp.pts.delete(e.pointerId) && insp.pts.size < 2) insp.pinch = 0; if (!insp.pts.size) insp.drag = null; };
+  el.addEventListener('pointerup', inspUp); el.addEventListener('pointercancel', inspUp);
   el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
+  el.addEventListener('wheel', (e) => { if (!insp.t) return; e.preventDefault(); poke = touchAt = performance.now(); insp.dist = Math.min(2.2, Math.max(0.32, insp.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && insp.t) { setInspect(false); e.stopPropagation(); } }, true);
   el.addEventListener('contextmenu', (e) => e.preventDefault()); // 꾹 누를 때 폰의 길게 누르기 메뉴가 뜨지 않게
   let cigHold = 0, cigT0 = 0;
   // ---------- 턴테이블 ↔ 황동 실린더 전축 ----------
@@ -1803,7 +1881,7 @@ void main(){
     // 시가 연기가 있어 조용할 때도 초당 15번(덮개 닫힘은 2번 그대로)
     if (calm && now - loop.last < (coverK > 0.99 ? 500 : 66)) { requestAnimationFrame(loop); return; }
     // 판만 도는 평소 재생은 초당 30번이면 충분하다(120Hz 화면에서 4배 덜 그림). 판 갈기·잡기·조작 중엔 매 프레임
-    const lively = !!(dig.lively() || grab || drop || flip || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
+    const lively = !!(dig.lively() || grab || drop || flip || Math.abs(insp.t - insp.k) > 0.002 || insp.pts.size || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
     if (!calm && !lively && now - loop.last < 31) { requestAnimationFrame(loop); return; }
     const dt = Math.min(calm ? 0.6 : 0.05, (now - loop.last) / 1000); loop.last = now;
     const busy = !!drop || !!flip;
@@ -1885,6 +1963,14 @@ void main(){
       cam.lookAt(new THREE.Vector3().copy(camLook).lerp(PLATTER, camZoom * 0.35));
     }
     dig.blendCam();
+    // 관찰 모드: 플래터 가운데를 중심으로 도는 카메라로 섞음
+    insp.k += (insp.t - insp.k) * Math.min(1, dt * 3);
+    if (insp.k > 0.001) {
+      const e2 = ease(clamp01(insp.k)), c = new THREE.Vector3(PLATTER.x, REC_Y, PLATTER.z);
+      const tp = new THREE.Vector3(c.x + Math.sin(insp.yaw) * Math.cos(insp.pitch) * insp.dist, c.y + Math.sin(insp.pitch) * insp.dist, c.z + Math.cos(insp.yaw) * Math.cos(insp.pitch) * insp.dist);
+      const look = new THREE.Vector3().copy(camLook).lerp(c, e2);
+      cam.position.lerp(tp, e2); cam.lookAt(look);
+    }
     if (digFront.intensity > 0) { digFront.position.copy(cam.position); digFront.target.position.copy(cam.position).add(new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion)); }
     night += (nightT - night) * Math.min(1, dt * 2.2);
     scene.environmentIntensity = lerp(1, 0.1, night);

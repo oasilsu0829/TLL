@@ -120,6 +120,12 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - deck3d.js 대기열 LQ(paintLabel → runLQ): 0.25초 모아 마지막 것만, 지금 판 먼저, 한 프레임 6ms까지(한 단계는 실기기 약 30ms 안팎), 다 찍은 뒤 텍스처 한 번에 올림, 처음엔 종이 바탕만 바로. D._lq = 단계별 ms(확인용)
   - index.html sfx: AudioContext latencyHint interactive, 사파리 'interrupted' 상태면 깨우고 그 소리는 건너뜀(쌓였다 늦게 나는 것 방지), 화면에 돌아오면 resume
   - 확인: Playwright CPU 4배 느리게: 라벨 다시 그릴 때 가장 긴 작업 2529ms → 단계 최대 약 120ms(나머지 0.5초 작업은 라벨과 상관없이 나오는 swiftshader 그리기). 실제 아이패드는 미확인
+- v1.29.0(2026-12-01 사용자 '사이드 ABCD를 뒤집기만 하는 게 별로 · 한쪽으로 치우치지 않게 · ABC만 있으면 D면은 펭귄 · 라벨이 하얗게만 보임 · 톤암 레버로 LP 관찰 모드')
+  - sides.js: 면 수 = 올림(전체 ÷ 24분), 최소 2. 나누기 = 면마다 (길이 − 평균)² 합 최소(DP). 음악 면이 홀수(3·5)면 마지막 판 뒷면에 에칭면 {etched: true, ms 0}. discOf(면) = 판 번호, nextMusic(plan, 면)
+  - index.html showSide(key, 면): 같은 판이면 Deck3D.flipSide, 다른 판이면 Deck3D.drop(그 면 라벨로 갈아 끼우기 + 슬리브 소리). sideEnd 버튼 'C면 판으로 바꾸기'/'B면으로 뒤집기'. 마지막 음악 면이 끝나면(S.etch) 1.8초 뒤 에칭면을 보여 줌, 트랙 목록에 'LP n · SIDE X' 머리, 에칭면 머리를 누르면(멈춰 있을 때) 올려 봄
+  - deck3d.js: grooves() 에칭면 = 홈 없음. drawEtched: 방사선 무광 결 + 펭귄(penguinPath: 몸·배·눈·부리·지느러미·발)을 색 그림자·거칠기(매끈)·범프(솟음)로. 판 윗면에 bumpMap(R.bc, 평소엔 평평)
+  - 라벨 하얀 채로: 아이패드도 터치 기기라 거칠기·범프·흐림 그림판을 작게(HQ = 마우스 기기만), 대기열 단계마다 try/catch(사파리 캔버스 메모리 한도로 실패해도 멈추지 않음, D._lqErr), 모으는 시간 0.12초, 글꼴 다시 그리기 두 번까지. 실제 원인은 실기기 미확인
+  - 관찰 모드: 큐 레버(act 'cue')가 재생 대신 관찰 들어가기/나가기(insp). 플래터 가운데를 도는 카메라(yaw·pitch·dist)로 섞음, 끌기 = 돌려 보기, 휠·두 손가락 = 거리, Esc = 나가기. D.inspect · D.inspecting · D.onInspect(index 토스트)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
