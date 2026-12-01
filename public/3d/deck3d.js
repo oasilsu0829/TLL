@@ -34,7 +34,7 @@ const LP = { r: REC_R, go: GO_PX, gi: GI_PX, lr: 170, s: 1 };
 const SINGLE = { r: REC_R * 7 / 12, go: 493, gi: 292, lr: 252, hole: 112, s: 7 / 12, big: true };
 const MM = REC_R / 151; // 1mm(12인치 판 반지름 151mm = REC_R)
 // 폰은 거칠기·라벨 범프 그림을 작게(메모리)
-const HQ = !(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600);
+const HQ = !matchMedia('(pointer: coarse)').matches; // 터치 기기(폰·아이패드)는 거칠기·범프·흐림 그림판을 작게(사파리 캔버스 메모리 한도)
 const kindOf = (L) => (L && (L.m || L.single) ? SINGLE : LP); // 잡지 부록 · Spotify 'single' 앨범
 
 let renderer;
@@ -927,8 +927,8 @@ void main(){
   function recordTexture(K = LP) {
     const c = cv(1024), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const rc = cv(HQ ? 1024 : 512), rt = new THREE.CanvasTexture(rc); rt.anisotropy = 4;
-    const bc = cv(512), bt = new THREE.CanvasTexture(bc); { const g = bc.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); } // 판 범프(에칭면 펭귄이 솟음, 평소엔 평평)
-    const lab = { c: cv(1024), m: cv(HQ ? 512 : 256), b: cv(HQ ? 512 : 256), blur: cv(512) };
+    const bc = cv(HQ ? 512 : 256), bt = new THREE.CanvasTexture(bc); { const g = bc.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); } // 판 범프(에칭면 펭귄이 솟음, 평소엔 평평)
+    const lab = { c: cv(1024), m: cv(HQ ? 512 : 256), b: cv(HQ ? 512 : 256), blur: cv(HQ ? 512 : 256) };
     lab.t = new THREE.CanvasTexture(lab.c); lab.t.colorSpace = THREE.SRGBColorSpace; lab.t.anisotropy = 8;
     lab.mt = new THREE.CanvasTexture(lab.m); lab.bt = new THREE.CanvasTexture(lab.b);
     lab.blurT = new THREE.CanvasTexture(lab.blur); lab.blurT.colorSpace = THREE.SRGBColorSpace;
@@ -997,17 +997,18 @@ void main(){
     for (let n = 0; n < LQ.length && performance.now() - t0 < 6; ) {
       const j = LQ[n];
       if (j.rec.userData.gone || j.R.lk !== j.key) { LQ.splice(n, 1); continue; }
-      if (!j.steps && now - j.at < 250) { n++; continue; }
+      if (!j.steps && now - j.at < 120) { n++; continue; }
       const K = j.R.K || LP;
-      if (!j.steps) { j.I = infoOf(j.L, K, j.img); j.res = drawLabel(j.I, j.R.lab, { defer: true }); j.steps = [...j.res.steps, () => blurLabel(j.R.lab.c, j.R.lab.blur, K.big ? 10 : 8)]; j.i = 0; continue; }
-      if (j.i < j.steps.length) { const a = performance.now(); j.steps[j.i++](); const d = performance.now() - a; D._lq = D._lq || []; D._lq.push(Math.round(d)); if (D._lq.length > 200) D._lq.shift(); continue; } // D._lq: 단계마다 걸린 ms(확인용)
+      if (!j.steps) { try { j.I = infoOf(j.L, K, j.img); j.res = drawLabel(j.I, j.R.lab, { defer: true }); } catch (err) { D._lqErr = String(err); LQ.splice(n, 1); continue; } j.steps = [...j.res.steps, () => blurLabel(j.R.lab.c, j.R.lab.blur, K.big ? 10 : 8)]; j.i = 0; continue; }
+      if (j.i < j.steps.length) { const a = performance.now(); try { j.steps[j.i++](); } catch (err) { D._lqErr = String(err); } const d = performance.now() - a; D._lq = D._lq || []; D._lq.push(Math.round(d)); if (D._lq.length > 200) D._lq.shift(); continue; } // D._lq: 단계마다 걸린 ms(확인용)
       // 다 찍음: 한 번에 올림
       LQ.splice(n, 1);
       for (const t of [j.R.lab.t, j.R.lab.mt, j.R.lab.bt, j.R.lab.blurT]) t.needsUpdate = true;
       if (j.rec.userData.lab) j.rec.userData.lab.rotation.y = (lhash(j.I.id + '|' + j.I.side) % 6283) / 1000; // 라벨이 붙은 각도는 판(면)마다 아무렇게나
       j.R.artDirty = true; poke = performance.now();
-      const fp = j.res.finish();
-      if (fp) fp.then(() => { if (j.R.lk === j.key && !j.rec.userData.gone) { j.R.lk = ''; paintLabel(j.rec, j.L, j.img); } });
+      let fp = null; try { fp = j.res.finish(); } catch {}
+      if (j.fontTry > 1) fp = null; // 글꼴 때문에 다시 그리는 건 두 번까지
+      if (fp) fp.then(() => { if (j.R.lk === j.key && !j.rec.userData.gone) { j.R.lk = ''; paintLabel(j.rec, j.L, j.img); const nj = LQ.find((x) => x.R === j.R); if (nj) { nj.fontTry = (j.fontTry || 0) + 1; nj.at = 0; } } });
     }
     if (LQ.length) lqT = setTimeout(runLQ, LQ.some((j) => j.steps) ? 0 : 60);
   }
@@ -1374,6 +1375,11 @@ void main(){
   let playing = false, progress = 0, spin = 0, vel = 0, yaw = 0, lift = 0;
   // 면(2026-12-01): sideP = 지금 면 안 진행, runout = 면이 끝나 바늘이 잠금 홈을 돎, flip = 판 뒤집는 중
   let sideP = 0, runout = false, flip = null, lockRev = null, lastOnRec = false;
+  // LP 관찰 모드(2026-12-01 사용자 '톤암 올리는 레버를 누르면 LP를 자세히 관찰'): 큐 레버 = 들어가기/나가기, 끌기 = 돌려 보기, 휠·두 손가락 = 가까이/멀리, Esc = 나가기
+  const insp = { t: 0, k: 0, yaw: 0.35, pitch: 0.95, dist: 0.95, drag: null, pts: new Map(), pinch: 0 };
+  function setInspect(on) { insp.t = on ? 1 : 0; insp.drag = null; insp.pts.clear(); poke = performance.now(); if (on) { coverT = 0; idle = 0; } D.onInspect && D.onInspect(!!on); }
+  D.inspect = (on) => setInspect(on == null ? !insp.t : on);
+  D.inspecting = () => !!insp.t;
   let drop = null; // { t0, slam, sleeve, disc, done }
   let grab = null;  // { phi, spin0, t, last, v } 판을 손으로 잡은 상태
   let shakeT = -1;
@@ -1696,6 +1702,12 @@ void main(){
     idle = 0;
     if (dig.active()) { e.preventDefault(); dig.pointerdown(e); return; }
     if (hitControl(e) === 'dig') { e.preventDefault(); touchAt = performance.now(); dig.enter(); return; }
+    if (insp.t) { // 관찰 중: 레버를 다시 누르면 나가고, 그 밖은 끌어 돌려 보기
+      e.preventDefault(); touchAt = performance.now();
+      if (hitControl(e) === 'cue') { D.onSound && D.onSound('cue'); setInspect(false); return; }
+      insp.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); el.setPointerCapture && el.setPointerCapture(e.pointerId);
+      insp.drag = { x: e.clientX, y: e.clientY }; return;
+    }
     // 덮개가 닫혀 있으면 먼저 연다
     if (coverK > 0.3) { coverT = 0; D.onSound && D.onSound('cover'); e.preventDefault(); return; }
     const act = hitControl(e);
@@ -1713,7 +1725,7 @@ void main(){
         cigT0 = performance.now(); cigHold = setTimeout(() => { cigHold = 0; bar.hold(false); startDunk(); }, 650);
       }
       else if (act === 'phono') { if (!playing) { phono.crank(); D.onSound && D.onSound('crank'); } else D.onSound && D.onSound('click'); D.onButton && D.onButton('start'); }
-      else if (act === 'cue') { D.onSound && D.onSound('cue'); D.onButton && D.onButton('cue'); }
+      else if (act === 'cue') { D.onSound && D.onSound('cue'); setInspect(!insp.t); }
       else if (act === 'slider' || act === 'dial') { dragCtl = { act, x: e.clientX, y: e.clientY, rot: ctl.dial.rotation.y }; el.setPointerCapture(e.pointerId); }
       return;
     }
@@ -1725,6 +1737,14 @@ void main(){
     D.onScratch && D.onScratch('start');
   });
   el.addEventListener('pointermove', (e) => {
+    if (insp.t && insp.pts.has(e.pointerId)) {
+      touchAt = poke = performance.now();
+      const pr = insp.pts.get(e.pointerId); insp.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (insp.pts.size >= 2) { const [a, b] = [...insp.pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (insp.pinch) insp.dist = Math.min(2.2, Math.max(0.32, insp.dist * insp.pinch / d)); insp.pinch = d; return; }
+      insp.yaw -= (e.clientX - pr.x) * 0.006; insp.pitch = Math.min(1.45, Math.max(0.18, insp.pitch + (e.clientY - pr.y) * 0.005));
+      return;
+    }
+    if (insp.t) return;
     if (dig.active()) { dig.pointermove(e); return; }
     if (dragCtl) {
       if (dragCtl.act === 'slider') {
@@ -1755,7 +1775,11 @@ void main(){
     grab = null; el.style.cursor = '';
     D.onScratch && D.onScratch('end', sec, held);
   };
+  const inspUp = (e) => { if (insp.pts.delete(e.pointerId) && insp.pts.size < 2) insp.pinch = 0; if (!insp.pts.size) insp.drag = null; };
+  el.addEventListener('pointerup', inspUp); el.addEventListener('pointercancel', inspUp);
   el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
+  el.addEventListener('wheel', (e) => { if (!insp.t) return; e.preventDefault(); poke = touchAt = performance.now(); insp.dist = Math.min(2.2, Math.max(0.32, insp.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && insp.t) { setInspect(false); e.stopPropagation(); } }, true);
   el.addEventListener('contextmenu', (e) => e.preventDefault()); // 꾹 누를 때 폰의 길게 누르기 메뉴가 뜨지 않게
   let cigHold = 0, cigT0 = 0;
   // ---------- 턴테이블 ↔ 황동 실린더 전축 ----------
@@ -1857,7 +1881,7 @@ void main(){
     // 시가 연기가 있어 조용할 때도 초당 15번(덮개 닫힘은 2번 그대로)
     if (calm && now - loop.last < (coverK > 0.99 ? 500 : 66)) { requestAnimationFrame(loop); return; }
     // 판만 도는 평소 재생은 초당 30번이면 충분하다(120Hz 화면에서 4배 덜 그림). 판 갈기·잡기·조작 중엔 매 프레임
-    const lively = !!(dig.lively() || grab || drop || flip || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
+    const lively = !!(dig.lively() || grab || drop || flip || Math.abs(insp.t - insp.k) > 0.002 || insp.pts.size || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || bar.lively() || (phOn && phono.lively())) || now - touchAt < 1200;
     if (!calm && !lively && now - loop.last < 31) { requestAnimationFrame(loop); return; }
     const dt = Math.min(calm ? 0.6 : 0.05, (now - loop.last) / 1000); loop.last = now;
     const busy = !!drop || !!flip;
@@ -1939,6 +1963,14 @@ void main(){
       cam.lookAt(new THREE.Vector3().copy(camLook).lerp(PLATTER, camZoom * 0.35));
     }
     dig.blendCam();
+    // 관찰 모드: 플래터 가운데를 중심으로 도는 카메라로 섞음
+    insp.k += (insp.t - insp.k) * Math.min(1, dt * 3);
+    if (insp.k > 0.001) {
+      const e2 = ease(clamp01(insp.k)), c = new THREE.Vector3(PLATTER.x, REC_Y, PLATTER.z);
+      const tp = new THREE.Vector3(c.x + Math.sin(insp.yaw) * Math.cos(insp.pitch) * insp.dist, c.y + Math.sin(insp.pitch) * insp.dist, c.z + Math.cos(insp.yaw) * Math.cos(insp.pitch) * insp.dist);
+      const look = new THREE.Vector3().copy(camLook).lerp(c, e2);
+      cam.position.lerp(tp, e2); cam.lookAt(look);
+    }
     if (digFront.intensity > 0) { digFront.position.copy(cam.position); digFront.target.position.copy(cam.position).add(new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion)); }
     night += (nightT - night) * Math.min(1, dt * 2.2);
     scene.environmentIntensity = lerp(1, 0.1, night);

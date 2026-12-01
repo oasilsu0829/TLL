@@ -3243,6 +3243,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       Deck3D.onButton = (k) => { if (k === 'start' || k === 'cue') toggle(); else if (k === 'reset') setVol(50); };
       Deck3D.onVolume = (v) => setVol(v);
       Deck3D.onSound = (k) => { if (sfx[k]) sfx[k](); };
+      Deck3D.onInspect = (on) => toast(on ? 'LP 관찰 · 끌어서 돌려 보기 · 휠·두 손가락으로 가까이 · 레버나 Esc로 나가기' : 'LP 관찰을 마쳤습니다', on ? 3200 : 1400);
       // 3D 판 라벨 그림을 지금 재생 탭의 작은 판에도
       Deck3D.onLabelArt = (u) => { S.labArt = window.__tllLabelArt = u; $('npLbl').style.backgroundImage = bg(u); $('npLbl').classList.add('paper'); };
       Deck3D.setVolume(LS.get('music.vol') ?? 50);
