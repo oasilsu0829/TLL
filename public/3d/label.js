@@ -103,7 +103,7 @@ function themeOf(pal, id) {
 export function styleFor(I) {
   if (I.force && STYLES[I.force]) return I.force; // 화면 확인용(localStorage tll.lbl)
   if (I.m) return 'mag';
-  if (I.test) return 'test';
+  if (I.test) return 'preset'; // 바이닐판이 없는 앨범: 프리셋 패턴(2026-12-01, 예전 TEST PRESSING은 force 'test'로만)
   const g = ' ' + [...(I.gen || []), I.st || '', I.name || ''].join(' ').toLowerCase() + ' ';
   const y = +I.year || 0, h = hash(I.id || I.name);
   const kr = hasKo((I.artist || '') + (I.name || '')) || /k-pop|korean|trot|가요|kayo/.test(g);
@@ -606,7 +606,32 @@ const STYLES = {
     P.ink((x) => x.fillRect(-100, -100, 200, 200), { c: bg });
     P.ink((x) => { if (hash(I.id) % 2) { x.lineWidth = 0.35; P.circ(x, Z.big ? 72 : 62); x.stroke(); } else { P.circ(x, 1.6, 0, Z.big ? -70 : -55); x.fill(); } }, { c: fg });
   },
-  // 바이닐판이 없는 앨범: TEST PRESSING 흰 라벨(인쇄된 빈칸 양식 + 볼펜 손글씨)
+  // 바이닐판이 없는 앨범: 프리셋 패턴 6종 × 표지 색 조합 3종(앨범 id로 고정, I.pv·I.pc로 강제 = 시안용)
+  //   패턴: rings 동심원 · rays 햇살 · check 네 칸 · waves 물결 · dots 물방울 · stripes 사선
+  //   색조합: 0 주색 바탕 + 밝은 잉크 · 1 밝은 종이 + 주색 잉크 · 2 주색 바탕 + 보조색 무늬
+  preset(P, I, T, Q, Z, rnd) {
+    const h = hash(I.id || I.name), pv = I.pv != null ? I.pv : h % 6, pc = I.pc != null ? I.pc : Math.floor(h / 6) % 3;
+    const A = T.Am, B = toLum(T.B, 0.5), L = T.Cp;
+    const [bg, pat, fg] = pc === 0 ? [A, mix(A, L, 0.28), L] : pc === 1 ? [L, mix(L, A, 0.22), toLum(A, 0.1)] : [A, B, L];
+    P.ink((x) => x.fillRect(-100, -100, 200, 200), { c: bg, reg: 'bg' });
+    P.ink((x) => {
+      if (pv === 0) for (let r = 96; r > Z.h + 4; r -= 7) P.ring(x, r - 3.2, r);
+      else if (pv === 1) for (let i = 0; i < 36; i += 2) { const a0 = i / 36 * Math.PI * 2, a1 = a0 + Math.PI * 2 / 36; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 100, a0, a1); x.closePath(); x.fill(); }
+      else if (pv === 2) { x.fillRect(-100, -100, 100, 100); x.fillRect(0, 0, 100, 100); }
+      else if (pv === 3) { x.lineWidth = 3.4; for (let y = -96; y < 100; y += 9) { x.beginPath(); for (let px = -100; px <= 100; px += 4) { const yy = y + Math.sin(px / 9 + y) * 2.6; px === -100 ? x.moveTo(px, yy) : x.lineTo(px, yy); } x.stroke(); } }
+      else if (pv === 4) for (let y = -98; y < 100; y += 11) for (let px = -98 + ((y / 11) & 1) * 5.5; px < 100; px += 11) { P.circ(x, 2.8, px, y); x.fill(); }
+      else { x.lineWidth = 4.5; for (let k = -200; k < 200; k += 12) { x.beginPath(); x.moveTo(k, -100); x.lineTo(k + 200, 100); x.stroke(); } }
+    }, { c: pat, reg: 'pat' });
+    // 글자 띠: 위·아래에 바탕색 원판을 깔아 무늬 위에서도 읽히게
+    P.ink((x) => { x.beginPath(); x.ellipse(0, Z.top(0.42), Z.big ? 52 : 66, Z.big ? 13 : 24, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(0, Z.bot(0.36), Z.big ? 48 : 60, Z.big ? 11 : 20, 0, 0, 7); x.fill(); }, { c: bg, reg: 'bg2' });
+    P.ink((x) => {
+      P.text2(x, I.name, 0, Z.top(0.42), Z.big ? 90 : 112, 12 * Z.k, F.grot, { wt: 700, lh: 1.0 });
+      P.text(x, up(I.artist), 0, Z.bot(0.3), Z.big ? 84 : 104, 6 * Z.k, F.grot, { wt: 700, tr: 0.12 });
+      P.text(x, `${Q.side} · ${Q.rpm}`, 0, Z.bot(0.3) + 8.5 * Z.k, 80, 3.6 * Z.k, F.mono, { wt: 700 });
+      P.arc(x, `${Q.cat}  ·  ${Q.rim}  ·  PROMOTIONAL PRESSING`, 95.5, -Math.PI / 2, 2.2, F.mono, { wt: 500, tr: 0.12, span: Math.PI * 0.6 });
+    }, { c: fg, reg: 'fg' });
+  },
+  // 예전 TEST PRESSING 흰 라벨(강제할 때만)(인쇄된 빈칸 양식 + 볼펜 손글씨)
   test(P, I, T, Q, Z, rnd) {
     const k = '#1c1c1c', pen = hash(I.id) % 2 ? '#1d3c92' : '#1b1b1b';
     const rows = Z.big ? [['ARTIST', -84], ['TITLE', -74], ['SIDE', 62], ['DATE', 72]] : [['ARTIST', -50], ['TITLE', -40], ['SIDE', 26], ['RPM', 26], ['DATE', 38], ['CAT. NO.', 50]];
