@@ -1704,7 +1704,7 @@ void main(){
     if (hitControl(e) === 'dig') { e.preventDefault(); touchAt = performance.now(); dig.enter(); return; }
     if (insp.t) { // 관찰 중: 레버를 다시 누르면 나가고, 그 밖은 끌어 돌려 보기
       e.preventDefault(); touchAt = performance.now();
-      if (hitControl(e) === 'cue') { D.onSound && D.onSound('cue'); setInspect(false); return; }
+      if (hitControl(e) === 'bar') { bar.clink(); D.onBar && D.onBar(); setInspect(false); return; }
       insp.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); el.setPointerCapture && el.setPointerCapture(e.pointerId);
       insp.drag = { x: e.clientX, y: e.clientY }; return;
     }
@@ -1718,14 +1718,14 @@ void main(){
       else if (act === 'r8' || act === 'r16') { press(ctl[act].b); ctl.range = act === 'r8' ? 8 : 16; D.onSound && D.onSound('click'); }
       else if (act === 'reset') { press(ctl.reset); D.onSound && D.onSound('click'); D.onButton && D.onButton('reset'); }
       else if (act === 'power') { ctl.power.rotation.y += ctl.power.rotation.y < 0 ? 1.2 : -1.2; D.onSound && D.onSound('click'); }
-      else if (act === 'bar') { bar.clink(); D.onBar && D.onBar(); }
+      else if (act === 'bar') { bar.clink(); D.onBar && D.onBar(); setInspect(true); } // 온더락 잔 = LP 관찰 모드(2026-12-01 사용자 '레버에서 온더락으로')
       else if (act === 'cig') { // 톡 = 한 모금, 꾹(0.65초) = 잔에 담가 끄고 토치로 다시 붙임 → 턴테이블 ↔ 전축
         if (bar.dunking()) return;
         el.setPointerCapture(e.pointerId); bar.hold(true);
         cigT0 = performance.now(); cigHold = setTimeout(() => { cigHold = 0; bar.hold(false); startDunk(); }, 650);
       }
       else if (act === 'phono') { if (!playing) { phono.crank(); D.onSound && D.onSound('crank'); } else D.onSound && D.onSound('click'); D.onButton && D.onButton('start'); }
-      else if (act === 'cue') { D.onSound && D.onSound('cue'); setInspect(!insp.t); }
+      else if (act === 'cue') { D.onSound && D.onSound('cue'); D.onButton && D.onButton('cue'); }
       else if (act === 'slider' || act === 'dial') { dragCtl = { act, x: e.clientX, y: e.clientY, rot: ctl.dial.rotation.y }; el.setPointerCapture(e.pointerId); }
       return;
     }
