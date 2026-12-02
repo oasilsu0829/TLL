@@ -110,7 +110,7 @@ export function gradOf(pal, id) {
 export function styleFor(I) {
   if (I.force && STYLES[I.force]) return I.force; // 화면 확인용(localStorage tll.lbl)
   if (I.m) return 'mag';
-  if (I.test) return 'tll'; // 바이닐판이 없는 앨범 = T/L/L Records 하우스 라벨(얼음 + 바하마 블루 청사진). 프리셋 패턴·TEST PRESSING은 force로만
+  if (I.test) return 'tll'; // MusicBrainz가 모르는 앨범 = T/L/L Records 하우스 라벨(표지 색 움직이는 그라데이션). 바이닐이 없어도 CD·디지털 발매판이 있으면 보통 양식. 프리셋 패턴·TEST PRESSING은 force로만
   const g = ' ' + [...(I.gen || []), I.st || '', I.name || ''].join(' ').toLowerCase() + ' ';
   const y = +I.year || 0, h = hash(I.id || I.name);
   const kr = hasKo((I.artist || '') + (I.name || '')) || /k-pop|korean|trot|가요|kayo/.test(g);

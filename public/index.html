@@ -2840,6 +2840,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   // 라벨 정보: 발매판(카탈로그 번호·레이블·나라·연도·작곡가, /api/music/release) · Spotify 앨범(레이블·연도·장르) · 아티스트 태그(/api/music/tags)
   const SD = window.TLLSides;
   const REL = LS.get('music.rel') || {}, AMETA = LS.get('music.ameta') || {}, ATAGS = LS.get('music.atags') || {};
+  // 2026-12-02 발매판 찾기 개선(한글 아티스트 이름·느슨한 제목·CD 발매판): 그 전에 받아 둔 '없음'은 다시 묻는다
+  for (const k of Object.keys(REL)) if (REL[k] && REL[k].d && REL[k].d.none && (REL[k].t || 0) < 1796428800000) delete REL[k];
   function keepNewest(key, obj, max = 400) {
     const ks = Object.keys(obj); if (ks.length > max) ks.sort((a, b) => (obj[a].t || 0) - (obj[b].t || 0)).slice(0, ks.length - max).forEach((k) => delete obj[k]);
     LS.set(key, obj);

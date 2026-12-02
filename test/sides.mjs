@@ -1,7 +1,7 @@
 // 판 면 나누기 · 바이닐 발매판 고르기 검증: node test/sides.mjs
 import assert from 'node:assert/strict';
 import '../public/sides.js';
-import { pickRelease, creditsOf, bare } from '../src/release.js';
+import { pickRelease, creditsOf, bare, titleFit, pickArtist } from '../src/release.js';
 const { plan, sideOf, fill, starts, progress, discOf, nextMusic } = globalThis.TLLSides;
 const min = 60000;
 
@@ -64,6 +64,21 @@ const list = [R({ id: 'cd', media: [{ format: 'CD' }] }), R({ id: 'new', date: '
 assert.equal(pickRelease(list, { a: 'Miles Davis', al: 'Kind of Blue (Legacy Edition)', n: 5 }).id, 'orig');
 assert.equal(pickRelease(list, { a: 'Someone Else', al: 'Kind of Blue', n: 5 }), null);
 assert.equal(pickRelease([R({ id: 'cd', media: [{ format: 'CD' }] })], { a: 'Miles Davis', al: 'Kind of Blue', n: 5 }), null);
+// 바이닐이 없으면 any로 CD를 고름, 바이닐이 있으면 늘 바이닐 먼저
+assert.equal(pickRelease([R({ id: 'cd', media: [{ format: 'CD' }] })], { a: 'Miles Davis', al: 'Kind of Blue', n: 5, any: true }).id, 'cd');
+assert.equal(pickRelease([R({ id: 'cd', media: [{ format: 'CD' }], date: '1950' }), R({ id: 'lp', date: '2015' })], { a: 'Miles Davis', al: 'Kind of Blue', n: 5, any: true }).id, 'lp');
+// 제목 느슨하게: 꼬리표·따옴표, 한쪽이 품음(4자 이상), 짧은 제목은 같아야
+assert.equal(titleFit('Get Up', "NewJeans 2nd EP 'Get Up'"), 1);
+assert.equal(titleFit('Kind of Blue', 'Kind of Blue (Legacy Edition)'), 2);
+assert.equal(titleFit('23', '23'), 2);
+assert.equal(titleFit('123', '23'), 0);
+assert.equal(titleFit('Sketches of Spain', 'Kind of Blue'), 0);
+// 아티스트 id: 한글 이름이 다른 이름(alias)에 있으면 그 id, 판 credit의 표기('IU')와 달라도 arid로 맞춤
+const ART = [{ id: 'iu', score: 100, name: 'IU', 'sort-name': 'IU', aliases: [{ name: '아이유' }] }, { id: 'x', score: 95, name: 'Iuu' }];
+assert.equal(pickArtist(ART, '아이유'), 'iu');
+assert.equal(pickArtist(ART, '혁오'), null);
+const IU = (o) => ({ score: 60, title: 'Palette', status: 'Official', 'artist-credit': [{ name: 'IU', artist: { id: 'iu', name: 'IU' } }], media: [{ format: 'CD' }], 'track-count': 10, ...o });
+assert.equal(pickRelease([IU({ id: 'p' }), IU({ id: 'q', 'artist-credit': [{ name: 'Other', artist: { id: 'o', name: 'Other' } }] })], { a: '아이유', al: 'Palette', n: 10, arid: 'iu', any: true }).id, 'p');
 // 크레딧: 곡 → 녹음 → 작품 → 작곡가, 면 글자가 없으면 pos null
 const rel = { media: [{ tracks: [
   { number: 'A1', title: 'So What', length: 545000, recording: { relations: [{ type: 'performance', work: { relations: [{ type: 'composer', artist: { name: 'Miles Davis' } }] } }] } },
