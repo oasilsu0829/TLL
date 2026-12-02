@@ -135,6 +135,11 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 원인: 발매판 검색의 artist 칸은 판에 찍힌 이름(IU·HYUKOH)만 봄 → Spotify 한글 이름(아이유·혁오)은 전부 실패, Spotify 제목 꼬리표('NewJeans 2nd EP ...'), MusicBrainz에 CD·디지털만 있는 앨범도 전부 none이었음
   - mb()는 503이면 1.5초 뒤 한 번 더. 서버 캐시 VER v2. 화면은 2026-12-05 전에 받은 none(music.rel)을 지우고 다시 물음
   - 확인: 실제 MusicBrainz로 표본 30장(한국 10 · 해외 20) 16 → 29장 찾음(남은 1장 Silica Gel POWER ANDRE 99는 MusicBrainz에 없음). npm test(test/sides.mjs titleFit·pickArtist·any)
+- v1.30.0 아크릴 먼지 덮개(2026-12-02 사용자 'LP 플레이어 더 실제처럼, 위 유리를 진짜 아크릴커버처럼, 누르면 내려오게'): deck3d.js 덮개 = 두께 0.012(약 3mm) RoundedBox 판 5장(윗·앞·뒤·옆 둘) + 앞 손잡이 턱
+  - 판마다 두 겹: tintM(스모크 #2a2724, opacity .17, onBeforeCompile 프레넬로 비스듬할수록 진해짐, cacheKey tllAcrTint) + specM(검은 바탕 반사만 더하기, roughnessMap smudge = 닦은 자국·잔흠집·지문·먼지 점). 모서리 띠 = 옅은 녹색 빛(glow) + 반사. 윗판 앞 왼쪽 실크 인쇄 T/L/L. 경첩 = 본체 뒤 검은 받이 + 덮개 쪽 크롬 팔·나사
+  - 조작: 열린 덮개(clickables act 'cover')를 누르면 닫힘(coverMan = 손으로 닫음 → 재생해도 닫힌 채), 닫혀 있으면 아무 곳이나 눌러 엶. 판 갈기·뒤집기·큐·관찰·전축은 coverT = 0으로 열고 coverMan 풀림. 25초 멈춤 자동 닫힘은 그대로
+  - 움직임 cvA: 열기 0.8초(끝에서 살짝 넘침) · 닫기 1.3초(경첩 마찰로 천천히, 0.8 지점 닿음 + 두 번 작게 튐). 소리 sfx.coverUp · coverDown · coverShut(index.html)
+  - 확인: 로컬 Playwright(swiftshader, 1280×800) 열림 → 덮개 누름 → 닫힘 → 다시 누름 → 열림, 오류 0. 실제 기기·소리 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조

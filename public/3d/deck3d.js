@@ -1423,6 +1423,8 @@ vec3 tllGrad(vec2 uv) {
   const dig = createDigTable({ deck, scene, cam, renderer, lights: { spot: digSpot, front: digFront }, onState: (on) => { D._dig = on; poke = performance.now(); D.onDig && D.onDig(on); } });
   clickables.push(...dig.hits);
   let speed45 = false, volume = 50, cueUp = 1, coverK = 0, coverT = 0, idle = 0, dragCtl = null;
+  // 덮개 움직임: coverK 0 열림 ~ 1 닫힘, cvA = 지금 움직임(from → to, 지난 시간). coverMan = 손으로 닫음(재생해도 닫힌 채)
+  let coverMan = false, cvA = { from: 0, to: 0, t: 9 };
   // 마지막으로 뭔가 바뀐 시각(만짐·라벨·색·볼륨…). 2초 넘게 조용하면 프레임을 낮춘다(배터리)
   let poke = 0, touchAt = 0; // poke: 깨우기(시간창 글자 등), touchAt: 손으로 만진 시각
   // 판을 간 뒤 음악 전 손놀림: cue = 'spin'(플래터만 돎) · 'lead'(톤암을 들어 판 가장자리 위로) · 'down'(큐 레버를 내려 바늘이 천천히 내려감). null이면 재생 상태를 따름
@@ -1573,17 +1575,89 @@ vec3 tllGrad(vec2 uv) {
       const cv = new THREE.CatmullRomCurve3([new THREE.Vector3(cx, -0.08, -0.77), new THREE.Vector3(cx + 0.02, -0.12, -0.95), new THREE.Vector3(cx + 0.08, -0.19, -1.3), new THREE.Vector3(cx + 0.2, -0.19, -2.2)]);
       const cable = new THREE.Mesh(new THREE.TubeGeometry(cv, 32, 0.008, 8, false), darkM); cable.castShadow = true; deck.add(cable);
     }
-    // 먼지 덮개(투명 아크릴, 뒤 힌지). 오래 멈춰 두면 닫히고 만지면 열린다
+    // 먼지 덮개(2026-12-02 사용자 '진짜 아크릴커버처럼, 누르면 내려오게'): 두께 있는 스모크 아크릴 상자 + 뒤 경첩
+    //   판마다 두 겹: tint(옅은 회갈색, 비스듬히 볼수록 진해짐 = 프레넬) + spec(검은 바탕 반사만 더하기, 지문·먼지·잔흠집은 거칠기 그림)
+    //   열림은 들어 올려 경첩 마찰로 서 있음, 누르면 천천히 내려와 살짝 튀며 닫힘. 닫혀 있으면 아무 곳이나 눌러 엶
     const cover = new THREE.Group(); cover.position.set(0, PLATE + 0.004, -0.722); deck.add(cover);
-    const acr = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide });
-    const CW = 1.75, CH = 0.26, CD = 1.43;
-    const face = (w, h, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), acr); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); cover.add(m); };
-    face(CW, CD, 0, CH, CD / 2, -Math.PI / 2, 0); face(CW, CH, 0, CH / 2, CD, 0, 0); face(CW, CH, 0, CH / 2, 0, 0, 0);
-    face(CD, CH, -CW / 2, CH / 2, CD / 2, 0, Math.PI / 2); face(CD, CH, CW / 2, CH / 2, CD / 2, 0, Math.PI / 2);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CW, CH, CD)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-    edges.position.set(0, CH / 2, CD / 2); cover.add(edges);
-    for (const hx of [-0.6, 0.6]) { const hg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.03), darkM); hg.position.set(hx, PLATE + 0.012, -0.727); deck.add(hg); }
-    ctl.cover = cover;
+    const CW = 1.75, CH = 0.26, CD = 1.43, AT = 0.012; // 폭 · 높이 · 깊이 · 판 두께(약 3mm)
+    const smudge = (() => { // 거칠기(G): 바탕은 아주 매끈, 먼지 점·지문 결·닦은 자국·잔흠집은 거칠게
+      const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+      g.fillStyle = 'rgb(10,10,10)'; g.fillRect(0, 0, S, S);
+      let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      g.lineCap = 'round';
+      for (let i = 0; i < 26; i++) { // 닦은 자국: 길고 옅은 호
+        const x = rnd() * S, y = rnd() * S, r = 60 + rnd() * 200, a0 = rnd() * 6.3;
+        g.strokeStyle = `rgba(90,90,90,${0.05 + rnd() * 0.07})`; g.lineWidth = 1 + rnd() * 5;
+        g.beginPath(); g.arc(x, y, r, a0, a0 + 0.3 + rnd() * 0.8); g.stroke();
+      }
+      for (let i = 0; i < 160; i++) { // 잔흠집: 아주 가는 직선
+        const x = rnd() * S, y = rnd() * S, a = rnd() * 6.3, l = 3 + rnd() * 24;
+        g.strokeStyle = `rgba(150,150,150,${0.12 + rnd() * 0.2})`; g.lineWidth = 0.6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+      }
+      for (let i = 0; i < 5; i++) { // 지문: 동심 타원 결
+        const x = 40 + rnd() * (S - 80), y = 40 + rnd() * (S - 80), rot = rnd() * 3.1, k = 0.55 + rnd() * 0.3;
+        g.save(); g.translate(x, y); g.rotate(rot);
+        for (let j = 2; j < 15; j++) { g.strokeStyle = `rgba(170,170,170,${0.22 * (1 - j / 16)})`; g.lineWidth = 1.1; g.beginPath(); g.ellipse(0, 0, j * 1.5, j * 1.5 / k, 0, 0, 6.3); g.stroke(); }
+        g.restore();
+      }
+      for (let i = 0; i < 140; i++) { // 먼지 점(빛을 받을 때만 반짝)
+        const x = rnd() * S, y = rnd() * S, r = rnd() < 0.92 ? 0.5 + rnd() * 0.5 : 1 + rnd();
+        g.fillStyle = `rgba(200,200,200,${0.15 + rnd() * 0.3})`; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    })();
+    const ADDB = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+    const tintM = new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.25, metalness: 0, envMapIntensity: 0.2, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide });
+    tintM.onBeforeCompile = (s) => { // 비스듬히 볼수록 두께를 많이 지나 진해짐(판 가장자리·옆면이 어둡게 보임)
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        { float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.a = min(0.78, gl_FragColor.a * (1.0 + 5.0 * fr * fr * fr)); }`);
+    };
+    tintM.customProgramCacheKey = () => 'tllAcrTint';
+    const specM = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 1, roughnessMap: smudge, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.015, specularIntensity: 1, envMapIntensity: 1.3, side: THREE.DoubleSide, ...ADDB });
+    const edgeM = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.01, envMapIntensity: 2.2, side: THREE.FrontSide, ...ADDB });
+    const glow = new THREE.MeshBasicMaterial({ color: 0x9fb3a8, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending }); // 연마한 모서리가 빛을 모아 옅게 빛남
+    const acrParts = [];
+    const panel = (w, h, d, x, y, z, uv) => {
+      const geo = new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.45);
+      if (uv) { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * uv[0], a.getY(i) * uv[1]); }
+      const t = new THREE.Mesh(geo, tintM), s = new THREE.Mesh(geo, specM);
+      for (const m of [t, s]) { m.position.set(x, y, z); m.userData.act = 'cover'; cover.add(m); acrParts.push(m); }
+      t.renderOrder = 8; s.renderOrder = 9;
+    };
+    panel(CW, AT, CD, 0, CH - AT / 2, CD / 2, [1, 0.82]);                     // 윗판
+    panel(CW, CH - AT, AT, 0, (CH - AT) / 2, CD - AT / 2, [1, 0.15]);         // 앞판
+    panel(CW, CH - AT, AT, 0, (CH - AT) / 2, AT / 2, [1, 0.15]);              // 뒤판
+    for (const sx of [-1, 1]) panel(AT, CH - AT, CD - 2 * AT, sx * (CW / 2 - AT / 2), (CH - AT) / 2, CD / 2, [0.15, 0.82]); // 옆판
+    // 연마한 모서리 띠: 윗판 테두리·세로 모서리에 가는 빛 + 반사
+    const rimG = (len, along) => new THREE.BoxGeometry(along === 'x' ? len : AT * 0.9, along === 'y' ? len : AT * 0.9, along === 'z' ? len : AT * 0.9);
+    const rim = (len, along, x, y, z) => { for (const m of [glow, edgeM]) { const r = new THREE.Mesh(rimG(len, along), m); r.position.set(x, y, z); r.renderOrder = 10; cover.add(r); } };
+    rim(CW, 'x', 0, CH - AT / 2, CD - AT / 2); rim(CW, 'x', 0, CH - AT / 2, AT / 2);
+    for (const sx of [-1, 1]) { rim(CD, 'z', sx * (CW / 2 - AT / 2), CH - AT / 2, CD / 2); for (const zz of [AT / 2, CD - AT / 2]) rim(CH, 'y', sx * (CW / 2 - AT / 2), CH / 2, zz); }
+    rim(CW, 'x', 0, 0.002, CD - AT / 2); // 앞판 밑 모서리(닫힐 때 본체에 닿는 곳)
+    // 앞판 밑 가운데 손잡이 홈(살짝 튀어나온 턱)
+    const lipG = new RoundedBoxGeometry(0.22, 0.016, 0.022, 2, 0.006);
+    for (const m of [tintM, specM]) { const l = new THREE.Mesh(lipG, m); l.position.set(0, 0.012, CD + 0.008); l.userData.act = 'cover'; l.renderOrder = 9; cover.add(l); acrParts.push(l); }
+    // 윗판 뒷면 실크 인쇄(앞 왼쪽 구석, 아주 작게, 위에서 바로 읽힘)
+    {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d');
+      g.fillStyle = 'rgba(235,235,235,.85)'; g.font = '600 30px "Space Grotesk", "JetBrains Mono", sans-serif'; g.textBaseline = 'middle';
+      g.fillText('T/L/L', 6, 33); g.font = '500 17px "Space Grotesk", "JetBrains Mono", sans-serif'; g.fillText('HANDLE WITH CARE · DO NOT PLACE OBJECTS ON COVER', 108, 34);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.065), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.38, depthWrite: false }));
+      p.rotation.x = -Math.PI / 2; p.position.set(-CW / 2 + 0.33, CH - AT - 0.0008, CD - 0.09); p.renderOrder = 7; cover.add(p);
+    }
+    // 경첩: 본체 뒤 받이(검은 수지 상자 + 크롬 판) · 덮개 쪽 금속 팔(뒤판 나사 둘)
+    const hingeM = new THREE.MeshStandardMaterial({ color: 0x17181b, metalness: 0.2, roughness: 0.55 });
+    const chromeM = new THREE.MeshStandardMaterial({ color: 0xe9ebee, metalness: 1, roughness: 0.12 });
+    for (const hx of [-0.6, 0.6]) {
+      const base = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.05, 0.06, 2, 0.008), hingeM); base.position.set(hx, PLATE + 0.018, -0.748); base.castShadow = true; deck.add(base);
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.006, 0.05, 2, 0.002), chromeM); cap.position.set(hx, PLATE + 0.045, -0.748); deck.add(cap);
+      const arm = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.11, 0.006, 2, 0.0025), chromeM); arm.position.set(hx, 0.045, -0.008); arm.castShadow = true; cover.add(arm);
+      const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.085, 16), chromeM); knuckle.rotation.z = Math.PI / 2; knuckle.position.set(hx, 0.0, -0.012); cover.add(knuckle);
+      for (const sx of [-0.022, 0.022]) { const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.004, 14), chromeM); sc.rotation.x = Math.PI / 2; sc.position.set(hx + sx, 0.07, -0.012); cover.add(sc); }
+    }
+    ctl.cover = cover; clickables.push(...acrParts);
   }
 
   // 빛 번짐: LED·등 둘레의 은은한 후광(가벼운 스프라이트)
@@ -1742,11 +1816,12 @@ vec3 tllGrad(vec2 uv) {
       insp.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); el.setPointerCapture && el.setPointerCapture(e.pointerId);
       insp.drag = { x: e.clientX, y: e.clientY }; return;
     }
-    // 덮개가 닫혀 있으면 먼저 연다
-    if (coverK > 0.3) { coverT = 0; D.onSound && D.onSound('cover'); e.preventDefault(); return; }
+    // 덮개가 닫혀 있으면(닫히는 중 포함) 어디를 눌러도 들어 올린다. 열린 덮개를 누르면 내려온다
+    if (coverT === 1 || coverK > 0.3) { coverT = 0; coverMan = false; idle = 0; e.preventDefault(); return; }
     const act = hitControl(e);
     if (act) {
       e.preventDefault();
+      if (act === 'cover') { coverT = 1; coverMan = true; return; }
       if (act === 'start') { press(ctl.start); D.onSound && D.onSound('click'); D.onButton && D.onButton('start'); }
       else if (act === 's33' || act === 's45') { press(ctl.speed[act].b); speed45 = act === 's45'; RPS = (speed45 ? 45 : 33.333) / 60; D.onSound && D.onSound('click'); }
       else if (act === 'r8' || act === 'r16') { press(ctl[act].b); ctl.range = act === 'r8' ? 8 : 16; D.onSound && D.onSound('click'); }
@@ -1910,7 +1985,7 @@ vec3 tllGrad(vec2 uv) {
     const phOn = !!(phono && phono.g.visible);
     const calm = !(dig.active() || bar.busy() || (phOn && phono.busy()) || playing || grab || drop || flip || dragCtl || cue || brushT0 >= 0 || shakeT >= 0 || fx.gaps.length) &&
       vel < 0.005 && Math.abs(yaw) < 0.001 && lift < 0.0005 && Math.abs(cueUp - 1) < 0.005 &&
-      Math.abs(coverT - coverK) < 0.001 && Math.abs(nightT - night) < 0.001 &&
+      cvA.t >= 9 && coverT === coverK && Math.abs(nightT - night) < 0.001 &&
       Math.abs((0.25 - volume / 100 * 0.5) - ctl.knob.position.z) < 0.0005 && now - poke > 2000;
     // 시가 연기가 있어 조용할 때도 초당 15번(덮개 닫힘은 2번 그대로)
     if (calm && now - loop.last < (coverK > 0.99 ? 500 : 66)) { requestAnimationFrame(loop); return; }
@@ -1972,10 +2047,21 @@ vec3 tllGrad(vec2 uv) {
     ctl.knob.position.z += ((0.25 - volume / 100 * 0.5) - ctl.knob.position.z) * Math.min(1, dt * 10);
     // 먼지 덮개: 멈춘 채 25초 지나면 닫힘, 만지거나 재생하면 열림
     if (playing || grab || drop || dragCtl || cue) idle = 0; else idle += dt;
-    if (idle > 25 && !phOn) coverT = 1; else if (playing || drop || phOn) coverT = 0;
-    const prevK = coverK; coverK += (coverT - coverK) * Math.min(1, dt * 1.8);
-    if (prevK < 0.5 && coverK >= 0.5 && D.onSound) D.onSound('cover');
-    ctl.cover.rotation.x = lerp(-1.32, 0, easeOut(coverK));
+    if (coverMan && coverT === 0) coverMan = false; // 판 갈기·뒤집기·큐·관찰 등이 열었으면 손 닫힘 풀림
+    if (!coverMan) { if (idle > 25 && !phOn) coverT = 1; else if (playing || drop || phOn) coverT = 0; }
+    if (phOn) { coverT = 0; coverMan = false; }
+    // 열기: 들어 올려 끝에서 살짝 넘쳤다 경첩에 걸림(0.8초) · 닫기: 경첩 마찰로 천천히 내려와(1.3초) 앞판이 닿고 두 번 작게 튐
+    if (coverT !== cvA.to) { cvA = { from: coverK, to: coverT, t: 0 }; if (D.onSound) D.onSound(coverT ? 'coverDown' : 'coverUp'); }
+    if (cvA.t < 9) {
+      const dur = (cvA.to ? 1.3 : 0.8) * Math.max(0.35, Math.abs(cvA.to - cvA.from)), u0 = cvA.t / dur;
+      cvA.t += dt; const u = Math.min(1, cvA.t / dur);
+      let f;
+      if (cvA.to) { const L = 0.8; f = u < L ? 0.5 - 0.5 * Math.cos(Math.PI * (u / L) ** 1.25) : 1 - Math.abs(Math.sin((u - L) / (1 - L) * Math.PI * 2)) * 0.018 * (1 - (u - L) / (1 - L)); if (u0 < L && u >= L && D.onSound) D.onSound('coverShut'); }
+      else { const c1 = 1.1, x = u - 1; f = 1 + (c1 + 1) * x * x * x + c1 * x * x; }
+      coverK = cvA.from + (cvA.to - cvA.from) * f;
+      if (u >= 1) { coverK = cvA.to; cvA.t = 9; }
+    }
+    ctl.cover.rotation.x = lerp(-1.36, 0, coverK);
     // 바늘 조명: 조명 모드에서 솟아 바늘 끝을 비춘다
     const tp = ctl.target; tp.pop.position.y = lerp(-0.07, 0, night); tp.head.material.emissiveIntensity = night * 1.1; tp.light.intensity = phOn ? 0 : night * 0.2;
     const headW = new THREE.Vector3(HEAD.x, REC_Y, HEAD.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(PIV); tp.light.target.position.copy(headW);
@@ -2023,7 +2109,7 @@ vec3 tllGrad(vec2 uv) {
     }
     // 그림자: 판·톤암·덮개가 움직이는 동안은 매번, 판만 돌 땐 6번에 한 번(돌아가는 원판 그림자는 거의 안 바뀐다)
     frameN++;
-    if (lively || far || Math.abs(coverT - coverK) > 0.001 || frameN % 6 === 0) renderer.shadowMap.needsUpdate = true;
+    if (lively || far || cvA.t < 9 || frameN % 6 === 0) renderer.shadowMap.needsUpdate = true;
     GRAD_T.value = now / 1000;
     bar.prepass(frameN);
     renderer.render(scene, cam);
