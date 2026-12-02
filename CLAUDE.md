@@ -128,6 +128,13 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 관찰 모드: 큐 레버(act 'cue')가 재생 대신 관찰 들어가기/나가기(insp). 플래터 가운데를 도는 카메라(yaw·pitch·dist)로 섞음, 끌기 = 돌려 보기, 휠·두 손가락 = 거리, Esc = 나가기. D.inspect · D.inspecting · D.onInspect(index 토스트)
 - v1.29.1(사용자 '라벨이 기본 모양만, 로딩을 빠르게'): 라벨 정보 대기열을 두 줄(rel·tag)로 동시에, 지금 판(setLabel·drop, recExtra now=true)은 줄 맨 앞, 503 다시 시도 1.2초×회, 줄 사이 0.3초, 서버 크레딧 전 쉼 1초
 - v1.29.2 프리셋 패턴 라벨(바이닐판 없는 앨범, label.js preset: 패턴 6 × 색조합 3, I.pv·I.pc로 강제). v1.29.3 관찰 모드 들어가기·나가기 = 온더락 잔(act 'bar'), 큐 레버는 다시 재생/정지. 같은 판에 T/L/L Records 하우스 라벨(label.js tll, 사용자 '얼음 라벨 + 바하마 블루 청사진'): 바이닐판 없는 앨범 기본. 프리셋·TEST PRESSING은 force로만
+- v1.29.4 하우스 라벨 움직이는 그라데이션(2026-12-02 사용자 '테스팅 LP 하우스커버를 색깔 반영한 움직이는 그라데이션으로'): label.js tll 양식은 바탕을 그리지 않고(paperBase(null) = 투명, 반광 거칠기) 흰 글자만(로고·제목·아티스트·면·카탈로그·둘레 글). drawLabel 결과 grad = gradOf(표지 대표색 3, 흰 글자가 읽히게 밝기 낮춤, 회색이면 바하마 블루 섞음)
+  - deck3d.js gradMat: 라벨 재질 둘(종이·회전 흐림)에 처음부터 셰이더를 덧댐(customProgramCacheKey 'tllGrad', 양식이 바뀌어도 셰이더 다시 안 만듦). uOn이면 map을 미리 곱한 알파 글자로 보고 밑에 tllGrad(색 세 점이 돌며 섞이고 소용돌이, 가장자리 살짝 어둡게, uTime = GRAD_T 매 프레임). 인쇄 끝(runLQ)에 setGrad(rec, grad)로 켜고 끔. onLabelArt 작은 그림은 정지 그라데이션 위에 글자
+  - 얼음·청사진 코드는 지움(git 6475180에 있음). 확인: 로컬 Playwright(swiftshader) 두 시점 색 흐름, 일반 양식 그대로, 오류 0. 실제 기기 미확인
+- v1.29.5 하우스 라벨이 너무 자주 나옴(2026-12-02 사용자 '하우스커버가 대부분 테스팅으로 나오는 문제'): src/release.js 찾기를 3단계로. 1) 제목 + (artist OR artistname) + 바이닐 형식(limit 50) 2) 못 찾으면 artist 검색(이름·alias, pickArtist: 점수 90 이상 + 이름/정렬 이름/alias가 정확히 같은 것)으로 arid → 3) arid(없으면 이름)로 그 아티스트 판(limit 100, 제목 낱말 OR)에서 titleFit(꼬리표·기호 떼고 같음 = 2, 한쪽이 품음 4자 이상 = 1, release-group 제목도) + any(바이닐이 없으면 CD > 디지털, 바이닐은 늘 +200). 결과 nv: 1 = 바이닐 아님(라벨 정보만, 형식은 라벨에 안 씀). none = MusicBrainz가 앨범을 모를 때만 → 하우스 라벨
+  - 원인: 발매판 검색의 artist 칸은 판에 찍힌 이름(IU·HYUKOH)만 봄 → Spotify 한글 이름(아이유·혁오)은 전부 실패, Spotify 제목 꼬리표('NewJeans 2nd EP ...'), MusicBrainz에 CD·디지털만 있는 앨범도 전부 none이었음
+  - mb()는 503이면 1.5초 뒤 한 번 더. 서버 캐시 VER v2. 화면은 2026-12-05 전에 받은 none(music.rel)을 지우고 다시 물음
+  - 확인: 실제 MusicBrainz로 표본 30장(한국 10 · 해외 20) 16 → 29장 찾음(남은 1장 Silica Gel POWER ANDRE 99는 MusicBrainz에 없음). npm test(test/sides.mjs titleFit·pickArtist·any)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
