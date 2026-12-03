@@ -135,6 +135,16 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 원인: 발매판 검색의 artist 칸은 판에 찍힌 이름(IU·HYUKOH)만 봄 → Spotify 한글 이름(아이유·혁오)은 전부 실패, Spotify 제목 꼬리표('NewJeans 2nd EP ...'), MusicBrainz에 CD·디지털만 있는 앨범도 전부 none이었음
   - mb()는 503이면 1.5초 뒤 한 번 더. 서버 캐시 VER v2. 화면은 2026-12-05 전에 받은 none(music.rel)을 지우고 다시 물음
   - 확인: 실제 MusicBrainz로 표본 30장(한국 10 · 해외 20) 16 → 29장 찾음(남은 1장 Silica Gel POWER ANDRE 99는 MusicBrainz에 없음). npm test(test/sides.mjs titleFit·pickArtist·any)
+- T/L/L Glass 1단계(2026-12-03, v1.30.0, 사용자가 시안 확정: https://claude.ai/artifact/Bwjzjg7RoCeStTj9E2MXDe, 엔진 단독 https://claude.ai/artifact/EXgXT4vaJzJ7kQCYror7zj, 재생 바 https://claude.ai/artifact/Rckok7uvq7VbxmyYNrK4V1, 크레이트 https://claude.ai/artifact/F6eFpLiSP5iBGuYQSXBsT1)
+  - 앱 로직·DOM·id는 그대로 두고 public/glass/ 층을 얹음: glass-engine.js(공유 WebGL 캔버스 #glbg 하나. 앨범 표지를 비틀고 돌리고 흐리게 한 배경 → 그 백드롭을 다시 읽는 유리: SDF·높이장·법선·굴절(refract)·색수차·프레넬·반사광·산란·틴트·두께·그림자, 품질 자동 ultra/high/balanced/fallback) · lab.js(유리 재질 랩, #lab · Shift+L · 사이드바 T/L/L 1.2초 누름) · skin.css(html.gl 아래만) · skin.js(연결)
+  - 재질 기본값은 사용자가 랩에서 맞춘 값(크리스털·리퀴드·새틴, 빛 방위 20° 고도 5°, 탄성 380, 감쇠 31.5)
+  - skin.js: 배경 = #npSleeve/#nowImg 표지(256px로 줄여 슬롯 3개 돌려 씀) · applyAmb가 쓴 --a1~a3·--main-glow로 유리 틴트·글자 톤(data-tone light/dark)·사이드바 색 · body.playing으로 흐름 속도 · 곡 바뀌면 일렁임
+    재생 바 C안: #playBtn · #botT/#botA · #tCur/#seek/#tDur · #prevBtn/#nextBtn(+셔플·반복·기기)을 footer 안 새 줄로 옮김(리스너는 노드에 붙어 있어 그대로). 턴테이블 칸 아래 strip(goBtn)·위 줄 header는 숨김(3D에 START/STOP·볼륨 있음)
+    사이드바(.gsb, 248px, 앨범 색 평면): 왼쪽 가장자리 두 번 누르기(450ms 안)·끌기, 바깥 누르면 닫힘. Now Playing/Crate는 칸의 탭 단추를, Magazine/Jam/Device/Settings는 #magBtn·#jamBtn·#devBtn·#setBtn을 누름. 가로 화면에선 턴테이블·재생 바가 그대로 밀리고 오른쪽 칸만 좁아짐, 폰은 위에 덮음
+    지금 재생 ↔ 크레이트: 칸 위 탭 줄은 숨김. 칸을 옆으로 밀면(크레이트·비닐 위 제외) 탭이 바뀌고 칸이 뒤쪽 세로축으로 돌며 들어옴
+  - 크레이트는 나무 상자(.crate>.back/.side/.front)만 숨김. 폴더 타일(folderTile)은 음반 레이블 카탈로그 카드(.ccard: TLL-F01 번호 · 안 앨범 대표색 띠(paletteOf) · crates/LP 수, T/L/L 폴더는 검정+금색)
+  - 아직: 지금 재생 칸 내용은 예전 큰 슬리브 그대로(시안의 표지+큰 제목+트랙 목록으로 바꾸기), 3D 턴테이블은 유리 백드롭에 안 들어감(무대가 유리 밑에 없어서 지금은 필요 없음), 가사 전체화면·잡지·잼·대화상자는 예전 모습, 실제 아이패드 사파리 성능 미확인
+  - 확인: 로컬 정적 서버 + Playwright(로그인 없음): 1180×820 사이드바 여닫기·크레이트 보관함 카드, 390×844, npm test. 로그인한 실제 재생 화면은 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
