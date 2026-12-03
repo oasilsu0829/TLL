@@ -153,7 +153,7 @@ const TH = 55; // like the mockup: the face turns up to 55deg with the finger an
 const angOf = (dx) => Math.max(-1, Math.min(1, dx / cp.offsetWidth)) * TH;
 const opOf = (a) => 1 - Math.max(0, Math.min(1, (Math.abs(a) / TH - .35) / .65));
 cp.addEventListener('pointerdown', (e) => {
-  if (e.button > 0 || e.target.closest('.crate, .seal, .tracks input, input, .cl-grid .tools, .spx')) return;
+  if (e.button > 0 || e.target.closest('.crate, .seal, .tracks input, input, select, .cl-grid .tools, .spx, .pls .hd')) return;
   sw = { x: e.clientX, y: e.clientY, lx: e.clientX, on: false, id: e.pointerId };
 });
 cp.addEventListener('pointermove', (e) => { if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;

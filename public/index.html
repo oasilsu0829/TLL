@@ -456,54 +456,65 @@ body.changing .arm { transition-duration: .4s; }
 .ar .btn.in { background: var(--ink); border-color: var(--ink); color: #fff; }
 .res .msg { padding: 28px 8px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; }
 .res .more { display: flex; justify-content: center; padding: 12px; }
-/* 곡 재생목록(2026-12-03): 앨범 말고 곡만 찾아 모아 듣는 창. 넓으면 찾기 | 목록 두 칸, 좁으면 탭 */
-#pls { width: min(980px, calc(100vw - 24px)); height: min(780px, calc(100dvh - 24px)); }
-.pls { display: flex; flex-direction: column; height: 100%; }
-.pls-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
-.pls-head h2 { margin: 0; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
-.pls-lists { display: flex; gap: 8px; align-items: center; }
-.pls-lists select { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--z300); border-radius: 8px; background: #fff; padding: 0 10px; font: 600 14px var(--sans); color: var(--ink); }
-.pls-lists .btn { min-height: 40px; }
-.pls-lists .sq { width: 40px; height: 40px; font-size: 15px; }
-.pls-tabs { display: none; }
-.pls-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
-.pls-find, .pls-mine { min-height: 0; display: flex; flex-direction: column; }
-.pls-find { border-right: 1px solid var(--line); }
-.pls-find .sbox { padding: 12px 12px 6px; }
-.pls .ar { grid-template-columns: 44px 1fr auto; gap: 10px; padding: 6px; }
-.pls .ar .cv { width: 44px; height: 44px; }
-.pls .ar .sq { width: 38px; height: 38px; }
-.pls .ar .add.in { background: var(--ink); border-color: var(--ink); color: #fff; }
-.pls-mh { display: flex; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--z100); }
+/* 곡 재생목록(2026-12-03): 곡을 찝어 들을 땐(문맥 없는 재생) 지금 재생 칸이 재생목록 칸으로 바뀐다(.cpanel[data-pl]).
+   글래스: 바탕을 칠하지 않고 칸 유리 위에 옅은 서리 판(--z50·--z100)만 얹는다 → html.gl 톤(밝음·어두움)을 그대로 따름 */
+.pls { display: none; flex: 1; min-height: 0; flex-direction: column; container: pls / inline-size; padding-top: 4px; }
+.cpanel[data-tab="now"][data-pl] .pls { display: flex; }
+.cpanel[data-tab="now"][data-pl] .np, .cpanel[data-tab="now"][data-pl] > .strip.b { display: none !important; }
+.cpanel[data-pl] .np-glow { opacity: .28; }
+.pls-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+.pls-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.pls-k { font: 700 11px var(--mono, monospace); letter-spacing: .18em; color: var(--muted); }
+.pls-top .btn { min-height: 32px; padding: 0 10px; background: var(--z100); border-color: transparent; box-shadow: none; }
+.pls-lists { display: flex; gap: 6px; align-items: center; }
+.pls-lists select { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--z50); padding: 0 12px; font: 700 15px var(--sans); color: var(--ink); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.pls-lists select option { color: #111; background: #fff; }
+.pls-lists .sq { width: 42px; height: 42px; font-size: 16px; border-radius: 12px; background: var(--z100); border-color: transparent; box-shadow: none; color: var(--ink); }
+.pls-tabs { align-self: flex-start; }
+.pls-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pls-find, .pls-mine { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pls[data-v="find"] .pls-mine, .pls[data-v="list"] .pls-find { display: none; }
+@container pls (min-width: 640px) {
+  .pls-tabs { display: none; }
+  .pls-body { flex-direction: row; gap: 14px; }
+  .pls[data-v] .pls-find, .pls[data-v] .pls-mine { display: flex; }
+}
+.pls .sbox input { border-radius: 12px; background: var(--z50); border-color: var(--line); color: var(--ink); }
+.pls .sbox .btn { border-radius: 12px; }
+.pls .res { padding: 8px 0 12px; }
+.pls .ar { grid-template-columns: 44px 1fr auto; gap: 10px; padding: 7px 8px; border: 0; border-radius: 12px; }
+.pls .ar:hover { background: var(--z50); }
+.pls .ar .cv { width: 44px; height: 44px; border-radius: 6px; }
+.pls .ar .tx span, .pls .res .msg { color: var(--muted); }
+.pls .ar .sq { width: 36px; height: 36px; border-radius: 10px; background: var(--z100); border-color: transparent; box-shadow: none; color: var(--ink); }
+.pls .ar .add.in { background: var(--ink); color: var(--inv, #fff); }
+.pls-mh { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 6px; border-radius: 14px; background: var(--z50); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); }
 .pls-mh .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pls-mh .tx b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pls-mh .tx b { font-size: 17px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pls-mh .tx span { font-family: var(--mono); font-size: 10px; color: var(--muted); }
-.pls-mh .btn { min-height: 40px; }
-.pls-mh .sq { width: 40px; height: 40px; }
-.pl-items { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 4px 8px 16px; counter-reset: pl; }
-.pl-items li { display: grid; grid-template-columns: 22px 40px 1fr auto auto 30px; gap: 8px; align-items: center; padding: 5px 4px; border-bottom: 1px solid var(--z100); border-radius: 6px; cursor: pointer; background: #fff; }
+.pls-mh .btn { min-height: 40px; border-radius: 12px; }
+.pls-mh .sq { width: 40px; height: 40px; border-radius: 12px; background: var(--z100); border-color: transparent; box-shadow: none; color: var(--ink); }
+.pl-items { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 0 12px; scrollbar-width: thin; }
+.pl-items li { display: grid; grid-template-columns: 20px 40px 1fr auto 28px 28px; gap: 8px; align-items: center; padding: 6px 6px; border-radius: 12px; cursor: pointer; background: transparent; transition: background .2s; }
+.pl-items li + li { margin-top: 2px; }
 .pl-items li:hover { background: var(--z50); }
 .pl-items li .no { font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: right; }
-.pl-items li .cv { width: 40px; height: 40px; border-radius: 3px; background: var(--z200) center/cover no-repeat; }
+.pl-items li .cv { width: 40px; height: 40px; border-radius: 6px; background: var(--z200) center/cover no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .pl-items li .tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pl-items li .tx b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-items li .tx span { font-family: var(--mono); font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-items li .d { font-family: var(--mono); font-size: 10px; color: var(--muted); }
-.pl-items li .rm { width: 30px; height: 30px; border: 0; background: none; color: var(--muted); font-size: 14px; border-radius: 6px; cursor: pointer; }
+.pl-items li .rm { width: 28px; height: 28px; border: 0; background: none; color: var(--muted); font-size: 13px; border-radius: 8px; cursor: pointer; }
 .pl-items li .rm:hover { color: var(--red); background: var(--z100); }
-.pl-items li .hd { width: 30px; height: 36px; display: grid; place-items: center; color: var(--z400, #a1a1aa); cursor: grab; touch-action: none; }
-.pl-items li.now { background: color-mix(in srgb, var(--main) 9%, #fff); }
+.pl-items li .hd { width: 28px; height: 36px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; }
+.pl-items li.now { background: color-mix(in srgb, var(--main) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--main) 35%, transparent); }
 .pl-items li.now .no { color: var(--main); font-weight: 700; }
 .pl-items li.now .tx b { color: var(--main); }
-.pl-items li.drag { box-shadow: 0 6px 18px rgba(0,0,0,.18); position: relative; z-index: 2; cursor: grabbing; }
-.pl-items .msg { padding: 28px 8px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; border: 0; cursor: default; display: block; }
-@media (max-width: 760px) {
-  #pls { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
-  .pls-tabs { display: flex; }
-  .pls-body { grid-template-columns: 1fr; }
-  .pls-find { border-right: 0; }
-  .pls[data-v="find"] .pls-mine, .pls[data-v="list"] .pls-find { display: none; }
-  .pl-items li { grid-template-columns: 40px 1fr auto 30px; }
+.pl-items li.drag { background: var(--z200); box-shadow: 0 10px 28px rgba(0,0,0,.25); position: relative; z-index: 2; cursor: grabbing; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.pl-items .msg { padding: 28px 8px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; cursor: default; display: block; }
+.pl-items .msg:hover { background: none; }
+@container pls (max-width: 360px) {
+  .pl-items li { grid-template-columns: 40px 1fr 28px 28px; }
   .pl-items li .no, .pl-items li .d { display: none; }
 }
 .cd { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
@@ -942,6 +953,23 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
         <div class="np-time"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
       </div>
     </div>
+    <div class="pls" id="plsBox" data-v="list" aria-label="곡 재생목록">
+      <div class="pls-head">
+        <div class="pls-top"><b class="pls-k">PLAYLIST</b><button class="btn ghost" type="button" id="plsX" hidden><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg><span>지금 재생</span></button></div>
+        <div class="pls-lists"><select id="plSel" aria-label="재생목록 고르기"></select><button class="sq" type="button" id="plNew" aria-label="새 재생목록" title="새 재생목록">+</button><button class="sq" type="button" id="plEdit" aria-label="이름 바꾸기 · 지우기" title="이름 바꾸기 · 지우기">✎</button></div>
+        <div class="seg pls-tabs" role="group" aria-label="보기"><button type="button" data-v="list" aria-pressed="true"><span class="led"></span>목록 <span id="plTabN">0</span></button><button type="button" data-v="find" aria-pressed="false"><span class="led"></span>곡 찾기</button></div>
+      </div>
+      <div class="pls-body">
+        <section class="pls-find" aria-label="곡 찾기">
+          <form class="sbox" id="plForm"><input type="search" id="plQ" placeholder="곡 제목 · 아티스트" enterkeyhint="search" autocomplete="off" aria-label="찾을 곡"><button class="btn dark" type="submit">찾기</button></form>
+          <div class="res" id="plRes"></div>
+        </section>
+        <section class="pls-mine" aria-label="재생목록 곡">
+          <div class="pls-mh"><div class="tx"><b id="plName">-</b><span id="plMeta">0곡</span></div><button class="sq" type="button" id="plShuf" aria-label="섞어 듣기" title="섞어 듣기"><svg class="ico"><use href="#i-shuf"/></svg></button><button class="btn dark" type="button" id="plPlay"><svg class="ico"><use href="#i-play"/></svg>처음부터</button></div>
+          <ol class="pl-items" id="plItems"></ol>
+        </section>
+      </div>
+    </div>
     <div class="seal" id="seal" hidden>
       <div class="seal-h"><span class="led"></span><span id="sealH">NEW ARRIVAL</span></div>
       <div class="seal-card" id="sealCard" role="button" aria-label="비닐을 손가락으로 그어 뜯기">
@@ -1069,26 +1097,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       <label class="into">담을 크레이트 <select id="into"></select></label>
     </div>
     <div class="res" id="res"></div>
-  </div>
-</dialog>
-
-<dialog id="pls" aria-labelledby="plsT">
-  <div class="pls" id="plsBox" data-v="find">
-    <div class="pls-head">
-      <h2 id="plsT">곡 재생목록<button class="icon-btn" type="button" id="plsX" aria-label="닫기">✕</button></h2>
-      <div class="pls-lists"><select id="plSel" aria-label="재생목록 고르기"></select><button class="btn" type="button" id="plNew">새 목록</button><button class="sq" type="button" id="plEdit" aria-label="이름 바꾸기 · 지우기" title="이름 바꾸기 · 지우기">✎</button></div>
-      <div class="seg pls-tabs" role="group" aria-label="보기"><button type="button" data-v="find" aria-pressed="true"><span class="led"></span>곡 찾기</button><button type="button" data-v="list" aria-pressed="false"><span class="led"></span>목록 <span id="plTabN">0</span></button></div>
-    </div>
-    <div class="pls-body">
-      <section class="pls-find" aria-label="곡 찾기">
-        <form class="sbox" id="plForm"><input type="search" id="plQ" placeholder="곡 제목 · 아티스트" enterkeyhint="search" autocomplete="off" aria-label="찾을 곡"><button class="btn dark" type="submit">찾기</button></form>
-        <div class="res" id="plRes"></div>
-      </section>
-      <section class="pls-mine" aria-label="재생목록 곡">
-        <div class="pls-mh"><div class="tx"><b id="plName">-</b><span id="plMeta">0곡</span></div><button class="sq" type="button" id="plShuf" aria-label="섞어 듣기" title="섞어 듣기"><svg class="ico"><use href="#i-shuf"/></svg></button><button class="btn dark" type="button" id="plPlay"><svg class="ico"><use href="#i-play"/></svg>처음부터</button></div>
-        <ol class="pl-items" id="plItems"></ol>
-      </section>
-    </div>
   </div>
 </dialog>
 
@@ -1504,7 +1512,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       note.classList.remove('warn');
       note.textContent = `크레이트를 다른 기기와 맞췄습니다 · ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
       renderCrates(); renderCrate(); renderTracks(); render();
-      if ($('pls').open) { renderPlList(); renderPlRes(); }
+      if (plOn()) { renderPlList(); renderPlRes(); }
     } catch (e) {
       note.classList.add('warn');
       note.textContent = '크레이트 동기화 안 됨: ' + (e.status === 401 ? 'Spotify 로그인이 만료되었습니다. 다시 로그인해 주세요' : e.message || e) + ' (이 기기에는 저장됨)';
@@ -2155,8 +2163,17 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     plNow();
   }
   // 지금 이 목록 곡을 듣는 중이면 그 줄을 칠함
+  const plOn = () => $('cpanel').dataset.pl != null;
+  // 지금 재생 칸 ↔ 재생목록 칸: 곡을 찝어 듣는 중(문맥 없는 재생)이거나 사용자가 재생목록을 열었으면 재생목록
+  function applyPl() {
+    const want = songMode() || !!S.plForce, was = plOn(), cp = $('cpanel');
+    if (want && !was) { cp.dataset.pl = ''; if (!S.plForce) setPlView('list'); renderPlList(); renderPlRes(); }
+    else if (!want && was) delete cp.dataset.pl;
+    $('plsX').hidden = songMode();
+  }
   function plNow() {
-    if (!$('pls').open) return;
+    applyPl();
+    if (!plOn()) return;
     const id = songMode() && S.st.item.id;
     for (const li of $('plItems').children) li.classList.toggle('now', !!id && li.dataset.id === id);
   }
@@ -2213,13 +2230,13 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     for (const b of document.querySelectorAll('.pls-tabs button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   }
   function openPls() {
+    S.plForce = true; setTab('now'); applyPl();
+    const L = curList(false); setPlView(L && L.items.length ? 'list' : 'find');
     renderPlList(); renderPlRes();
-    $('pls').showModal();
     if (!MOBILE && $('plsBox').dataset.v === 'find') setTimeout(() => $('plQ').focus(), 30);
   }
   $('plsBtn').addEventListener('click', openPls);
-  $('plsX').addEventListener('click', () => $('pls').close());
-  $('pls').addEventListener('click', (e) => { if (e.target === $('pls')) $('pls').close(); });
+  $('plsX').addEventListener('click', () => { S.plForce = false; applyPl(); });
   $('plForm').addEventListener('submit', (e) => { e.preventDefault(); $('plQ').blur(); searchSongs(false); });
   for (const b of document.querySelectorAll('.pls-tabs button')) b.addEventListener('click', () => setPlView(b.dataset.v));
   $('plSel').addEventListener('change', () => { LS.set('music.plSel', $('plSel').value); renderPlList(); renderPlRes(); });
@@ -2395,7 +2412,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   // 앨범(플레이리스트) 단위로 듣는다: 셔플을 끄고 처음(또는 고른 곡)부터. 판이 바뀌면 모션
   async function playAlbum(a, trackUri) {
     if (!loggedIn()) { connect(); return; }
-    S.userAct = Date.now();
+    S.userAct = Date.now(); S.plForce = false; // 앨범을 틀면 다시 지금 재생 칸
     if (S.flip && !S.flip.busy && uriOf(a) !== S.flip.key) endFlip(); // 다른 판을 고르면 뒤집기 대기 끝
     if (a && a.t && !trackUri) { jam().then((m) => m.replay(a)); return; } // JAM 크레이트 테이프 = 카세트로 다시 듣기
     wake(); sfx.unlock();
