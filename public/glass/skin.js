@@ -90,6 +90,8 @@ sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp;
   <button class="tile" data-go="crate" aria-current="false"><span class="tl2">Crate</span><span class="n" id="gCrN"></span></button>
   <button class="tile" data-go="mag" aria-current="false"><span class="tl2">Magazine</span><span class="dot" id="gMagDot" hidden></span></button>
   <button class="tile" data-go="jam" aria-current="false"><span class="tl2">Jam</span><span class="dot" id="gJamDot" hidden></span></button>
+  <button class="tile" data-go="wk" aria-current="false"><span class="tl2">Weekly</span><span class="dot" id="gWkDot" hidden></span></button>
+  <button class="tile" data-go="dl" aria-current="false"><span class="tl2">Daylist</span><span class="dot" id="gDlDot" hidden></span></button>
  </nav>
  <div class="hr"></div><div class="sp"></div>
  <div class="cat"><span class="lbl">Now on the platter</span><h3 id="gCatT">-</h3><div class="by" id="gCatA"></div><div class="me" id="gCatM"></div></div>
@@ -103,12 +105,13 @@ sb.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
   if (g === 'now' || g === 'crate') { tabBtn(g) && tabBtn(g).click(); return; }
   setSB(false);
-  setTimeout(() => { ({ mag: () => $('magBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click() })[g](); }, calm ? 0 : 220);
+  setTimeout(() => { ({ mag: () => $('magBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
 });
 function syncSide() {
   const t = cp.dataset.tab; sb.querySelectorAll('.tile[data-go]').forEach((x) => x.setAttribute('aria-current', String(x.dataset.go === t)));
   $('gCrN').textContent = ($('clN') && $('clN').textContent) || '';
   $('gMagDot').hidden = !$('magBtn').querySelector('.magdot'); $('gJamDot').hidden = !$('jamBtn').querySelector('.jamdot');
+  $('gWkDot').hidden = !$('spW').classList.contains('new'); $('gDlDot').hidden = !$('spD').classList.contains('new');
   $('gCatT').textContent = $('labT').textContent || '-'; $('gCatA').textContent = ($('labA') && $('labA').textContent) || '';
   $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^기기$/, '');
 }

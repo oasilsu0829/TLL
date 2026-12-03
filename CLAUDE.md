@@ -150,6 +150,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
 - 1.30.1(2026-12-03 사용자 '제작 전 하우스 커버도 배색 그라데이션'): deck3d paintLabel 자리 표지 houseFill = 표지 대표색 3개 대각 그라데이션 + 빛 + T/L/L, 표지를 받으면 다시 칠함(R.phk), 다 찍으면 R.painted 2
 - v1.30.4(2026-12-03 사용자 '배경이 휙휙 돌다 갑자기 끊기며 재시작'): index.html render()가 poll(재생 중 3초)마다 #botT 글자를 다시 써서 skin.js의 MutationObserver가 매번 E.kick() → 엔진 env.kick이 0에서 1로 한 번에 뛰어 왜곡·확대가 툭 튐. 고침: 글자가 실제로 바뀔 때만 kick, 엔진은 kickT(목표)를 env.kick이 따라가게(부드럽게 차오르고 빠짐). setArtwork의 .6도 같은 길
 - v1.30.5(2026-12-03 사용자 "시안처럼 1·3번"): 넘김이 손가락을 따라 최대 55° 돌며 흐려지고(opOf), 놓으면 남은 회전으로 반대쪽 화면이 들어옴. 크레이트 판 더미를 칸 위쪽에 붙임(.crate-view flex-start)
+- v1.30.6(2026-12-03 사용자 캡처 지침): html.gl에서 칸 위 .spx(WEEKLY·DAYLIST) 숨기고 사이드바 nav에 Weekly·Daylist 타일(#spW·#spD를 누름, new면 점) · .np-k(NOW PLAYING) 숨김 · .np-txt max-width 없앰 → 진행 막대가 트랙 목록과 같은 폭 · 트랙 머리 오른쪽 #qLed·#qState 숨김
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조

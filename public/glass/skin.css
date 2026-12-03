@@ -31,6 +31,9 @@ html.gl .cpanel .ct{background:var(--z50);border-color:transparent}
 html.gl .cpanel .strip{border-color:var(--line)}
 html.gl .cpanel .tk:hover{background:var(--z100)}
 html.gl .np-bar{background:var(--z200)}
+html.gl .cpanel .spx,html.gl .np-k{display:none}
+html.gl .cpanel .strip.b .hint:has(#qLed){display:none!important}
+html.gl .np-txt{max-width:none;padding:0}
 /* Now / Crate are switched by swiping the panel or from the sidebar: no tab control on top (WEEKLY · DAYLIST stay) */
 html.gl .cpanel .strip.tabs .seg{display:none}
 html.gl .cpanel .strip.tabs{justify-content:flex-end}
