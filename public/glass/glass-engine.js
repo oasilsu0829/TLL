@@ -301,14 +301,14 @@ function create(canvas, opt = {}) {
   const load = (src) => new Promise((ok) => { const im = new Image(); if (/^https?:/.test(src)) im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
 
   /* ---- environment state ---- */
-  const env = { a: 0, b: 0, m: 1, mt: -1e9, s: 0, sb: 0, sm: 1, smt: -1e9, t: 20, spd: 1, kick: 0, playing: true, calm: false,
+  const env = { a: 0, b: 0, m: 1, mt: -1e9, s: 0, sb: 0, sm: 1, smt: -1e9, t: 20, spd: 1, kick: 0, kickT: 0, playing: true, calm: false,
     c1: [1, 1, 1], c2: [1, 1, 1], c1t: [1, 1, 1], c2t: [1, 1, 1], acc: [.5, .7, .9], acct: [.5, .7, .9], lt: 0, ltt: 0, stage: null, spriteRect: null, sat: 1.75 };
   E.addArtwork = async (src) => { const i = art.length; art.push(gl ? tex(true) : null); const im = await load(src); if (im && gl) upload(art[i], im, true); return i; };
   E.addSprite = async (src) => { const i = spr.length; spr.push({ t: gl ? tex(false) : null, ar: 1 }); const im = await load(src); if (im) { spr[i].ar = im.naturalHeight / im.naturalWidth; if (gl) upload(spr[i].t, im, false, true); } return i; };
   // replace the picture in an existing artwork slot (the app reuses a few slots instead of growing forever)
   E.putArtwork = async (i, src) => { while (art.length <= i) art.push(gl ? tex(true) : null); const im = await load(src); if (im && gl) upload(art[i], im, true); return !!im; };
   E.spriteAspect = (i) => (spr[i] ? spr[i].ar : 1);
-  E.setArtwork = (i, instant) => { if (i === env.b && env.m >= 1) return; env.a = instant ? i : (env.m < .5 ? env.a : env.b); env.b = i; env.m = instant ? 1 : 0; env.mt = performance.now(); env.kick = instant ? 0 : .6; dirty = 2; };
+  E.setArtwork = (i, instant) => { if (i === env.b && env.m >= 1) return; env.a = instant ? i : (env.m < .5 ? env.a : env.b); env.b = i; env.m = instant ? 1 : 0; env.mt = performance.now(); if (instant) env.kick = env.kickT = 0; else env.kickT = Math.max(env.kickT, .6); dirty = 2; };
   E.setSprite = (i, instant) => { env.s = instant ? i : env.sb; env.sb = i; env.sm = instant ? 1 : 0; env.smt = performance.now(); dirty = 2; };
   E.setTheme = ({ light, primary, secondary, accent }, instant) => {
     env.ltt = light ? 1 : 0; env.c1t = lin3(primary); env.c2t = lin3(secondary); env.acct = lin3(accent);
@@ -319,7 +319,7 @@ function create(canvas, opt = {}) {
   E.setSpriteRect = (fn) => { env.spriteRect = fn; };
   E.setPlaying = (on) => { env.playing = !!on; dirty = 2; };
   E.setCalm = (on) => { env.calm = !!on; dirty = 2; };
-  E.kick = () => { if (!env.calm) env.kick = 1; dirty = 2; };
+  E.kick = () => { if (!env.calm) env.kickT = 1; dirty = 2; };
   E.invalidate = () => { dirty = 2; };
 
   /* ---- glass registration + interaction ---- */
@@ -397,8 +397,9 @@ function create(canvas, opt = {}) {
     env.m = Math.min(1, (now - env.mt) / (env.calm ? 300 : 1100)); env.sm = Math.min(1, (now - env.smt) / (env.calm ? 300 : 900));
     if (env.m < 1 || env.sm < 1) moving = true;
     const spdT = env.calm ? 0 : env.playing ? 1 : .3; env.spd += (spdT - env.spd) * Math.min(1, dt * 1.5);
-    env.kick *= Math.exp(-dt * 1.6);
-    const envMoving = env.spd > .004 || env.kick > .01 || moving;
+    // kick swells in and fades out smoothly (a step in K jumps the warp and scale = the picture snaps)
+    env.kickT *= Math.exp(-dt * 1.6); env.kick += (env.kickT - env.kick) * Math.min(1, dt * 3);
+    const envMoving = env.spd > .004 || env.kick > .01 || env.kickT > .01 || moving;
     if (envMoving) env.t += dt * env.spd;
     for (const s of shapes) {
       let r = s.el.getBoundingClientRect();

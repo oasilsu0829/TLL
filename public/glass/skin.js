@@ -63,7 +63,8 @@ function theme() {
 }
 new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ['style'] }); theme();
 new MutationObserver(() => E.setPlaying(body.classList.contains('playing'))).observe(body, { attributes: true, attributeFilter: ['class'] });
-new MutationObserver(() => E.kick()).observe($('botT'), { childList: true, characterData: true, subtree: true });
+let lastT = $('botT').textContent; // render() rewrites the title on every poll; kick only when the song really changes
+new MutationObserver(() => { const t = $('botT').textContent; if (t === lastT) return; lastT = t; E.kick(); }).observe($('botT'), { childList: true, characterData: true, subtree: true });
 
 /* ---------- play bar C ---------- */
 {
