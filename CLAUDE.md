@@ -148,6 +148,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 아직: 지금 재생 칸 내용은 예전 큰 슬리브 그대로(시안의 표지+큰 제목+트랙 목록으로 바꾸기), 3D 턴테이블은 유리 백드롭에 안 들어감(무대가 유리 밑에 없어서 지금은 필요 없음), 가사 전체화면·잡지·잼·대화상자는 예전 모습, 실제 아이패드 사파리 성능 미확인
   - 확인: 로컬 정적 서버 + Playwright(로그인 없음): 1180×820 사이드바 여닫기·크레이트 보관함 카드, 390×844, npm test. 로그인한 실제 재생 화면은 미확인
 - 1.30.1(2026-12-03 사용자 '제작 전 하우스 커버도 배색 그라데이션'): deck3d paintLabel 자리 표지 houseFill = 표지 대표색 3개 대각 그라데이션 + 빛 + T/L/L, 표지를 받으면 다시 칠함(R.phk), 다 찍으면 R.painted 2
+- v1.30.4(2026-12-03 사용자 '배경이 휙휙 돌다 갑자기 끊기며 재시작'): index.html render()가 poll(재생 중 3초)마다 #botT 글자를 다시 써서 skin.js의 MutationObserver가 매번 E.kick() → 엔진 env.kick이 0에서 1로 한 번에 뛰어 왜곡·확대가 툭 튐. 고침: 글자가 실제로 바뀔 때만 kick, 엔진은 kickT(목표)를 env.kick이 따라가게(부드럽게 차오르고 빠짐). setArtwork의 .6도 같은 길
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
