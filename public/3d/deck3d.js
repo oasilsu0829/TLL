@@ -1003,6 +1003,7 @@ void main(){
       if (j.i < j.steps.length) { const a = performance.now(); try { j.steps[j.i++](); } catch (err) { D._lqErr = String(err); } const d = performance.now() - a; D._lq = D._lq || []; D._lq.push(Math.round(d)); if (D._lq.length > 200) D._lq.shift(); continue; } // D._lq: 단계마다 걸린 ms(확인용)
       // 다 찍음: 한 번에 올림
       LQ.splice(n, 1);
+      setGrad(j.rec, j.res.grad);
       for (const t of [j.R.lab.t, j.R.lab.mt, j.R.lab.bt, j.R.lab.blurT]) t.needsUpdate = true;
       if (j.rec.userData.lab) j.rec.userData.lab.rotation.y = (lhash(j.I.id + '|' + j.I.side) % 6283) / 1000; // 라벨이 붙은 각도는 판(면)마다 아무렇게나
       j.R.artDirty = true; poke = performance.now();
@@ -1133,6 +1134,39 @@ void main(){
     if (!imgCache.has(url)) imgCache.set(url, new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { imgReady.set(url, i); res(i); }; i.onerror = () => res(null); i.src = url; }));
     return imgCache.get(url);
   }
+  // 하우스 라벨 흐르는 그라데이션(2026-12-02): 라벨 재질 둘(종이·회전 흐림)에 셰이더를 덧대 둔다(처음부터 같은 프로그램 → 양식이 바뀌어도 셰이더를 다시 만들지 않음)
+  // uOn 1이면 라벨 그림을 투명 바탕 위 글자로 보고(미리 곱한 알파), 밑에 표지 색 세 개가 천천히 돌며 섞이는 그라데이션을 깐다. 라벨과 같이 돈다
+  const GRAD_T = { value: 0 };
+  const GRAD_GLSL = `
+uniform float uOn; uniform float uTime; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3;
+vec3 tllGrad(vec2 uv) {
+  vec2 p = uv * 2.0 - 1.0; float t = uTime * 0.16, r = length(p);
+  float an = atan(p.y, p.x) + 0.7 * sin(t * 1.3 + r * 2.6);
+  vec2 q = r * vec2(cos(an), sin(an));
+  vec2 a = 0.62 * vec2(cos(t * 1.1), sin(t * 1.6)), b = 0.62 * vec2(cos(t * 0.8 + 2.1), sin(t * 1.2 + 4.0)), c = 0.62 * vec2(cos(t * 1.45 + 4.2), sin(t * 0.7 + 1.3));
+  float wa = 1.0 / (0.07 + dot(q - a, q - a)), wb = 1.0 / (0.07 + dot(q - b, q - b)), wc = 1.0 / (0.07 + dot(q - c, q - c));
+  wa *= wa; wb *= wb; wc *= wc;
+  vec3 col = (uC1 * wa + uC2 * wb + uC3 * wc) / (wa + wb + wc);
+  return col * (1.0 - 0.18 * smoothstep(0.55, 1.0, r));
+}
+`;
+  function gradMat(m) {
+    const u = { uOn: { value: 0 }, uTime: GRAD_T, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() } };
+    m.userData.grad = u;
+    m.customProgramCacheKey = () => 'tllGrad';
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAD_GLSL).replace('#include <map_fragment>',
+        '#ifdef USE_MAP\n vec4 sdc = texture2D( map, vMapUv );\n if (uOn > 0.5) diffuseColor.rgb *= tllGrad(vMapUv) * (1.0 - sdc.a) + sdc.rgb; else diffuseColor *= sdc;\n#endif');
+    };
+    return m;
+  }
+  // 라벨 인쇄가 끝났을 때: 하우스 라벨이면 그라데이션 켜고 색을, 아니면 끔. 투명 바탕이라 미리 곱한 알파로 올린다(글자 가장자리 검은 테 방지)
+  function setGrad(rec, cols) {
+    const R = rec.userData.R; R.grad = cols || null;
+    for (const t of [R.lab.t, R.lab.blurT]) t.premultiplyAlpha = !!cols;
+    for (const m of [rec.userData.mats[2], rec.userData.mats[3]]) { const u = m.userData.grad; if (!u) continue; u.uOn.value = cols ? 1 : 0; if (cols) [u.uC1, u.uC2, u.uC3].forEach((c, i) => c.value.set(cols[i])); }
+  }
   // 판 = 검은 원기둥(옆·밑) + 윗면 원판(홈, 비등방성 반사) + 종이 라벨(무광 원판, 돌 때는 회전 흐림 겹)
   // 구멍(회전 중심)에서 홈이 0.2~0.5mm 비켜 눌린 판(편심): 홈 묶음만 옮기고 라벨·구멍은 가운데
   function makeRecord(K = LP) {
@@ -1149,8 +1183,8 @@ void main(){
     const ea = Math.random() * Math.PI * 2, ed = (0.2 + Math.random() * 0.3) * MM / K.s;
     vin.position.set(Math.cos(ea) * ed, 0, Math.sin(ea) * ed);
     const lr = REC_R * K.lr / 512, lgeo = new THREE.CircleGeometry(lr, 96);
-    const labM = new THREE.MeshStandardMaterial({ map: R.lab.t, roughnessMap: R.lab.mt, metalnessMap: R.lab.mt, bumpMap: R.lab.bt, bumpScale: 1.2, roughness: 1, metalness: 1, envMapIntensity: 0.8 });
-    const blurM = new THREE.MeshStandardMaterial({ map: R.lab.blurT, roughnessMap: R.lab.mt, metalnessMap: R.lab.mt, roughness: 1, metalness: 1, envMapIntensity: 0.8, transparent: true, opacity: 0, depthWrite: false });
+    const labM = gradMat(new THREE.MeshStandardMaterial({ map: R.lab.t, roughnessMap: R.lab.mt, metalnessMap: R.lab.mt, bumpMap: R.lab.bt, bumpScale: 1.2, roughness: 1, metalness: 1, envMapIntensity: 0.8 }));
+    const blurM = gradMat(new THREE.MeshStandardMaterial({ map: R.lab.blurT, roughnessMap: R.lab.mt, metalnessMap: R.lab.mt, roughness: 1, metalness: 1, envMapIntensity: 0.8, transparent: true, opacity: 0, depthWrite: false }));
     const lab = new THREE.Mesh(lgeo, labM), labB = new THREE.Mesh(lgeo, blurM);
     lab.rotation.x = labB.rotation.x = -Math.PI / 2; lab.position.y = 0.00436; labB.position.y = 0.00446; labB.visible = false;
     lab.receiveShadow = true; labB.userData.ns = true;
@@ -1914,7 +1948,7 @@ void main(){
     // 돌 때 라벨 글자는 흐려 안 읽히고, 멈추면 읽힌다(1/30초 동안 도는 만큼 흐린 겹을 속도만큼 얹음)
     if (record && record.userData.blur) { const b = record.userData.blur, w = grab ? Math.abs(grab.v || 0) : Math.abs(vel), k = clamp01((w / (RPS * Math.PI * 2) - 0.12) / 0.6); b.material.opacity = k * 0.95; b.visible = k > 0.01; }
     // 라벨 그림이 바뀌면 화면(지금 재생 판·CSS 턴테이블)에도 작게 넘긴다
-    if (record && record.userData.R.artDirty && D.onLabelArt) { const R = record.userData.R; R.artDirty = false; try { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(R.lab.c, 0, 0, 256, 256); D.onLabelArt(c.toDataURL('image/webp', 0.86)); } catch {} }
+    if (record && record.userData.R.artDirty && D.onLabelArt) { const R = record.userData.R; R.artDirty = false; try { const c = document.createElement('canvas'); c.width = c.height = 256; const g2 = c.getContext('2d'); if (R.grad) { const gr = g2.createLinearGradient(0, 0, 256, 256); R.grad.forEach((x, i) => gr.addColorStop(i / 2, x)); g2.fillStyle = gr; g2.beginPath(); g2.arc(128, 128, 128, 0, 7); g2.fill(); } g2.drawImage(R.lab.c, 0, 0, 256, 256); D.onLabelArt(c.toDataURL('image/webp', 0.86)); } catch {} }
     const T = now / 1000;
     // 스트로브 착시: 속도가 맞으면 점이 멈춰 보이고, 잡거나 속도가 오르내리면 흘러간다
     const nominal = RPS * Math.PI * 2, apparent = vel > 0.05 || grab ? (grab ? -(grab.v || 0) : vel) - nominal : 0;
@@ -1990,6 +2024,7 @@ void main(){
     // 그림자: 판·톤암·덮개가 움직이는 동안은 매번, 판만 돌 땐 6번에 한 번(돌아가는 원판 그림자는 거의 안 바뀐다)
     frameN++;
     if (lively || far || Math.abs(coverT - coverK) > 0.001 || frameN % 6 === 0) renderer.shadowMap.needsUpdate = true;
+    GRAD_T.value = now / 1000;
     bar.prepass(frameN);
     renderer.render(scene, cam);
     requestAnimationFrame(loop);

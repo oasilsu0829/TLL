@@ -201,6 +201,15 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .ct.fold.tll .fart .ffr { background: radial-gradient(120% 90% at 50% 0%, #34302c, #191614); box-shadow: 0 -3px 8px rgba(0,0,0,.35), inset 0 0 0 3px #191614, inset 0 0 0 4px rgba(214,178,98,.55); }
 .ct.fold.tll .fart .ffr em { background: none; box-shadow: none; transform: none; font: 700 17px var(--sans); letter-spacing: .18em; color: #d6b262; text-shadow: 0 1px 0 rgba(0,0,0,.8), 0 -1px 0 rgba(255,230,160,.25); }
 .ct.fold .fart.empty i { display: none; }
+/* 폴더 카탈로그 카드 */
+.ccard { display: flex; flex-direction: column; aspect-ratio: 1.25; padding: 10px 11px; border-radius: 4px; margin: 2px 2px 6px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.ct.fold.tll .ccard { background: #141416; color: #c9a85a; }
+.cc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font: 700 10px/1 var(--sans); letter-spacing: .1em; white-space: nowrap; overflow: hidden; }
+.cc-lb { font-size: 8px; letter-spacing: .18em; opacity: .6; white-space: nowrap; }
+.cc-bars { flex: 1; display: flex; gap: 2px; margin: 10px 0; min-height: 0; }
+.cc-bars i { flex: 1; border-radius: 1px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.cc-f { display: flex; gap: 14px; font: 600 10px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; opacity: .85; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); padding-top: 7px; }
+.cc-f b { font-size: 13px; font-weight: 800; margin-right: 3px; letter-spacing: -.01em; }
 .cl-head .up { flex: none; }
 .cl-head .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cd .frow { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); margin-top: 10px; }
@@ -750,6 +759,7 @@ body.lpfull .lyr { display: flex; flex-direction: column; position: absolute; z-
 /* 잡지를 보는 동안 뒤 앱은 그리지 않는다(아이폰 사파리 메모리) */
 body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > footer { display: none !important; }
 </style>
+<link rel="stylesheet" href="/glass/skin.css">
 </head>
 <body class="night">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1702,14 +1712,17 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   function folderTile(f, box, cur) {
     const cs = live().filter((c) => folderOf(c) === f.id), lp = cs.reduce((x, c) => x + c.albums.length, 0);
     const t = document.createElement('div'); t.className = 'ct fold' + (f.id === FTLL ? ' tll' : '') + (cs.some((c) => c.id === cur.id) ? ' on' : ''); t.setAttribute('role', 'button'); t.tabIndex = 0;
-    t.innerHTML = '<div class="fart"><span class="tab"></span><i></i><i></i><i></i><div class="ffr"><em></em></div></div><b></b><small></small><div class="tools"></div>';
-    const imgs = cs.map(coverOf).filter(Boolean).slice(0, 3), I = t.querySelectorAll('.fart i');
-    if (!imgs.length) t.querySelector('.fart').classList.add('empty');
-    I.forEach((i, k) => { if (imgs[k]) i.style.backgroundImage = bg(imgs[k]); else i.style.visibility = 'hidden'; });
-    t.querySelector('em').textContent = f.name;
-    t.querySelector('b').innerHTML = cs.some((c) => c.id === cur.id) ? '<span class="led on"></span>' : '';
-    t.querySelector('b').append(f.name);
-    t.querySelector('small').textContent = cs.length ? `크레이트 ${cs.length}개 · ${lp} LP` : '빈 폴더';
+    // 폴더 = 음반 레이블 카탈로그 카드(2026-12-03): 카탈로그 번호 · 안 앨범들의 대표색 띠 · 크레이트·LP 수
+    t.innerHTML = '<div class="ccard"><span class="cc-h"><span class="cc-no"></span><span class="cc-lb"></span></span><span class="cc-bars"></span><span class="cc-f"><span><b class="cc-c"></b> crates</span><span><b class="cc-l"></b> LP</span></span></div><b></b><small></small><div class="tools"></div>';
+    t.querySelector('.cc-no').textContent = 'TLL-F' + String(Math.max(0, liveF().findIndex((x) => x.id === f.id)) + 1).padStart(2, '0');
+    t.querySelector('.cc-lb').textContent = f.id === FTLL ? 'T/L/L RECORDS' : 'FOLDER';
+    t.querySelector('.cc-c').textContent = cs.length; t.querySelector('.cc-l').textContent = lp;
+    const bars = t.querySelector('.cc-bars'), imgs = [...new Set(cs.flatMap((c) => c.albums.map((a) => a.img)).filter(Boolean))].slice(0, 12);
+    if (!imgs.length) { const i = document.createElement('i'); i.className = 'none'; bars.appendChild(i); }
+    imgs.forEach((u) => { const i = document.createElement('i'); bars.appendChild(i); paletteOf(u).then((p) => { i.style.background = p ? p[0] : 'color-mix(in srgb, currentColor 18%, transparent)'; }); });
+    t.querySelector(':scope > b').innerHTML = cs.some((c) => c.id === cur.id) ? '<span class="led on"></span>' : '';
+    t.querySelector(':scope > b').append(f.name);
+    t.querySelector(':scope > small').textContent = cs.length ? cs.map((c) => c.name).join(' · ') : '빈 폴더';
     const ed = document.createElement('button'); ed.type = 'button'; ed.textContent = '✎'; ed.setAttribute('aria-label', '폴더 이름 바꾸기·지우기');
     ed.addEventListener('click', (e) => { e.stopPropagation(); openFolderDlg(f); }); t.querySelector('.tools').appendChild(ed);
     const go = () => { clFolder = f.id; sfx.flip(); renderCList(); $('clGrid').scrollTop = 0; };
@@ -2840,6 +2853,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   // 라벨 정보: 발매판(카탈로그 번호·레이블·나라·연도·작곡가, /api/music/release) · Spotify 앨범(레이블·연도·장르) · 아티스트 태그(/api/music/tags)
   const SD = window.TLLSides;
   const REL = LS.get('music.rel') || {}, AMETA = LS.get('music.ameta') || {}, ATAGS = LS.get('music.atags') || {};
+  // 2026-12-02 발매판 찾기 개선(한글 아티스트 이름·느슨한 제목·CD 발매판): 그 전에 받아 둔 '없음'은 다시 묻는다
+  for (const k of Object.keys(REL)) if (REL[k] && REL[k].d && REL[k].d.none && (REL[k].t || 0) < 1796428800000) delete REL[k];
   function keepNewest(key, obj, max = 400) {
     const ks = Object.keys(obj); if (ks.length > max) ks.sort((a, b) => (obj[a].t || 0) - (obj[b].t || 0)).slice(0, ks.length - max).forEach((k) => delete obj[k]);
     LS.set(key, obj);
@@ -3731,5 +3746,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   })();
 })();
 </script>
+<script src="/glass/glass-engine.js"></script>
+<script src="/glass/lab.js"></script>
+<script src="/glass/skin.js"></script>
 </body>
 </html>

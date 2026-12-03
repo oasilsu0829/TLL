@@ -99,11 +99,18 @@ function themeOf(pal, id) {
   return { A, B, Cp, Ad: toLum(A, 0.05), Am: toLum(A, 0.16), Bl: toLum(B, 0.45) };
 }
 
+// 하우스 라벨 그라데이션 색 세 개: 표지 대표색(못 뽑으면 FALLBACK) → 흰 글자가 읽히게 너무 밝은 색은 낮춤, 회색 표지는 바하마 블루를 섞음
+export function gradOf(pal, id) {
+  const p = pal && pal.length === 3 ? pal : FALLBACK[hash(id || 'x') % FALLBACK.length];
+  const cs = [...p].sort((a, b) => sat(b) - sat(a)).map((c) => (sat(c) < 0.12 ? mix(c, '#026395', 0.5) : c));
+  return cs.map((c, i) => (lum(c) > [0.22, 0.3, 0.16][i] ? toLum(c, [0.2, 0.26, 0.12][i]) : lum(c) < 0.015 ? toLum(c, 0.03) : c));
+}
+
 // ---------- 양식 고르기(규칙: 장르가 맞으면 장르, 아니면 발매 연도. 같은 칸은 앨범 id로) ----------
 export function styleFor(I) {
   if (I.force && STYLES[I.force]) return I.force; // 화면 확인용(localStorage tll.lbl)
   if (I.m) return 'mag';
-  if (I.test) return 'tll'; // 바이닐판이 없는 앨범 = T/L/L Records 하우스 라벨(얼음 + 바하마 블루 청사진). 프리셋 패턴·TEST PRESSING은 force로만
+  if (I.test) return 'tll'; // MusicBrainz가 모르는 앨범 = T/L/L Records 하우스 라벨(표지 색 움직이는 그라데이션). 바이닐이 없어도 CD·디지털 발매판이 있으면 보통 양식. 프리셋 패턴·TEST PRESSING은 force로만
   const g = ' ' + [...(I.gen || []), I.st || '', I.name || ''].join(' ').toLowerCase() + ' ';
   const y = +I.year || 0, h = hash(I.id || I.name);
   const kr = hasKo((I.artist || '') + (I.name || '')) || /k-pop|korean|trot|가요|kayo/.test(g);
@@ -231,12 +238,13 @@ function painter(maps, era, rnd, defer) {
   }
   function paperBase(col) {
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip();
-    g.fillStyle = col; g.fillRect(0, 0, S, S);
-    g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.55; g.translate(C, C); g.rotate(rnd() * 6.28); g.drawImage(fiber(), -S * 0.75, -S * 0.75, S * 1.5, S * 1.5);
+    if (col) { g.fillStyle = col; g.fillRect(0, 0, S, S); }
+    const fr = rnd() * 6.28; // 투명 바탕(하우스 라벨)이어도 난수 순서는 그대로
+    if (col) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.55; g.translate(C, C); g.rotate(fr); g.drawImage(fiber(), -S * 0.75, -S * 0.75, S * 1.5, S * 1.5); }
     g.restore();
-    gm.save(); gm.setTransform(1, 0, 0, 1, 0, 0); gm.fillStyle = 'rgb(225,225,0)'; gm.fillRect(0, 0, maps.m.width, maps.m.height); gm.restore();
+    gm.save(); gm.setTransform(1, 0, 0, 1, 0, 0); gm.fillStyle = col ? 'rgb(225,225,0)' : 'rgb(120,120,0)'; gm.fillRect(0, 0, maps.m.width, maps.m.height); gm.restore();
     gb.save(); gb.setTransform(1, 0, 0, 1, 0, 0); gb.fillStyle = '#808080'; gb.fillRect(0, 0, maps.b.width, maps.b.height);
-    gb.globalAlpha = 0.5; gb.translate(maps.b.width / 2, maps.b.height / 2); gb.rotate(rnd() * 6.28); gb.drawImage(fiber(), -maps.b.width * 0.75, -maps.b.width * 0.75, maps.b.width * 1.5, maps.b.width * 1.5); gb.restore();
+    gb.globalAlpha = col ? 0.5 : 0.12; gb.translate(maps.b.width / 2, maps.b.height / 2); gb.rotate(rnd() * 6.28); gb.drawImage(fiber(), -maps.b.width * 0.75, -maps.b.width * 0.75, maps.b.width * 1.5, maps.b.width * 1.5); gb.restore();
   }
   // 글자 ------------------------------------------------------------
   const fnt = (size, fam, wt = 700, it = false) => `${it ? 'italic ' : ''}${wt} ${size}px ${fam}`;
@@ -606,73 +614,19 @@ const STYLES = {
     P.ink((x) => x.fillRect(-100, -100, 200, 200), { c: bg });
     P.ink((x) => { if (hash(I.id) % 2) { x.lineWidth = 0.35; P.circ(x, Z.big ? 72 : 62); x.stroke(); } else { P.circ(x, 1.6, 0, Z.big ? -70 : -55); x.fill(); } }, { c: fg });
   },
-  // T/L/L Records 하우스 라벨(2026-12-01 사용자 '얼음 라벨 + 바하마 블루 청사진'): 바하마 블루 설계도 종이에 흰 선으로 이 면의 판 도면
-  // (곡 경계 반지름 = 실제 무음 홈 비율, 치수선 · 표제란) + 그 위를 덮은 반투명 얼음층(성에 · 금 · 기포 · 매끈한 광택)
-  tll(P, I, T, Q, Z, rnd) {
-    const W = '#eaf6ff', BL = '#026395';
-    // 종이: 가운데 짙고 바깥 밝은 바하마 블루
-    P.ink((x) => x.fillRect(-100, -100, 200, 200), { c: (g) => { const gr = g.createRadialGradient(512, 512, 40, 512, 512, 520); gr.addColorStop(0, '#033f63'); gr.addColorStop(1, '#0a76ad'); return gr; }, reg: 'bg', era: 'digital' });
-    // 모눈(5단위 가는 선, 25단위 굵은 선)
-    P.ink((x) => { for (let v = -100; v <= 100; v += 5) { x.lineWidth = v % 25 ? 0.12 : 0.3; x.beginPath(); x.moveTo(v, -100); x.lineTo(v, 100); x.moveTo(-100, v); x.lineTo(100, v); x.stroke(); } }, { c: W, a: 0.16, reg: 'grid', era: 'digital' });
-    // 도면: 이 면의 곡 경계(무음 홈 비율) 고리 + 번호, 바깥 지름 치수선
-    const T2 = I.tracks || [], tot = T2.reduce((a, t) => a + (t.ms || 0), 0) || 1, r0 = Z.big ? 54 : 34, r1 = 88;
-    P.ink((x) => {
-      x.lineWidth = 0.45; P.circ(x, r1); x.stroke(); P.circ(x, r0); x.stroke();
-      let acc = 0;
-      x.setLineDash([1.6, 1.2]);
-      T2.forEach((t, k) => { if (k) { const r = r1 - (acc / tot) * (r1 - r0); x.lineWidth = 0.3; P.circ(x, r); x.stroke(); } acc += t.ms || 0; });
-      x.setLineDash([]);
-      acc = 0;
-      T2.slice(0, 9).forEach((t, k) => { const r = r1 - ((acc + (t.ms || 0) / 2) / tot) * (r1 - r0); acc += t.ms || 0; const a = -Math.PI * 0.18; P.text(x, String(k + 1), Math.cos(a) * r, Math.sin(a) * r, 6, 2.6, F.mono, { wt: 700 }); });
-      // 지름 치수선
-      x.lineWidth = 0.3; const yy = Z.big ? 62 : 46; x.beginPath(); x.moveTo(-r1, yy); x.lineTo(r1, yy); x.moveTo(-r1, yy - 2); x.lineTo(-r1, yy + 2); x.moveTo(r1, yy - 2); x.lineTo(r1, yy + 2); x.stroke();
-      P.text(x, (Z.big ? 'Ø 86' : 'Ø 100') + ' · ' + (I.sideMs ? Math.round(I.sideMs / 60000) + ' MIN' : Q.rpm), 0, yy - 2.6, 40, 2.4, F.mono, { wt: 700 });
-      // 중심 십자선
-      x.lineWidth = 0.25; x.beginPath(); x.moveTo(-r0 + 4, 0); x.lineTo(r0 - 4, 0); x.moveTo(0, -r0 + 4); x.lineTo(0, r0 - 4); x.stroke();
-    }, { c: W, a: 0.55, reg: 'dwg', era: 'digital' });
-    // 글자: 위 로고, 가운데 위 제목, 아래 표제란
+  // T/L/L Records 하우스 라벨(2026-12-02 사용자 '테스팅 LP 하우스 커버를 색깔 반영한 움직이는 그라데이션으로'):
+  // 바탕은 그리지 않는다(투명). 3D가 표지 색 세 개(gradOf)로 천천히 흐르는 그라데이션을 셰이더로 깔고, 여기서는 흰 글자만 얹는다
+  tll(P, I, T, Q, Z) {
+    const W = '#ffffff', o = { c: W, reg: 'txt', era: 'digital', hand: true, gloss: true, noReg: true };
     P.ink((x) => {
       P.text(x, 'T / L / L   R E C O R D S', 0, Z.top(0.18), 90, 3.6 * Z.k, F.wide, { wt: 400 });
       P.text2(x, I.name, 0, Z.top(0.52), Z.big ? 80 : 110, 9 * Z.k, F.grot, { wt: 700, lh: 1.02 });
-      const by = Z.big ? 70 : 58, bw = Z.big ? 54 : 74, bh = Z.big ? 14 : 22;
-      x.lineWidth = 0.5; x.strokeRect(-bw / 2, by, bw, bh);
-      x.lineWidth = 0.3; x.beginPath(); x.moveTo(-bw / 2, by + bh * 0.5); x.lineTo(bw / 2, by + bh * 0.5); x.moveTo(bw * 0.12, by); x.lineTo(bw * 0.12, by + bh); x.stroke();
-      P.text(x, up(I.artist), -bw / 2 + bw * 0.31, by + bh * 0.25, bw * 0.58, 3 * Z.k, F.grot, { wt: 700 });
-      P.text(x, `${Q.side} · ${Q.rpm}`, -bw / 2 + bw * 0.31, by + bh * 0.75, bw * 0.58, 2.4 * Z.k, F.mono, { wt: 700 });
-      P.text(x, 'DWG', bw * 0.31, by + bh * 0.22, bw * 0.34, 1.8 * Z.k, F.mono, { wt: 500 });
-      P.text(x, Q.cat, bw * 0.31, by + bh * 0.72, bw * 0.36, 2.6 * Z.k, F.mono, { wt: 700 });
+      P.text(x, up(I.artist), 0, Z.bot(0.42), Z.big ? 84 : 104, 4.6 * Z.k, F.grot, { wt: 700, tr: 0.1 });
+      P.text(x, `${Q.side} · ${Q.rpm}  ·  ${Q.cat}`, 0, Z.bot(0.42) + 7 * Z.k, 80, 2.6 * Z.k, F.mono, { wt: 700 });
       P.arc(x, `MANUFACTURED BY T/L/L RECORDS · SEOUL  ·  ${Q.rim}`, 96, Math.PI / 2, 1.8, F.mono, { wt: 500, bottom: true, tr: 0.1, span: Math.PI * 0.6 });
-    }, { c: W, reg: 'txt', era: 'digital', hand: true });
-    // 얼음층: 고르지 않은 성에 + 가장자리 녹은 빛 + 금 + 기포
-    P.ink((x) => { for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = rnd() * 92, s = 10 + rnd() * 26; x.globalAlpha = 0.05 + rnd() * 0.1; P.circ(x, s, Math.cos(a) * r, Math.sin(a) * r); x.fill(); } x.globalAlpha = 1; }, { c: '#ffffff', a: 0.55, reg: 'frost', era: 'digital', hand: true, bleed: true });
-    P.ink((x) => { x.lineWidth = 3; P.circ(x, 98.5); x.stroke(); }, { c: '#cfefff', a: 0.35, reg: 'rim', era: 'digital', hand: true, bleed: true });
-    P.ink((x) => {
-      for (let c = 0; c < 4; c++) { let a = rnd() * 6.28, r = 20 + rnd() * 70, px = Math.cos(a) * r, py = Math.sin(a) * r; x.lineWidth = 0.25 + rnd() * 0.3; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.1; px += Math.cos(a) * (3 + rnd() * 5); py += Math.sin(a) * (3 + rnd() * 5); x.lineTo(px, py); } x.stroke(); }
-      for (let b = 0; b < 22; b++) { const a = rnd() * 6.28, r = 22 + rnd() * 74, s = 0.4 + rnd() * 1.6; x.lineWidth = 0.18; P.circ(x, s, Math.cos(a) * r, Math.sin(a) * r); x.stroke(); P.circ(x, s * 0.3, Math.cos(a) * r - s * 0.35, Math.sin(a) * r - s * 0.35); x.fill(); }
-    }, { c: '#ffffff', a: 0.7, reg: 'ice', era: 'digital', hand: true });
-    // 얼음 굴절: 밑의 도면을 물결 띠로 비틀어 다시 그림(두꺼운 얼음 너머로 보는 것처럼 선이 휘어 보임)
-    P.later(() => {
-      const c = P.g.canvas, tmp = document.createElement('canvas'); tmp.width = tmp.height = S; const t = tmp.getContext('2d'); t.drawImage(c, 0, 0);
-      const g = P.g; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip();
-      const ph = rnd() * 6.28;
-      for (let y = 0; y < S; y += 3) { const dx = Math.sin(y / 41 + ph) * 3.2 + Math.sin(y / 13 + ph * 2) * 1.2; g.drawImage(tmp, 0, y, S, 3, dx, y, S, 3); }
-      for (let x = 0; x < S; x += 3) { const dy = Math.sin(x / 53 + ph) * 2.4; g.globalAlpha = 0.5; g.drawImage(c, x, 0, 3, S, x, dy, 3, S); }
-      g.globalAlpha = 1;
-      // 얼음 속 빛: 깎인 면에 맺힌 밝은 줄 몇 개(굴절 광택)
-      g.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 5; i++) { const a = rnd() * 6.28, r = 30 + rnd() * 60, x0 = C + Math.cos(a) * r * U, y0 = C + Math.sin(a) * r * U, len = (14 + rnd() * 30) * U, an = a + Math.PI / 2 + (rnd() - 0.5);
-        const gr = g.createLinearGradient(x0, y0, x0 + Math.cos(an) * len, y0 + Math.sin(an) * len); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(220,245,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        g.strokeStyle = gr; g.lineWidth = (1.5 + rnd() * 3) * U; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(an) * len, y0 + Math.sin(an) * len); g.stroke(); }
-      g.restore();
-    })();
-    // 얼음 표면 굴곡(범프): 녹아 울퉁불퉁한 큰 덩어리 + 금은 파이고 기포는 솟음 → 3D에서 빛이 표면을 따라 휘어 번쩍임
-    P.later(() => {
-      const b = P.gb, k = P.kb, n = S * k; b.save(); b.setTransform(1, 0, 0, 1, 0, 0);
-      for (let i = 0; i < 60; i++) { const x = rnd() * n, y = rnd() * n, r = (8 + rnd() * 30) * U * k, v = rnd() < 0.5 ? 255 : 0; const gr = b.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${v},${v},${v},${0.12 + rnd() * 0.18})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); b.fillStyle = gr; b.fillRect(x - r, y - r, r * 2, r * 2); }
-      b.restore();
-    })();
-    // 얼음은 매끈하게: 거칠기 맵을 통째로 낮춤(빛을 받으면 라벨 전체가 유리처럼 번쩍)
-    P.later(() => { const g = P.gm, k = P.km; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(38,38,0,0.85)'; g.beginPath(); g.arc(C * k, C * k, R * k, 0, 7); g.fill(); g.restore(); })();
+    }, o);
+    // 둘레 가는 테(인쇄된 원)
+    P.ink((x) => { x.lineWidth = 0.35; P.circ(x, 91); x.stroke(); }, { ...o, a: 0.5 });
   },
   // 바이닐판이 없는 앨범: 프리셋 패턴 6종 × 표지 색 조합 3종(앨범 id로 고정, I.pv·I.pc로 강제 = 시안용)
   //   패턴: rings 동심원 · rays 햇살 · check 네 칸 · waves 물결 · dots 물방울 · stripes 사선
@@ -785,7 +739,7 @@ export function drawLabel(I, maps, opt = {}) {
   linkFonts();
   const st = styleFor(I), y = +I.year || 0, rnd = rng((I.id || I.name || 'x') + '|' + (I.side || 0));
   const P = painter(maps, eraFor(st, y), rnd, !!opt.defer);
-  P.paperBase(st === 'white' || st === 'test' ? '#f6f4ee' : paperFor(y));
+  P.paperBase(st === 'tll' ? null : st === 'white' || st === 'test' ? '#f6f4ee' : paperFor(y));
   if (st === 'mag' && I.img) {
     P.later(() => { const g = maps.c.getContext('2d'); g.save(); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip(); g.globalCompositeOperation = 'multiply'; g.drawImage(I.img, C - R, C - R, R * 2, R * 2); g.restore(); })();
   } else if (STYLES[st]) {
@@ -793,7 +747,7 @@ export function drawLabel(I, maps, opt = {}) {
     STYLES[st](P, I, T, common(I), zone(I), rnd);
   }
   P.later(() => { pressFx(P, rnd, maps); hole(P, I); })();
-  const out = { style: st, era: eraFor(st, y), runout: runoutOf(I, st) };
+  const out = { style: st, era: eraFor(st, y), runout: runoutOf(I, st), grad: st === 'tll' ? gradOf(I.pal, I.id || I.name) : null };
   if (opt.defer) return { ...out, steps: P.q, finish: () => pendingFonts(P.used) };
   return { ...out, fonts: pendingFonts(P.used) };
 }
