@@ -97,13 +97,14 @@ function start() {
   const brush = brushed();
   // 받침(본체 밑 두께): AI 모델은 얇은 판이라 상자를 밑에 댄다. 하이엔드 느낌으로 헤어라인 알루미늄
   const BODY_H = PLATE + 0.165;
-  const plinth = new THREE.Mesh(new RoundedBoxGeometry(1.77, BODY_H, 1.44, 5, 0.035), new THREE.MeshPhysicalMaterial({ color: 0xdfe2e6, map: brush, metalness: 0.82, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
+  const SK = {}; // 꾸미기(D.setSkin)가 바꾸는 재질들
+  const plinth = new THREE.Mesh(new RoundedBoxGeometry(1.77, BODY_H, 1.44, 5, 0.035), SK.plinth = new THREE.MeshPhysicalMaterial({ color: 0xdfe2e6, map: brush, metalness: 0.82, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
   plinth.position.set(0, PLATE - BODY_H / 2, 0); plinth.castShadow = true; plinth.receiveShadow = true; deck.add(plinth);
   // 윗판 단차: 한 단 올라온 판 + 둘레를 깎아 낸 반짝이는 테
   {
-    const top = new THREE.Mesh(new RoundedBoxGeometry(1.71, 0.006, 1.38, 2, 0.012), new THREE.MeshPhysicalMaterial({ color: 0xe6e8ec, map: brush, metalness: 0.85, roughness: 0.28, clearcoat: 0.3 }));
+    const top = new THREE.Mesh(new RoundedBoxGeometry(1.71, 0.006, 1.38, 2, 0.012), SK.top = new THREE.MeshPhysicalMaterial({ color: 0xe6e8ec, map: brush, metalness: 0.85, roughness: 0.28, clearcoat: 0.3 }));
     top.position.set(0, PLATE + 0.001, 0); top.receiveShadow = true; deck.add(top);
-    const pol = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.08 });
+    const pol = SK.edge = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.08 });
     for (const [w, d, x, z] of [[1.71, 0.004, 0, 0.69], [1.71, 0.004, 0, -0.69], [0.004, 1.38, 0.855, 0], [0.004, 1.38, -0.855, 0]]) {
       const e = new THREE.Mesh(new THREE.BoxGeometry(w, 0.0065, d), pol); e.position.set(x, PLATE + 0.0012, z); deck.add(e);
     }
@@ -117,20 +118,26 @@ function start() {
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.008, 32), new THREE.MeshStandardMaterial({ color: 0xc9ccd1, metalness: 0.85, roughness: 0.3 }));
     rim.position.set(fx, -0.165 - 0.004, fz); deck.add(rim);
   }
-  // 앞면 각인: 글자가 파인 것처럼(어두운 글자 + 아래 밝은 테)
+  // 앞면 각인: 글자가 파인 것처럼(어두운 글자 + 아래 밝은 테). 어두운 본체(꾸미기)에선 밝은 글자 + 위 어두운 테
   {
     const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const g = c.getContext('2d');
-    const eng = (txt, x, align, size, sp) => {
-      g.font = `600 ${size}px "Space Grotesk", "JetBrains Mono", sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
-      if ('letterSpacing' in g) g.letterSpacing = sp + 'px';
-      g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(txt, x, 66);
-      g.fillStyle = 'rgba(40,42,48,.78)'; g.fillText(txt, x, 63);
-    };
-    eng('T/L/L', 90, 'left', 54, 14);
-    eng('DIRECT DRIVE TURNTABLE', 520, 'left', 26, 8);
-    eng('33⅓ · 45 RPM', 1958, 'right', 30, 8);
-    g.fillStyle = 'rgba(40,42,48,.35)'; g.fillRect(470, 46, 2, 36);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    SK.engrave = (ink) => {
+      g.clearRect(0, 0, 2048, 128);
+      const [hi, lo, dy] = ink === 'light' ? ['rgba(0,0,0,.6)', 'rgba(236,226,206,.85)', -3] : ink === 'gold' ? ['rgba(0,0,0,.45)', 'rgba(222,190,120,.9)', -3] : ['rgba(255,255,255,.75)', 'rgba(40,42,48,.78)', 3];
+      const eng = (txt, x, align, size, sp) => {
+        g.font = `600 ${size}px "Space Grotesk", "JetBrains Mono", sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
+        if ('letterSpacing' in g) g.letterSpacing = sp + 'px';
+        g.fillStyle = hi; g.fillText(txt, x, 63 + dy);
+        g.fillStyle = lo; g.fillText(txt, x, 63);
+      };
+      eng('T/L/L', 90, 'left', 54, 14);
+      eng('DIRECT DRIVE TURNTABLE', 520, 'left', 26, 8);
+      eng('33⅓ · 45 RPM', 1958, 'right', 30, 8);
+      g.fillStyle = ink === 'dark' ? 'rgba(40,42,48,.35)' : 'rgba(236,226,206,.35)'; g.fillRect(470, 46, 2, 36);
+      t.needsUpdate = true;
+    };
+    SK.engrave('dark');
     const face = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.106), new THREE.MeshStandardMaterial({ map: t, transparent: true, metalness: 0.6, roughness: 0.4 }));
     face.position.set(0, -0.07, 0.7205); deck.add(face);
   }
@@ -1305,7 +1312,8 @@ vec3 tllGrad(vec2 uv) {
     mg.fillStyle = '#1c1d21'; mg.fillRect(0, 0, 512, 512);
     for (let r = 30; r < 256; r += 9) { mg.strokeStyle = r % 27 < 9 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.35)'; mg.lineWidth = 3; mg.beginPath(); mg.arc(256, 256, r, 0, 7); mg.stroke(); }
     const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace;
-    const matTop = new THREE.MeshStandardMaterial({ map: mt, roughness: 0.95 }), matSide = new THREE.MeshStandardMaterial({ color: 0x1c1d21, roughness: 0.95 });
+    const matTop = SK.matTop = new THREE.MeshStandardMaterial({ map: mt, roughness: 0.95 }), matSide = SK.matSide = new THREE.MeshStandardMaterial({ color: 0x1c1d21, roughness: 0.95 });
+    SK.rubber = mt;
     const mat = new THREE.Mesh(new THREE.CylinderGeometry(MAT_R, MAT_R, 0.004, 128), [matSide, matTop, matSide]);
     mat.position.y = PL_TOP + 0.002; node.add(mat);
     const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.04, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.06 }));
@@ -1321,12 +1329,12 @@ vec3 tllGrad(vec2 uv) {
   // 톤암: AI 톤암은 납작한 부조라 비스듬히 보면 휘어 보여서 숨기고 코드로 새로 만든다(S자 관 · 기둥 · 무게추 · 헤드셸 · 카트리지 · 받침대)
   function buildArm(lift, yawNode) {
     // armLift 노드 자체가 AI 톤암 메시라 visible을 끄면 자식(새 톤암)까지 숨는다 → 재질만 안 보이게
-    const chrome = new THREE.MeshStandardMaterial({ color: 0xe8eaed, metalness: 0.95, roughness: 0.18 });
-    const satin = new THREE.MeshStandardMaterial({ color: 0xcfd2d6, metalness: 0.8, roughness: 0.38 });
+    const chrome = SK.chrome = new THREE.MeshStandardMaterial({ color: 0xe8eaed, metalness: 0.95, roughness: 0.18 });
+    const satin = SK.satin = new THREE.MeshStandardMaterial({ color: 0xcfd2d6, metalness: 0.8, roughness: 0.38 });
     const black = new THREE.MeshStandardMaterial({ color: 0x1d1f24, metalness: 0.2, roughness: 0.55 });
     const add = (m, x, y, z, parent = lift) => { m.position.set(x, y, z); parent.add(m); return m; };
     // ---- 톤암 받침(본체 고정): 2단으로 깎은 받침 · 나사 6개 · 높이 조절 링(톱니 + 눈금) · 고정 레버 · 들림 받침대 ----
-    const polish = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.09 });
+    const polish = SK.polish = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.09 });
     const B = (geo, m, x, y, z, parent = deck) => add(new THREE.Mesh(geo, m), PIV.x + x, y, PIV.z + z, parent);
     B(new THREE.CylinderGeometry(0.128, 0.134, 0.012, 72), satin, 0, PLATE + 0.006, 0);
     const e1 = B(new THREE.TorusGeometry(0.129, 0.0022, 8, 96), polish, 0, PLATE + 0.012, 0); e1.rotation.x = Math.PI / 2;
@@ -1639,6 +1647,7 @@ vec3 tllGrad(vec2 uv) {
     // 그림자: 판·플래터·톤암·조작부가 드리우고, 본체·매트가 받는다
     deck.traverse((o) => { if (o.isMesh && o !== floor && !o.userData.ns && !(o.material && o.material.transparent)) { o.castShadow = true; o.receiveShadow = true; } });
     applyLabel();
+    applySkin();
     D.mode = deckMode;
     if (deckMode === 'phono') setMode('phono', true);
     D.ok = true;
@@ -2229,11 +2238,146 @@ vec3 tllGrad(vec2 uv) {
   // 앨범 대표색: 밤 조명이 그 색을 조금 머금는다
   const warm = new THREE.Color(0xffd8a8), tintC = new THREE.Color(0xffd8a8);
   D.setTint = (hex) => { const h = hex || '#ffd8a8'; if (h === D.setTint.last) return; D.setTint.last = h; poke = performance.now(); tintC.copy(warm).lerp(new THREE.Color(h), 0.45); };
+  // ---------- 턴테이블 꾸미기(2026-12-03 사용자 '턴테이블 꾸미기'): 본체 · 매트 · 톤암 · 카트리지. 기기마다 localStorage tll.skin ----------
+  // 재질 값만 바꾼다(불빛은 그대로 → 다른 셰이더는 다시 안 만듦). 그림은 처음 고를 때 한 번 그려 둔다
+  const SKINS = D.SKINS = {
+    body: [
+      { id: 'alu', name: '알루미늄', sw: 'linear-gradient(135deg,#eef0f2,#b9bdc3)' },
+      { id: 'walnut', name: '월넛', sw: 'linear-gradient(135deg,#7a4a2c,#3b2214)' },
+      { id: 'black', name: '피아노 블랙', sw: 'linear-gradient(135deg,#3a3b40,#050506)' },
+      { id: 'white', name: '무광 화이트', sw: 'linear-gradient(135deg,#fbfaf7,#dcd9d2)' },
+      { id: 'gold', name: '샴페인 골드', sw: 'linear-gradient(135deg,#f1dfb4,#b8975a)' },
+      { id: 'oak', name: '화이트 오크', sw: 'linear-gradient(135deg,#e2cfa9,#b89a6a)' },
+    ],
+    mat: [
+      { id: 'rubber', name: '고무', sw: 'repeating-radial-gradient(circle,#2a2b30 0 3px,#151619 3px 6px)' },
+      { id: 'felt', name: '회색 펠트', sw: 'radial-gradient(circle,#7c7d80,#55565a)' },
+      { id: 'slip', name: 'T/L/L 슬립매트', sw: 'radial-gradient(circle,#f4f1ea 0 18%,#111214 19%)' },
+      { id: 'cork', name: '코르크', sw: 'radial-gradient(circle,#c79a62,#9a6d3e)' },
+      { id: 'leather', name: '가죽', sw: 'radial-gradient(circle,#7a3d22,#3e1b0e)' },
+      { id: 'acrylic', name: '스모크 아크릴', sw: 'linear-gradient(135deg,#55585f,#121316 60%,#3a3d44)' },
+    ],
+    arm: [
+      { id: 'chrome', name: '크롬', sw: 'linear-gradient(135deg,#ffffff,#9ea2a8)' },
+      { id: 'black', name: '무광 블랙', sw: 'linear-gradient(135deg,#46474c,#121315)' },
+      { id: 'gold', name: '골드', sw: 'linear-gradient(135deg,#fbe6a6,#b48a3e)' },
+      { id: 'gun', name: '건메탈', sw: 'linear-gradient(135deg,#8c9096,#3c3f45)' },
+    ],
+    cart: [
+      { id: 'auto', name: '앨범 색', sw: 'conic-gradient(#e0483e,#e8b83a,#3aa86b,#2b7fd6,#9b4fd0,#e0483e)' },
+      { id: 'blue', name: '바하마 블루', c: 0x026395 },
+      { id: 'red', name: '빨강', c: 0xb3121f },
+      { id: 'gold', name: '금색', c: 0xc9a24a, metal: 1 },
+      { id: 'black', name: '검정', c: 0x15161a },
+      { id: 'white', name: '흰색', c: 0xeeece6 },
+      { id: 'green', name: '초록', c: 0x1f6b3a },
+    ],
+    sets: [
+      { id: 'base', name: '기본', v: { body: 'alu', mat: 'rubber', arm: 'chrome', cart: 'auto' } },
+      { id: 'vintage', name: '빈티지', v: { body: 'walnut', mat: 'cork', arm: 'gold', cart: 'gold' } },
+      { id: 'studio', name: '스튜디오', v: { body: 'black', mat: 'slip', arm: 'black', cart: 'red' } },
+      { id: 'gallery', name: '갤러리', v: { body: 'white', mat: 'felt', arm: 'chrome', cart: 'black' } },
+      { id: 'scandi', name: '북유럽', v: { body: 'oak', mat: 'leather', arm: 'gun', cart: 'green' } },
+    ],
+  };
+  const SKIN0 = SKINS.sets[0].v;
+  const skinOk = (o) => { const r = { ...SKIN0 }; if (o) for (const k of Object.keys(r)) if (SKINS[k].some((x) => x.id === o[k])) r[k] = o[k]; return r; };
+  let skin = skinOk((() => { try { return JSON.parse(localStorage.getItem('tll.skin') || 'null'); } catch { return null; } })());
+  const skTex = {};
+  const cvTex = (w, h, draw, rep) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+    return t;
+  };
+  // 나뭇결: 길게 흐르는 결 + 물결치는 띠 + 숨구멍 점
+  const woodTex = (base, dark, lite) => cvTex(1024, 512, (g, W, H) => {
+    g.fillStyle = base; g.fillRect(0, 0, W, H);
+    let y = 0; while (y < H) {
+      const h = 2 + Math.random() * 9, a = 0.05 + Math.random() * 0.22, ph = Math.random() * 7, amp = 2 + Math.random() * 6;
+      g.strokeStyle = Math.random() < 0.6 ? dark.replace('A', a) : lite.replace('A', a * 0.7); g.lineWidth = h; g.beginPath();
+      for (let x = -10; x <= W + 10; x += 16) { const yy = y + Math.sin(x / 140 + ph) * amp + Math.sin(x / 37 + ph * 2) * 0.8; x < 0 ? g.moveTo(x, yy) : g.lineTo(x, yy); }
+      g.stroke(); y += h * (0.6 + Math.random());
+    }
+    for (let i = 0; i < 3000; i++) { g.fillStyle = dark.replace('A', 0.25); g.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 0.8); }
+  }, [1, 1]);
+  // 매트 그림(원판 윗면, 512)
+  const matTex = (id) => cvTex(512, 512, (g) => {
+    const ring = (r0, step, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; for (let r = r0; r < 256; r += step) { g.beginPath(); g.arc(256, 256, r, 0, 7); g.stroke(); } };
+    const speck = (n, col, sz) => { for (let i = 0; i < n; i++) { const a = Math.random() * 7, r = Math.sqrt(Math.random()) * 256; g.fillStyle = col(); g.fillRect(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, sz(), sz()); } };
+    if (id === 'felt' || id === 'slip') {
+      g.fillStyle = id === 'felt' ? '#66676b' : '#141518'; g.fillRect(0, 0, 512, 512);
+      speck(26000, () => `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${0.05 + Math.random() * 0.08})`, () => 1 + Math.random() * 1.5);
+      if (id === 'slip') {
+        g.fillStyle = '#efebe2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '700 64px "Space Grotesk", "JetBrains Mono", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '10px';
+        g.fillText('T/L/L', 261, 392);
+        g.font = '600 15px "Space Grotesk", "JetBrains Mono", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '6px';
+        g.fillText('RECORDS · LISTEN LOUD', 259, 442);
+        g.strokeStyle = 'rgba(239,235,226,.55)'; g.lineWidth = 2; g.beginPath(); g.arc(256, 256, 238, 0, 7); g.stroke();
+      }
+    } else if (id === 'cork') {
+      g.fillStyle = '#b4874f'; g.fillRect(0, 0, 512, 512);
+      speck(9000, () => { const v = Math.random(); return v < 0.5 ? `rgba(90,52,22,${0.2 + v * 0.5})` : `rgba(236,196,140,${0.15 + (v - 0.5) * 0.5})`; }, () => 1.5 + Math.random() * 4);
+    } else if (id === 'leather') {
+      g.fillStyle = '#5a2a16'; g.fillRect(0, 0, 512, 512);
+      speck(14000, () => `rgba(${Math.random() < 0.5 ? '20,6,2' : '140,80,50'},${0.12 + Math.random() * 0.15})`, () => 1 + Math.random() * 2.5);
+      g.setLineDash([7, 6]); ring(236, 999, 'rgba(230,200,160,.55)', 2); g.setLineDash([]);
+      g.fillStyle = 'rgba(25,8,3,.55)'; g.font = '700 30px "Space Grotesk", sans-serif'; g.textAlign = 'center'; if ('letterSpacing' in g) g.letterSpacing = '8px'; g.fillText('T/L/L', 258, 420);
+    } else if (id === 'acrylic') {
+      g.fillStyle = '#16171a'; g.fillRect(0, 0, 512, 512);
+      ring(60, 22, 'rgba(255,255,255,.035)', 1);
+      g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 3; g.beginPath(); g.arc(256, 256, 252, 0, 7); g.stroke();
+    }
+  });
+  const getTex = (k, f) => skTex[k] || (skTex[k] = f());
+  const setM = (m, o) => {
+    const hadMap = !!m.map, hadCc = (m.clearcoat || 0) > 0;
+    for (const [k, v] of Object.entries(o)) { if (k === 'color') m.color.set(v); else m[k] = v; }
+    if (hadMap !== !!m.map || (m.isMeshPhysicalMaterial && hadCc !== (m.clearcoat || 0) > 0)) m.needsUpdate = true;
+  };
+  function applySkin() {
+    if (!SK.matTop) return;
+    const b = skin.body;
+    const BODY = {
+      alu: [{ color: 0xdfe2e6, map: brush, metalness: 0.82, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.4 }, { color: 0xe6e8ec, map: brush, metalness: 0.85, roughness: 0.28, clearcoat: 0.3 }, 0xffffff, 'dark'],
+      walnut: () => { const t = getTex('walnut', () => woodTex('#5b351f', 'rgba(28,14,6,A)', 'rgba(150,96,58,A)')); return [{ color: 0xffffff, map: t, metalness: 0, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.25 }, { color: 0xffffff, map: t, metalness: 0, roughness: 0.4, clearcoat: 0.6 }, 0xd9b77a, 'gold']; },
+      oak: () => { const t = getTex('oak', () => woodTex('#d6bf95', 'rgba(120,88,48,A)', 'rgba(250,236,206,A)')); return [{ color: 0xffffff, map: t, metalness: 0, roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.5 }, { color: 0xffffff, map: t, metalness: 0, roughness: 0.58, clearcoat: 0.15 }, 0xe8eaed, 'dark']; },
+      black: [{ color: 0x08080a, map: null, metalness: 0, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.04 }, { color: 0x0a0a0c, map: null, metalness: 0, roughness: 0.12, clearcoat: 1 }, 0xffffff, 'light'],
+      white: [{ color: 0xefede8, map: null, metalness: 0, roughness: 0.62, clearcoat: 0.08, clearcoatRoughness: 0.6 }, { color: 0xf4f2ed, map: null, metalness: 0, roughness: 0.6, clearcoat: 0.08 }, 0xd4d6da, 'dark'],
+      gold: [{ color: 0xd8c08f, map: brush, metalness: 0.85, roughness: 0.32, clearcoat: 0.25, clearcoatRoughness: 0.4 }, { color: 0xe2cb9a, map: brush, metalness: 0.88, roughness: 0.27, clearcoat: 0.3 }, 0xfff0c8, 'dark'],
+    }[b];
+    const [pm, tm, edge, ink] = typeof BODY === 'function' ? BODY() : BODY;
+    setM(SK.plinth, pm); setM(SK.top, tm); SK.edge.color.set(edge); SK.engrave(ink);
+    const mt = skin.mat === 'rubber' ? SK.rubber : getTex('mat-' + skin.mat, () => matTex(skin.mat));
+    const MAT = { rubber: [0.95, 0, 0x1c1d21], felt: [1, 0, 0x55565a], slip: [1, 0, 0x141518], cork: [0.9, 0, 0x9a6d3e], leather: [0.55, 0, 0x3e1b0e], acrylic: [0.06, 0.1, 0x16171a] }[skin.mat];
+    setM(SK.matTop, { map: mt, roughness: MAT[0], metalness: MAT[1] }); setM(SK.matSide, { color: MAT[2], roughness: MAT[0] });
+    const ARM = {
+      chrome: [[0xe8eaed, 0.95, 0.18], [0xcfd2d6, 0.8, 0.38], [0xffffff, 1, 0.09]],
+      black: [[0x1c1d20, 0.55, 0.36], [0x232428, 0.45, 0.5], [0x2c2d32, 0.8, 0.2]],
+      gold: [[0xe8c77e, 1, 0.2], [0xc9a868, 0.9, 0.36], [0xf6dc98, 1, 0.1]],
+      gun: [[0x7e8288, 0.95, 0.24], [0x5c6066, 0.85, 0.4], [0x9a9ea4, 1, 0.12]],
+    }[skin.arm];
+    [SK.chrome, SK.satin, SK.polish].forEach((m, i) => setM(m, { color: ARM[i][0], metalness: ARM[i][1], roughness: ARM[i][2] }));
+    if (D._cartM) {
+      const c = SKINS.cart.find((x) => x.id === skin.cart);
+      if (skin.cart === 'auto') setM(D._cartM, { color: D._accM || 0x026395, metalness: 0, roughness: 0.45 });
+      else setM(D._cartM, { color: c.c, metalness: c.metal ? 0.9 : 0, roughness: c.metal ? 0.28 : 0.45 });
+    }
+    poke = performance.now(); renderer.shadowMap.needsUpdate = true;
+  }
+  D.skin = () => ({ ...skin });
+  D.setSkin = (o, keep) => {
+    skin = skinOk({ ...skin, ...o }); applySkin();
+    if (!keep) try { localStorage.setItem('tll.skin', JSON.stringify(skin)); } catch {}
+    return { ...skin };
+  };
   // 포인트 색(앨범 표지에서 뽑은 색, 없으면 바하마 블루): 카트리지·노브 표시·램프 렌즈·불빛·후광
   D.setAccent = (main, glow) => {
     const k = main + glow; if (k === D.setAccent.last) return; D.setAccent.last = k; poke = performance.now();
     const m = new THREE.Color(main), g = new THREE.Color(glow);
-    if (D._cartM) D._cartM.color.copy(m);
+    D._accM = m;
+    if (D._cartM && (!skin || skin.cart === 'auto')) D._cartM.color.copy(m);
     if (D._klM) D._klM.color.copy(m);
     if (D._lens) { D._lens.material.color.copy(g); D._lens.material.emissive.copy(g).multiplyScalar(0.8); }
     if (D._glow) D._glow.color.copy(g);

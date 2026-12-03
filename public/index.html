@@ -679,7 +679,33 @@ body.lpfull .lpmeta { display: block; position: absolute; left: 4px; bottom: 6px
 .fsb { position: absolute; top: 0; right: 0; z-index: 10; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: rgba(255,255,255,.72); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); transition: background .15s, color .15s, opacity .5s; }
 .fsb:hover { background: rgba(255,255,255,.14); color: #fff; }
 body.lpfull.lpidle .fsb { opacity: 0; pointer-events: none; }
-.fsb.pipb { right: 44px; }
+.fsb.pipb { right: 88px; }
+/* 턴테이블 꾸미기(2026-12-03): 전체화면 단추 옆 붓 단추 → 본체·매트·톤암·카트리지 고르기 창 */
+.fsb.skb { right: 44px; }
+.fsb.skb[aria-expanded="true"] { background: rgba(255,255,255,.18); color: #fff; }
+body.lpfull .fsb.skb { display: none; }
+.skin { position: absolute; top: 44px; right: 0; z-index: 12; width: min(340px, calc(100% - 8px)); max-height: calc(100% - 52px); overflow: auto; overscroll-behavior: contain; padding: 14px 14px 10px; border-radius: 14px; color: #f2f2f2; background: rgba(16,16,19,.86); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 18px 48px rgba(0,0,0,.45); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: skIn .28s cubic-bezier(.2,.8,.2,1) both; }
+.skin[hidden] { display: none; }
+@keyframes skIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+.skin header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; padding: 0; background: none; border: 0; position: static; }
+.skin h3 { margin: 0; font: 800 13px/1 var(--mono); letter-spacing: .14em; }
+.skin .skx { width: 32px; height: 32px; border-radius: 8px; color: rgba(255,255,255,.7); background: none; border: 0; font-size: 18px; }
+.skin .skx:hover { color: #fff; background: rgba(255,255,255,.1); }
+.skin h4 { margin: 12px 0 7px; font: 700 10px/1 var(--mono); letter-spacing: .16em; color: rgba(255,255,255,.5); }
+.skin .skr { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px 4px; }
+.skin .skr button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 2px; min-height: 44px; border-radius: 10px; background: none; border: 0; color: rgba(255,255,255,.75); font: 600 10.5px/1.2 var(--sans, sans-serif); text-align: center; word-break: keep-all; }
+.skin .skr button:hover { background: rgba(255,255,255,.07); color: #fff; }
+.skin .skr i { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 2px 6px rgba(0,0,0,.4); }
+.skin .skr button[aria-pressed="true"] { color: #fff; }
+.skin .skr button[aria-pressed="true"] i { box-shadow: 0 0 0 2px rgba(16,16,19,.9), 0 0 0 4px var(--main-glow, #2f9fd8); }
+.skin .skr.sets button { flex-direction: row; justify-content: center; min-height: 36px; padding: 0 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; font-size: 11.5px; }
+.skin .skr.sets { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.skin .skr.sets button[aria-pressed="true"] { border-color: var(--main-glow, #2f9fd8); background: color-mix(in srgb, var(--main-glow, #2f9fd8) 22%, transparent); }
+.skin .skn { margin: 12px 0 0; font-size: 10.5px; color: rgba(255,255,255,.42); }
+@media (max-width: 640px) {
+  .skin { position: fixed; z-index: 400; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 62vh; border-radius: 18px 18px 0 0; padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); animation-name: skUp; }
+  @keyframes skUp { from { transform: translateY(40px); opacity: 0; } }
+}
 /* 판 뒤집기(2026-12-01): 한 면이 끝나 바늘이 잠금 홈을 돌 때만 뜬다 */
 .flipb { position: absolute; left: 50%; bottom: 14px; z-index: 11; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #fff; background: rgba(12,12,14,.72); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 8px 24px rgba(0,0,0,.35); animation: flipIn .5s cubic-bezier(.2,.8,.2,1) both, flipPulse 2.4s 1s ease-in-out infinite; }
 .flipb .ico { width: 18px; height: 18px; }
@@ -793,6 +819,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     <div class="stage">
       <div class="deck3d" id="deck3d" aria-hidden="true"></div>
       <button class="fsb" type="button" id="fullBtn" aria-pressed="false" aria-label="전체화면 · 가사" title="전체화면 · 가사 (F)"><svg class="ico"><use href="#i-fs" id="fullUse"/></svg></button>
+      <button class="fsb skb" type="button" id="skinBtn" aria-expanded="false" aria-controls="skin" aria-label="턴테이블 꾸미기" title="턴테이블 꾸미기"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 3.5l6 6-9.2 9.2a3 3 0 0 1-2.1.9H5v-4.2a3 3 0 0 1 .9-2.1z M12.5 5.5l6 6 M5 15l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+      <div class="skin" id="skin" role="dialog" aria-label="턴테이블 꾸미기" hidden></div>
       <button class="fsb pipb" type="button" id="pipBtn" hidden aria-label="PiP" title="PiP (아이폰·아이패드)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg></button>
       <div class="lyr" id="lyr" aria-label="가사"></div>
       <div class="tw" id="tw" aria-live="polite"></div>
@@ -3266,6 +3294,44 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     setTimeout(hook3d, 400);
   })();
   setInterval(() => { if ((playing() || S.flip) && document.visibilityState === 'visible') tick(); }, 500);
+
+  // ---------- 턴테이블 꾸미기(2026-12-03): 본체 · 매트 · 톤암 · 카트리지, 세트. 고르면 바로 3D에 반영, 기기마다(tll.skin) ----------
+  (function skinUi() {
+    const btn = $('skinBtn'), box = $('skin'), home = box.parentNode;
+    const KS = [['body', '본체'], ['mat', '매트'], ['arm', '톤암'], ['cart', '카트리지']];
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const swOf = (x) => x.sw || '#' + x.c.toString(16).padStart(6, '0');
+    function draw() {
+      const D = window.Deck3D, K = D.SKINS, cur = D.skin();
+      const setOn = (v) => Object.keys(v).every((k) => v[k] === cur[k]);
+      let h = '<header><h3>DECK STYLE</h3><button class="skx" type="button" data-x aria-label="닫기">×</button></header>';
+      h += '<h4>세트</h4><div class="skr sets">' + K.sets.map((x) => `<button type="button" data-set="${x.id}" aria-pressed="${setOn(x.v)}">${esc(x.name)}</button>`).join('') + '</div>';
+      for (const [k, n] of KS) h += `<h4>${n}</h4><div class="skr">` + K[k].map((x) => `<button type="button" data-k="${k}" data-v="${x.id}" aria-pressed="${cur[k] === x.id}"><i style="background:${swOf(x)}"></i>${esc(x.name)}</button>`).join('') + '</div>';
+      h += '<p class="skn">매트는 판을 갈 때와 LP 관찰 모드(잔 누르기)에서 잘 보입니다 · 이 기기에만 저장</p>';
+      box.innerHTML = h;
+    }
+    function open(on) {
+      const D = window.Deck3D;
+      if (on && !(D && D.ok && D.setSkin)) { toast('3D 턴테이블이 아직 준비되지 않았습니다'); return; }
+      if (on && D.mode === 'phono') { toast('턴테이블에서 꾸밀 수 있습니다 · 시가렛을 꾹 누르면 턴테이블로'); return; }
+      if (on) { draw(); (matchMedia('(max-width: 640px)').matches ? document.body : home).appendChild(box); }
+      box.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    btn.addEventListener('click', (e) => { e.stopPropagation(); open(box.hidden); });
+    box.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = e.target.closest('button'); if (!b) return;
+      const D = window.Deck3D;
+      if (b.hasAttribute('data-x')) return open(false);
+      if (b.dataset.set) D.setSkin(D.SKINS.sets.find((x) => x.id === b.dataset.set).v);
+      else if (b.dataset.k) D.setSkin({ [b.dataset.k]: b.dataset.v });
+      else return;
+      sfx.key && sfx.key(); draw();
+    });
+    document.addEventListener('pointerdown', (e) => { if (!box.hidden && !box.contains(e.target) && e.target !== btn && !btn.contains(e.target)) open(false); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { e.stopPropagation(); open(false); } }, true);
+  })();
+
 
   // ---------- 밀봉 신보 (위클리 · 데이리스트) ----------
   // 링크는 설정 창에서 붙여넣는다(music.special). 나온 회차 키가 지난번에 뜯은 키(music.opened)와 다르면 비닐째 띄운다

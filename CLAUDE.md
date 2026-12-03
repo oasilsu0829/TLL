@@ -135,6 +135,10 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 원인: 발매판 검색의 artist 칸은 판에 찍힌 이름(IU·HYUKOH)만 봄 → Spotify 한글 이름(아이유·혁오)은 전부 실패, Spotify 제목 꼬리표('NewJeans 2nd EP ...'), MusicBrainz에 CD·디지털만 있는 앨범도 전부 none이었음
   - mb()는 503이면 1.5초 뒤 한 번 더. 서버 캐시 VER v2. 화면은 2026-12-05 전에 받은 none(music.rel)을 지우고 다시 물음
   - 확인: 실제 MusicBrainz로 표본 30장(한국 10 · 해외 20) 16 → 29장 찾음(남은 1장 Silica Gel POWER ANDRE 99는 MusicBrainz에 없음). npm test(test/sides.mjs titleFit·pickArtist·any)
+- v1.30.0 턴테이블 꾸미기(2026-12-03 사용자 'LP 플레이어 업그레이드' → 고른 방향 '턴테이블 꾸미기'만): 턴테이블 칸 오른쪽 위 붓 단추(#skinBtn, 전체화면 옆, PiP는 88px로 밀림) → 창 #skin(DECK STYLE, 폰은 body로 옮겨 아래 시트, z 400). 전축 모드·전체화면에선 안 씀
+  - deck3d.js SK(바꿀 재질 모음: plinth·top·edge·engrave(앞면 각인 dark·light·gold)·matTop·matSide·rubber·chrome·satin·polish) + D.SKINS(body 6 · mat 6 · arm 4 · cart 7 · sets 5, 미리보기 sw는 CSS 그라데이션) · D.skin() · D.setSkin(o, keep). 저장 localStorage tll.skin(기기마다, 동기화 안 함)
+  - 재질 값만 바꿈(불빛 수 그대로 → 그 재질만 다시 컴파일). 나무(walnut·oak)·매트 그림은 처음 고를 때 캔버스로 한 번 그림. 카트리지 'auto' = 예전처럼 앨범 포인트 색(setAccent가 D._accM에 기억)
+  - 매트는 판에 가려 판 갈 때·관찰 모드에서 보임(창에 안내). 확인: 로컬 Playwright(swiftshader) 1280×800 · 390×844, 세트 5개 캡처, 오류 0, 셰이더 수 62 그대로. 실제 기기 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
