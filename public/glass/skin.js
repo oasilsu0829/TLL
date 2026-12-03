@@ -141,22 +141,25 @@ const origin = () => { cp.style.transformOrigin = '50% 50% -' + Math.round(cp.of
 new MutationObserver(() => {
   const t = cp.dataset.tab; if (t === lastTab) return; turnDir = t === 'crate' ? 1 : -1; lastTab = t; syncSide();
   const a0 = fromA; fromA = null; if (calm) return; origin();
-  cp.animate([{ transform: `perspective(1800px) rotateY(${a0 == null ? turnDir * 10 : -a0 * .6}deg)`, opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.25,1)' });
+  const rest = a0 == null ? turnDir * 24 : (a0 > 0 ? -1 : 1) * Math.max(14, TH - Math.abs(a0));
+  cp.animate([{ transform: `perspective(1800px) rotateY(${rest.toFixed(2)}deg)`, opacity: opOf(rest) }, { transform: 'none', opacity: 1 }], { duration: 440, easing: 'cubic-bezier(.2,.9,.25,1)' });
 }).observe(cp, { attributes: true, attributeFilter: ['data-tab'] });
-const angOf = (dx) => Math.max(-1, Math.min(1, dx / cp.offsetWidth)) * -12;
+const TH = 55; // like the mockup: the face turns up to 55deg with the finger and fades out past half way
+const angOf = (dx) => Math.max(-1, Math.min(1, dx / cp.offsetWidth)) * TH;
+const opOf = (a) => 1 - Math.max(0, Math.min(1, (Math.abs(a) / TH - .35) / .65));
 cp.addEventListener('pointerdown', (e) => {
   if (e.button > 0 || e.target.closest('.crate, .seal, .tracks input, input, .cl-grid .tools, .spx')) return;
   sw = { x: e.clientX, y: e.clientY, lx: e.clientX, on: false, id: e.pointerId };
 });
 cp.addEventListener('pointermove', (e) => { if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
   if (!sw.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { sw.on = true; try { cp.setPointerCapture(sw.id); } catch {} } else if (Math.abs(dy) > 12) { sw = null; return; } else return; }
-  sw.lx = e.clientX; origin(); cp.style.transform = `perspective(1800px) rotateY(${angOf(dx).toFixed(2)}deg)`; E.invalidate(); });
+  sw.lx = e.clientX; origin(); const a = angOf(dx); cp.style.transform = `perspective(1800px) rotateY(${a.toFixed(2)}deg)`; cp.style.opacity = opOf(a).toFixed(3); E.invalidate(); });
 const swEnd = (e) => { const s = sw; sw = null; if (!s || !s.on) return;
   const dx = s.lx - s.x, t = cp.dataset.tab, a = angOf(dx); // pointercancel carries no useful x: use the last move
-  cp.style.transform = '';
+  cp.style.transform = ''; cp.style.opacity = '';
   const go = dx < -50 && t === 'now' ? 'crate' : dx > 50 && t === 'crate' ? 'now' : '';
   if (go) { fromA = a; tabBtn(go) && tabBtn(go).click(); }
-  else if (!calm) cp.animate([{ transform: `perspective(1800px) rotateY(${a.toFixed(2)}deg)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.9,.25,1.1)' });
+  else if (!calm) cp.animate([{ transform: `perspective(1800px) rotateY(${a.toFixed(2)}deg)`, opacity: opOf(a) }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.2,.9,.25,1.1)' });
   if (e.type === 'pointerup') { const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; cp.addEventListener('click', kill, { capture: true, once: true }); setTimeout(() => cp.removeEventListener('click', kill, { capture: true }), 60); } };
 cp.addEventListener('pointerup', swEnd); cp.addEventListener('pointercancel', swEnd);
 
