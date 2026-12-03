@@ -456,6 +456,67 @@ body.changing .arm { transition-duration: .4s; }
 .ar .btn.in { background: var(--ink); border-color: var(--ink); color: #fff; }
 .res .msg { padding: 28px 8px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; }
 .res .more { display: flex; justify-content: center; padding: 12px; }
+/* 곡 재생목록(2026-12-03): 곡을 찝어 들을 땐(문맥 없는 재생) 지금 재생 칸이 재생목록 칸으로 바뀐다(.cpanel[data-pl]).
+   글래스: 바탕을 칠하지 않고 칸 유리 위에 옅은 서리 판(--z50·--z100)만 얹는다 → html.gl 톤(밝음·어두움)을 그대로 따름 */
+.pls { display: none; flex: 1; min-height: 0; flex-direction: column; container: pls / inline-size; padding-top: 4px; }
+.cpanel[data-tab="now"][data-pl] .pls { display: flex; }
+.cpanel[data-tab="now"][data-pl] .np, .cpanel[data-tab="now"][data-pl] > .strip.b { display: none !important; }
+.cpanel[data-pl] .np-glow { opacity: .28; }
+.pls-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+.pls-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.pls-k { font: 700 11px var(--mono, monospace); letter-spacing: .18em; color: var(--muted); }
+.pls-top .btn { min-height: 32px; padding: 0 10px; background: var(--z100); border-color: transparent; box-shadow: none; }
+.pls-lists { display: flex; gap: 6px; align-items: center; }
+.pls-lists select { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--z50); padding: 0 12px; font: 700 15px var(--sans); color: var(--ink); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.pls-lists select option { color: #111; background: #fff; }
+.pls-lists .sq { width: 42px; height: 42px; font-size: 16px; border-radius: 12px; background: var(--z100); border-color: transparent; box-shadow: none; color: var(--ink); }
+.pls-tabs { align-self: flex-start; }
+.pls-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pls-find, .pls-mine { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pls[data-v="find"] .pls-mine, .pls[data-v="list"] .pls-find { display: none; }
+@container pls (min-width: 640px) {
+  .pls-tabs { display: none; }
+  .pls-body { flex-direction: row; gap: 14px; }
+  .pls[data-v] .pls-find, .pls[data-v] .pls-mine { display: flex; }
+}
+.pls .sbox input { border-radius: 12px; background: var(--z50); border-color: var(--line); color: var(--ink); }
+.pls .sbox .btn { border-radius: 12px; }
+.pls .res { padding: 8px 0 12px; }
+.pls .ar { grid-template-columns: 44px 1fr auto; gap: 10px; padding: 7px 8px; border: 0; border-radius: 12px; }
+.pls .ar:hover { background: var(--z50); }
+.pls .ar .cv { width: 44px; height: 44px; border-radius: 6px; }
+.pls .ar .tx span, .pls .res .msg { color: var(--muted); }
+.pls .ar .sq { width: 36px; height: 36px; border-radius: 10px; background: var(--z100); border-color: transparent; box-shadow: none; color: var(--ink); }
+.pls .ar .add.in { background: var(--ink); color: var(--inv, #fff); }
+.pls-mh { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 6px; border-radius: 14px; background: var(--z50); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); }
+.pls-mh .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pls-mh .tx b { font-size: 17px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pls-mh .tx span { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.pls-mh .btn { min-height: 40px; border-radius: 12px; }
+.pls-mh .sq { width: 40px; height: 40px; border-radius: 12px; background: var(--z100); border-color: transparent; box-shadow: none; color: var(--ink); }
+.pl-items { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 0 12px; scrollbar-width: thin; }
+.pl-items li { display: grid; grid-template-columns: 20px 40px 1fr auto 28px 28px; gap: 8px; align-items: center; padding: 6px 6px; border-radius: 12px; cursor: pointer; background: transparent; transition: background .2s; }
+.pl-items li + li { margin-top: 2px; }
+.pl-items li:hover { background: var(--z50); }
+.pl-items li .no { font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: right; }
+.pl-items li .cv { width: 40px; height: 40px; border-radius: 6px; background: var(--z200) center/cover no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.pl-items li .tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pl-items li .tx b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-items li .tx span { font-family: var(--mono); font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-items li .d { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.pl-items li .rm { width: 28px; height: 28px; border: 0; background: none; color: var(--muted); font-size: 13px; border-radius: 8px; cursor: pointer; }
+.pl-items li .rm:hover { color: var(--red); background: var(--z100); }
+.pl-items li .hd { width: 28px; height: 36px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; }
+.pl-items li.now { background: color-mix(in srgb, var(--main) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--main) 35%, transparent); }
+.pl-items li.now .no { color: var(--main); font-weight: 700; }
+.pl-items li.now .tx b { color: var(--main); }
+.pl-items li.drag { background: var(--z200); box-shadow: 0 10px 28px rgba(0,0,0,.25); position: relative; z-index: 2; cursor: grabbing; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.pl-items .msg { padding: 28px 8px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; cursor: default; display: block; }
+.pl-items .msg:hover { background: none; }
+@container pls (max-width: 360px) {
+  .pl-items li { grid-template-columns: 40px 1fr 28px 28px; }
+  .pl-items li .no, .pl-items li .d { display: none; }
+}
 .cd { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .cd .acts { display: flex; gap: 8px; justify-content: flex-end; }
 .cd .acts .btn { min-height: 44px; }
@@ -792,6 +853,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   <div class="now">
     <div class="t"><p class="t1" id="nowT">-</p><p class="t2" id="nowA">-</p></div>
     <div class="thumb" id="nowImg"></div>
+    <button class="icon-btn jam-btn" id="plsBtn" type="button" aria-label="곡 재생목록" title="곡 재생목록: 곡만 찾아 모아 듣기"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h12M3 12h12M3 18h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 17.5V8l4-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15.5" cy="17.5" r="2" fill="currentColor"/></svg><span>LIST</span></button>
     <button class="icon-btn jam-btn" id="magBtn" type="button" aria-label="잡지 책장" title="잡지 책장"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zm16 0h-4a3 3 0 0 0-2 1v15a2 2 0 0 1 2-2h4z"/></svg><span>MAG</span><i class="magdot" id="magDot" hidden></i></button>
     <button class="icon-btn jam-btn" id="jamBtn" type="button" aria-label="잼 시작" title="JAM: 친구와 곡을 하나씩 넣어 카세트에 녹음"><svg class="ico"><use href="#i-tape"/></svg><span>JAM</span><i class="magdot jamdot" id="jamDot" hidden></i></button>
     <button class="icon-btn" id="setBtn" type="button" aria-label="Spotify 연결 설정"><svg class="ico"><use href="#i-gear"/></svg></button>
@@ -889,6 +951,23 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
         <p class="np-m" id="npM"></p>
         <div class="np-bar"><i id="npBar"></i></div>
         <div class="np-time"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
+      </div>
+    </div>
+    <div class="pls" id="plsBox" data-v="list" aria-label="곡 재생목록">
+      <div class="pls-head">
+        <div class="pls-top"><b class="pls-k">PLAYLIST</b><button class="btn ghost" type="button" id="plsX" hidden><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg><span>지금 재생</span></button></div>
+        <div class="pls-lists"><select id="plSel" aria-label="재생목록 고르기"></select><button class="sq" type="button" id="plNew" aria-label="새 재생목록" title="새 재생목록">+</button><button class="sq" type="button" id="plEdit" aria-label="이름 바꾸기 · 지우기" title="이름 바꾸기 · 지우기">✎</button></div>
+        <div class="seg pls-tabs" role="group" aria-label="보기"><button type="button" data-v="list" aria-pressed="true"><span class="led"></span>목록 <span id="plTabN">0</span></button><button type="button" data-v="find" aria-pressed="false"><span class="led"></span>곡 찾기</button></div>
+      </div>
+      <div class="pls-body">
+        <section class="pls-find" aria-label="곡 찾기">
+          <form class="sbox" id="plForm"><input type="search" id="plQ" placeholder="곡 제목 · 아티스트" enterkeyhint="search" autocomplete="off" aria-label="찾을 곡"><button class="btn dark" type="submit">찾기</button></form>
+          <div class="res" id="plRes"></div>
+        </section>
+        <section class="pls-mine" aria-label="재생목록 곡">
+          <div class="pls-mh"><div class="tx"><b id="plName">-</b><span id="plMeta">0곡</span></div><button class="sq" type="button" id="plShuf" aria-label="섞어 듣기" title="섞어 듣기"><svg class="ico"><use href="#i-shuf"/></svg></button><button class="btn dark" type="button" id="plPlay"><svg class="ico"><use href="#i-play"/></svg>처음부터</button></div>
+          <ol class="pl-items" id="plItems"></ol>
+        </section>
       </div>
     </div>
     <div class="seal" id="seal" hidden>
@@ -1433,6 +1512,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       note.classList.remove('warn');
       note.textContent = `크레이트를 다른 기기와 맞췄습니다 · ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
       renderCrates(); renderCrate(); renderTracks(); render();
+      if (plOn()) { renderPlList(); renderPlRes(); }
     } catch (e) {
       note.classList.add('warn');
       note.textContent = '크레이트 동기화 안 됨: ' + (e.status === 401 ? 'Spotify 로그인이 만료되었습니다. 다시 로그인해 주세요' : e.message || e) + ' (이 기기에는 저장됨)';
@@ -1983,6 +2063,199 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (!MOBILE) setTimeout(() => $('q').focus(), 30);
   }
 
+  // ---------- 곡 재생목록 (2026-12-03 사용자 요청: 앨범 단위 말고 곡만 찾아 담는 재생목록 창) ----------
+  // 저장 doc.lists(계정 문서, merge.js cleanLists/mergeLists). 듣기 = /me/player/play { uris }(앨범 문맥 없음 → 판 면 멈춤 안 함, sidesOn)
+  const PL = { q: '', off: 0, items: [], total: 0, busy: false, err: '' };
+  const liveLists = () => Object.values(doc.lists || {}).filter((l) => !l.del).sort((a, b) => a.o - b.o || a.u - b.u);
+  function curList(make) {
+    const ls = liveLists(), want = LS.get('music.plSel');
+    let L = ls.find((l) => l.id === want) || ls[0];
+    if (!L && make) L = newList('내 재생목록', true);
+    return L || null;
+  }
+  function newList(name, quiet) {
+    doc.lists = doc.lists || {};
+    const id = 'l-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const o = liveLists().reduce((m, l) => Math.max(m, l.o + 1), 0);
+    const L = doc.lists[id] = { id, name: String(name).slice(0, 40) || '재생목록', o, u: Date.now(), items: [] };
+    LS.set('music.plSel', id); if (!quiet) { storeDoc(); syncSoon(); }
+    return L;
+  }
+  const touchList = (L) => { L.u = Date.now(); storeDoc(); syncSoon(); };
+  const songOf = (t) => ({ id: t.id, n: t.name || '', ar: artists(t), al: (t.album && t.album.name) || '', img: pickImg(t.album && t.album.images, 64) || '', ms: t.duration_ms || 0 });
+  const songMode = () => !!(S.st && S.st.item && !(S.st.context && S.st.context.uri));
+  function toggleSong(t) {
+    const L = curList(true), i = L.items.findIndex((x) => x.id === t.id);
+    if (i >= 0) L.items.splice(i, 1); else { if (L.items.length >= 500) { toast('한 목록에 500곡까지 담을 수 있습니다'); return; } L.items.push(songOf(t)); sfx.flip && sfx.flip(); }
+    touchList(L); renderPlRes(); renderPlList();
+  }
+  async function searchSongs(more) {
+    const q = $('plQ').value.trim();
+    if (!loggedIn()) { connect(); return; }
+    if (!more) { if (!q) return; PL.q = q; PL.off = 0; PL.items = []; PL.total = 0; }
+    PL.busy = true; PL.err = ''; renderPlRes();
+    try {
+      const j = await api('/search?type=track&limit=10&offset=' + PL.off + '&q=' + encodeURIComponent(PL.q));
+      const page = ((j && j.tracks && j.tracks.items) || []).filter((x) => x && x.id && x.is_playable !== false);
+      PL.items.push(...page); PL.off += 10;
+      PL.total = page.length ? (j.tracks.total || 0) : PL.items.length;
+    } catch (e) { PL.err = e.message; }
+    PL.busy = false; renderPlRes();
+  }
+  function renderPlRes() {
+    const box = $('plRes'), L = curList(false), inL = new Set(L ? L.items.map((x) => x.id) : []);
+    box.innerHTML = '';
+    const msg = (t) => { const p = document.createElement('p'); p.className = 'msg'; p.textContent = t; box.appendChild(p); };
+    if (!PL.q) { msg('곡 제목이나 아티스트로 찾으세요.\n+ 를 누르면 지금 고른 재생목록에 담깁니다.'); return; }
+    for (const t of PL.items) {
+      const on = inL.has(t.id);
+      const row = document.createElement('div'); row.className = 'ar';
+      row.innerHTML = '<span class="cv"></span><div class="tx"><b></b><span></span></div><div class="ac"><button type="button" class="sq add"></button><button type="button" class="sq go2" aria-label="이 곡 바로 듣기"><svg class="ico"><use href="#i-play"/></svg></button></div>';
+      row.querySelector('.cv').style.backgroundImage = bg(pickImg(t.album && t.album.images, 64));
+      row.querySelector('b').textContent = t.name;
+      row.querySelector('.tx span').textContent = [artists(t), t.album && t.album.name, mmss(t.duration_ms || 0)].filter(Boolean).join(' · ');
+      const add = row.querySelector('.add');
+      add.textContent = on ? '✓' : '+'; add.classList.toggle('in', on);
+      add.setAttribute('aria-pressed', String(on)); add.setAttribute('aria-label', on ? '목록에서 빼기' : '목록에 담기');
+      add.addEventListener('click', () => toggleSong(t));
+      row.querySelector('.go2').addEventListener('click', () => playUris([t.uri], 0, false));
+      box.appendChild(row);
+    }
+    if (PL.busy) msg('찾는 중…');
+    else if (PL.err) msg(PL.err);
+    else if (!PL.items.length) msg('찾은 곡이 없습니다');
+    else if (PL.items.length < PL.total && PL.items.length < 100) {
+      const m = document.createElement('div'); m.className = 'more';
+      m.innerHTML = '<button type="button" class="btn">더 보기</button>';
+      m.firstChild.addEventListener('click', () => searchSongs(true));
+      box.appendChild(m);
+    }
+  }
+  function renderPlList() {
+    const ls = liveLists(), L = curList(false), sel = $('plSel');
+    sel.innerHTML = '';
+    if (!ls.length) { const o = document.createElement('option'); o.textContent = '내 재생목록'; o.value = ''; sel.appendChild(o); }
+    for (const l of ls) { const o = document.createElement('option'); o.value = l.id; o.textContent = `${l.name} (${l.items.length})`; sel.appendChild(o); }
+    if (L) sel.value = L.id;
+    $('plEdit').disabled = !L;
+    const items = L ? L.items : [];
+    const tot = items.reduce((m, x) => m + (x.ms || 0), 0);
+    $('plName').textContent = L ? L.name : '내 재생목록';
+    $('plMeta').textContent = items.length + '곡' + (tot ? ' · ' + (tot >= 36e5 ? Math.floor(tot / 36e5) + '시간 ' : '') + Math.round((tot % 36e5) / 6e4) + '분' : '');
+    $('plTabN').textContent = items.length;
+    $('plPlay').disabled = $('plShuf').disabled = !items.length;
+    const ol = $('plItems'); ol.innerHTML = '';
+    if (!items.length) { const li = document.createElement('li'); li.className = 'msg'; li.textContent = '아직 담은 곡이 없습니다. 곡을 찾아 + 를 누르세요.'; ol.appendChild(li); return; }
+    const lid = L.id, fresh = () => { const y = doc.lists && doc.lists[lid]; return y && !y.del ? y : null; }; // 동기화가 문서를 새 객체로 바꿔도 지금 것을 쓴다
+    items.forEach((x) => {
+      const li = document.createElement('li'); li.dataset.id = x.id;
+      li.innerHTML = '<span class="no"></span><span class="cv"></span><div class="tx"><b></b><span></span></div><span class="d"></span><button type="button" class="rm" aria-label="빼기">✕</button><span class="hd" aria-label="끌어서 순서 바꾸기"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 4h10M2 7h10M2 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>';
+      li.querySelector('.no').textContent = ol.children.length + 1;
+      li.querySelector('.cv').style.backgroundImage = bg(x.img);
+      li.querySelector('b').textContent = x.n;
+      li.querySelector('.tx span').textContent = [x.ar, x.al].filter(Boolean).join(' · ');
+      li.querySelector('.d').textContent = x.ms ? mmss(x.ms) : '';
+      li.querySelector('.rm').addEventListener('click', (e) => { e.stopPropagation(); const F = fresh(), k = F ? F.items.findIndex((y) => y.id === x.id) : -1; if (k >= 0) { F.items.splice(k, 1); touchList(F); renderPlList(); renderPlRes(); } });
+      li.addEventListener('click', (e) => { if (e.target.closest('.hd') || plDragged) return; const F = fresh(); if (F) playList(F, Math.max(0, F.items.findIndex((y) => y.id === x.id)), false); });
+      li.querySelector('.hd').addEventListener('pointerdown', (e) => plDrag(e, li, fresh));
+      ol.appendChild(li);
+    });
+    plNow();
+  }
+  // 지금 이 목록 곡을 듣는 중이면 그 줄을 칠함
+  const plOn = () => $('cpanel').dataset.pl != null;
+  // 지금 재생 칸 ↔ 재생목록 칸: 곡을 찝어 듣는 중(문맥 없는 재생)이거나 사용자가 재생목록을 열었으면 재생목록
+  function applyPl() {
+    const want = songMode() || !!S.plForce, was = plOn(), cp = $('cpanel');
+    if (want && !was) { cp.dataset.pl = ''; if (!S.plForce) setPlView('list'); renderPlList(); renderPlRes(); }
+    else if (!want && was) delete cp.dataset.pl;
+    $('plsX').hidden = songMode();
+  }
+  function plNow() {
+    applyPl();
+    if (!plOn()) return;
+    const id = songMode() && S.st.item.id;
+    for (const li of $('plItems').children) li.classList.toggle('now', !!id && li.dataset.id === id);
+  }
+  // 손잡이(≡)를 끌어 순서 바꾸기
+  let plDragged = false;
+  function plDrag(e, li, fresh) {
+    e.preventDefault(); plDragged = false;
+    const ol = $('plItems'), h = window, pid = e.pointerId; // 줄을 DOM에서 옮기면 포인터 캡처가 풀려서 창 전체에서 받는다
+    li.classList.add('drag');
+    const move = (ev) => {
+      if (ev.pointerId !== pid) return;
+      plDragged = true;
+      const rows = [...ol.children].filter((r) => r !== li);
+      const nx = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (nx) { if (li.nextSibling !== nx) ol.insertBefore(li, nx); } else if (ol.lastChild !== li) ol.appendChild(li);
+      const b = ol.getBoundingClientRect();
+      if (ev.clientY < b.top + 30) ol.scrollTop -= 8; else if (ev.clientY > b.bottom - 30) ol.scrollTop += 8;
+    };
+    const up = (ev) => {
+      if (ev.pointerId !== pid) return;
+      h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      li.classList.remove('drag');
+      const L = fresh(); if (!L) { renderPlList(); return; }
+      const order = [...ol.children].map((r) => r.dataset.id), by = new Map(L.items.map((x) => [x.id, x]));
+      const next = order.map((id) => by.get(id)).filter(Boolean);
+      if (next.length === L.items.length && next.some((x, k) => x !== L.items[k])) { L.items = next; touchList(L); }
+      renderPlList(); setTimeout(() => { plDragged = false; }, 60);
+    };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  }
+  // 곡 목록으로 듣기. 100곡이 넘으면 고른 곡부터 100곡(Spotify 요청 크기)
+  async function playUris(uris, at, shuf) {
+    if (!loggedIn()) { connect(); return; }
+    if (!uris.length) return;
+    S.userAct = Date.now(); wake(); sfx.unlock();
+    if (S.flip && !S.flip.busy) endFlip();
+    if (uris.length > 100) { uris = uris.slice(at, at + 100); at = 0; }
+    try {
+      const id = encodeURIComponent(await targetDevice());
+      const want = !!shuf;
+      if (S.st && !!S.st.shuffle_state !== want) { S.st.shuffle_state = want; await api('/me/player/shuffle?state=' + want + '&device_id=' + id, { method: 'PUT' }).catch(() => {}); }
+      await api('/me/player/play?device_id=' + id, { method: 'PUT', body: { uris, offset: { position: at } } });
+    } catch (e) { fail(e); }
+    schedulePoll(350); setTimeout(() => schedulePoll(0), 1300);
+  }
+  function playList(L, i, shuf) {
+    if (!L || !L.items.length) return;
+    const uris = L.items.map((x) => 'spotify:track:' + x.id);
+    if (shuf) i = Math.floor(Math.random() * uris.length);
+    playUris(uris, i, shuf);
+  }
+  function setPlView(v) {
+    $('plsBox').dataset.v = v;
+    for (const b of document.querySelectorAll('.pls-tabs button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  }
+  function openPls() {
+    S.plForce = true; setTab('now'); applyPl();
+    const L = curList(false); setPlView(L && L.items.length ? 'list' : 'find');
+    renderPlList(); renderPlRes();
+    if (!MOBILE && $('plsBox').dataset.v === 'find') setTimeout(() => $('plQ').focus(), 30);
+  }
+  $('plsBtn').addEventListener('click', openPls);
+  $('plsX').addEventListener('click', () => { S.plForce = false; applyPl(); });
+  $('plForm').addEventListener('submit', (e) => { e.preventDefault(); $('plQ').blur(); searchSongs(false); });
+  for (const b of document.querySelectorAll('.pls-tabs button')) b.addEventListener('click', () => setPlView(b.dataset.v));
+  $('plSel').addEventListener('change', () => { LS.set('music.plSel', $('plSel').value); renderPlList(); renderPlRes(); });
+  $('plNew').addEventListener('click', () => {
+    const n = prompt('새 재생목록 이름', '재생목록 ' + (liveLists().length + 1)); if (n == null) return;
+    newList(n.trim() || '재생목록'); renderPlList(); renderPlRes();
+  });
+  $('plEdit').addEventListener('click', () => {
+    const L = curList(false); if (!L) return;
+    const n = prompt(`'${L.name}' 이름 바꾸기 (비우면 지우기)`, L.name); if (n == null) return;
+    if (!n.trim()) {
+      if (!confirm(`'${L.name}' 재생목록을 지울까요? 담긴 곡 ${L.items.length}곡도 같이 빠집니다.`)) return;
+      doc.lists[L.id] = { id: L.id, del: 1, u: Date.now() }; storeDoc(); syncSoon(); LS.del('music.plSel');
+    } else { L.name = n.trim().slice(0, 40); touchList(L); }
+    renderPlList(); renderPlRes();
+  });
+  $('plPlay').addEventListener('click', () => playList(curList(false), 0, false));
+  $('plShuf').addEventListener('click', () => playList(curList(false), 0, true));
+
   // ---------- 상태 ----------
   let pollT = 0;
   function schedulePoll(ms) { clearTimeout(pollT); pollT = setTimeout(poll, ms); }
@@ -2010,6 +2283,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       S.st = st ? { ...st, at: Date.now() } : null;
       logPlay(S.st);
       render();
+      plNow();
       if (S.st && S.st.is_playing) spxCapture(S.st).catch(() => {});
     } catch (e) { if (e.status === 0) return; }
     if (document.visibilityState === 'visible') pollT = setTimeout(poll, S.st && S.st.is_playing ? 3000 : 6000);
@@ -2138,7 +2412,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   // 앨범(플레이리스트) 단위로 듣는다: 셔플을 끄고 처음(또는 고른 곡)부터. 판이 바뀌면 모션
   async function playAlbum(a, trackUri) {
     if (!loggedIn()) { connect(); return; }
-    S.userAct = Date.now();
+    S.userAct = Date.now(); S.plForce = false; // 앨범을 틀면 다시 지금 재생 칸
     if (S.flip && !S.flip.busy && uriOf(a) !== S.flip.key) endFlip(); // 다른 판을 고르면 뒤집기 대기 끝
     if (a && a.t && !trackUri) { jam().then((m) => m.replay(a)); return; } // JAM 크레이트 테이프 = 카세트로 다시 듣기
     wake(); sfx.unlock();
@@ -2922,7 +3196,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     return { id, year: (E && E.year) || (am && am.y) || '', durs, tt: durs ? tr.map((t) => t.name || '') : null, plan: P, side: P && S.sideKey === key ? Math.min(S.side || 0, P.sides.length - 1) : 0, rel: rel && (rel.ok || rel.none) ? rel : null, gen: genOf(E && E.artist, am, now), lab: (am && am.l) || '' };
   }
   // 셔플·한 곡 반복·잼·전축에선 면을 나눠 멈추지 않는다
-  const sidesOn = () => !!SD && !(S.st && (S.st.shuffle_state || S.st.repeat_state === 'track')) && !window.MusicJamOn && !(window.Deck3D && Deck3D.mode === 'phono');
+  const sidesOn = () => !!SD && !songMode() && !(S.st && (S.st.shuffle_state || S.st.repeat_state === 'track')) && !window.MusicJamOn && !(window.Deck3D && Deck3D.mode === 'phono');
   // 지금 곡이 어느 면인지 보고 판 면을 맞춘다(다른 면 곡을 고르면 뒤집어 보여 줌, Spotify가 다음 면으로 넘어가 버렸으면 멈추고 뒤집기 대기)
   function sideWatch(key, it) {
     const P = planFor(key);

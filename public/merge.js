@@ -11,6 +11,8 @@
    - 디깅(dig, 2026-11-26): { fb: { 장르: { v, u } }, seen: { 판 키: { t, g } } } — 좋아요·별로와 본 판. fb는 u 늦은 쪽, seen은 합집합
    - 좋아요(likes, 2026-11-30): { t: { 곡 id: L }, a: { 앨범·플레이리스트 id: L } }, L = { v: 1 | 0, u, a(판 위 마커 각), c(그은 색), n, ar, al?(곡의 앨범 id) }.
      v: 0 = 지움(다른 기기에서도 지워지게 90일 남김). 항목마다 u 늦은 쪽. 곡 800 · 앨범 400까지(최근 것)
+   - 곡 재생목록(lists, 2026-12-03): { id: { id, name, o, u, items: [{ id(곡 id), n, ar, al, img, ms }] } | { id, del: 1, u } }.
+     앨범이 아니라 곡을 찾아 모아 듣는 목록. 크레이트처럼 목록마다 u가 늦은 쪽이 이긴다. 목록 30개 · 목록마다 곡 500곡까지
    일반 스크립트로 불러도(window.MusicMerge), 모듈에서 import 해도(globalThis.MusicMerge) 된다 */
 (function (root) {
   'use strict';
@@ -111,6 +113,34 @@
   }
   const emptyLikes = (l) => !Object.keys(l.t).length && !Object.keys(l.a).length;
 
+  // 곡 재생목록(2026-12-03)
+  const MAX_LISTS = 30, MAX_SONGS = 500;
+  function song(x) {
+    x = obj(x);
+    if (!AID.test(x.id || '')) return null;
+    const img = str(x.img, 300);
+    return { id: x.id, n: str(x.n, 200), ar: str(x.ar, 200), al: str(x.al, 200), img: /^https:\/\//.test(img) ? img : '', ms: Math.max(0, Math.min(36e5, Math.floor(num(x.ms)))) };
+  }
+  function cleanLists(x, now) {
+    const out = {}; let n = 0;
+    const ents = Object.entries(obj(x)).sort((p, q) => num(obj(q[1]).u) - num(obj(p[1]).u));
+    for (const [id, y] of ents) {
+      if (!ID.test(id) || !y || typeof y !== 'object' || Array.isArray(y)) continue;
+      let u = Math.max(0, Math.floor(num(y.u))); if (now) u = Math.min(u, now + 300000);
+      if (y.del) { if (!(now && u < now - KEEP_DEL)) out[id] = { id, del: 1, u }; continue; }
+      if (++n > MAX_LISTS) continue;
+      const seen = new Set(), items = [];
+      for (const t of Array.isArray(y.items) ? y.items : []) { const z = song(t); if (!z || seen.has(z.id) || items.length >= MAX_SONGS) continue; seen.add(z.id); items.push(z); }
+      out[id] = { id, name: str(y.name, 40) || '재생목록', o: num(y.o), u, items };
+    }
+    return out;
+  }
+  function mergeLists(a, b) {
+    const A = cleanLists(a), B = cleanLists(b), out = { ...A };
+    for (const [id, y] of Object.entries(B)) if (!(id in A) || y.u > A[id].u) out[id] = y;
+    return cleanLists(out);
+  }
+
   // 어떤 모양이 와도 문서 모양으로 맞춘다. now를 주면 앞서 있는 시계(u)를 now + 5분으로 누르고 오래된 지운 표시를 치운다
   function clean(doc, now) {
     const out = { v: 1, crates: {} };
@@ -151,6 +181,8 @@
     if (!emptyDig(dg)) out.dig = dg;
     const lk = cleanLikes(obj(doc).likes, now);
     if (!emptyLikes(lk)) out.likes = lk;
+    const ls = cleanLists(obj(doc).lists, now);
+    if (Object.keys(ls).length) out.lists = ls;
     return out;
   }
 
@@ -170,8 +202,10 @@
     if (!emptyDig(dg)) out.dig = dg;
     const lk = mergeLikes(a && a.likes, b && b.likes);
     if (!emptyLikes(lk)) out.likes = lk;
+    const ls = mergeLists(a && a.lists, b && b.lists);
+    if (Object.keys(ls).length) out.lists = ls;
     return out;
   }
 
-  root.MusicMerge = { clean, merge, album, cleanMag, mergeMag, cleanDig, mergeDig, cleanLikes, mergeLikes };
+  root.MusicMerge = { clean, merge, album, cleanMag, mergeMag, cleanDig, mergeDig, cleanLikes, mergeLikes, song, cleanLists, mergeLists };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

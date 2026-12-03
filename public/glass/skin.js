@@ -88,6 +88,7 @@ sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp;
  <nav aria-label="Navigation">
   <button class="tile" data-go="now" aria-current="true"><span class="tl2">Now Playing</span></button>
   <button class="tile" data-go="crate" aria-current="false"><span class="tl2">Crate</span><span class="n" id="gCrN"></span></button>
+  <button class="tile" data-go="pl" aria-current="false"><span class="tl2">Playlist</span><span class="n" id="gPlN"></span></button>
   <button class="tile" data-go="mag" aria-current="false"><span class="tl2">Magazine</span><span class="dot" id="gMagDot" hidden></span></button>
   <button class="tile" data-go="jam" aria-current="false"><span class="tl2">Jam</span><span class="dot" id="gJamDot" hidden></span></button>
   <button class="tile" data-go="wk" aria-current="false"><span class="tl2">Weekly</span><span class="dot" id="gWkDot" hidden></span></button>
@@ -105,11 +106,12 @@ sb.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
   if (g === 'now' || g === 'crate') { tabBtn(g) && tabBtn(g).click(); return; }
   setSB(false);
-  setTimeout(() => { ({ mag: () => $('magBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
+  setTimeout(() => { ({ pl: () => $('plsBtn').click(), mag: () => $('magBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
 });
 function syncSide() {
   const t = cp.dataset.tab; sb.querySelectorAll('.tile[data-go]').forEach((x) => x.setAttribute('aria-current', String(x.dataset.go === t)));
   $('gCrN').textContent = ($('clN') && $('clN').textContent) || '';
+  const pn = $('plTabN'); $('gPlN').textContent = pn && pn.textContent !== '0' ? pn.textContent : '';
   $('gMagDot').hidden = !$('magBtn').querySelector('.magdot'); $('gJamDot').hidden = !$('jamBtn').querySelector('.jamdot');
   $('gWkDot').hidden = !$('spW').classList.contains('new'); $('gDlDot').hidden = !$('spD').classList.contains('new');
   $('gCatT').textContent = $('labT').textContent || '-'; $('gCatA').textContent = ($('labA') && $('labA').textContent) || '';
@@ -151,7 +153,7 @@ const TH = 55; // like the mockup: the face turns up to 55deg with the finger an
 const angOf = (dx) => Math.max(-1, Math.min(1, dx / cp.offsetWidth)) * TH;
 const opOf = (a) => 1 - Math.max(0, Math.min(1, (Math.abs(a) / TH - .35) / .65));
 cp.addEventListener('pointerdown', (e) => {
-  if (e.button > 0 || e.target.closest('.crate, .seal, .tracks input, input, .cl-grid .tools, .spx')) return;
+  if (e.button > 0 || e.target.closest('.crate, .seal, .tracks input, input, select, .cl-grid .tools, .spx, .pls .hd')) return;
   sw = { x: e.clientX, y: e.clientY, lx: e.clientX, on: false, id: e.pointerId };
 });
 cp.addEventListener('pointermove', (e) => { if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
