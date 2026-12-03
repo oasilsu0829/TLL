@@ -1762,11 +1762,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       else sm.textContent = [q && folderOf(c) ? doc.folders[folderOf(c)].name : '', `${c.albums.length} LP`, pl ? `${pl}번 들음` : ''].filter(Boolean).join(' · ');
       const tools = t.querySelector('.tools');
       const mk = (txt, label, fn, dis) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-label', label); b.disabled = !!dis; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); tools.appendChild(b); };
-      if (clSort === 'o' && !q) {
-        const k = all.indexOf(c);
-        mk('‹', '앞으로', () => swapO(c, all[k - 1]), k === 0);
-        mk('›', '뒤로', () => swapO(c, all[k + 1]), k === all.length - 1);
-      }
       mk('✎', '이름 바꾸기·지우기', () => openCrateDlg(c));
       const go = () => {
         curCrate = c.id; LS.set('music.crate', c.id);

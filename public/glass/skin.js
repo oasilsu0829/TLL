@@ -17,7 +17,12 @@ const cv = document.createElement('canvas'); cv.id = 'glbg'; cv.setAttribute('ar
 const E = TLLGlass.create(cv); window.TLLGlassE = E; E.setCalm(calm);
 const cp = $('cpanel'), bot = document.querySelector('footer.bot');
 cp.dataset.glass = 'satin'; bot.dataset.glass = 'liquid';
-E.add(cp, { material: 'satin' }); E.add(bot, { material: 'liquid' });
+// the glass stays on the panel's resting place while its contents turn (a hidden twin with the same fixed box)
+const slotEl = document.createElement('div'); slotEl.className = 'gslot'; slotEl.setAttribute('aria-hidden', 'true'); body.append(slotEl);
+E.add(cp, { material: 'satin', rectOf: () => (wide() ? slotEl : cp) }); E.add(bot, { material: 'liquid' });
+/* colour: smoked glass so white text reads on bright covers too (the room stays vivid, the panels darken) */
+Object.assign(E.materials.satin, { transmission: .58, tintAmt: .34, scatter: .5 });
+Object.assign(E.materials.liquid, { transmission: .7, tintAmt: .22 });
 addEventListener('scroll', () => E.invalidate(), { passive: true });
 
 /* default room before any record: Bahama blue */
@@ -133,8 +138,8 @@ let turnDir = 1, lastTab = cp.dataset.tab, sw = null;
 new MutationObserver(() => {
   const t = cp.dataset.tab; if (t === lastTab) return; turnDir = t === 'crate' ? 1 : -1; lastTab = t; syncSide();
   if (calm) return;
-  cp.style.transformOrigin = '50% 50% -' + Math.round(cp.offsetWidth * 1.1) + 'px';
-  cp.animate([{ transform: `perspective(1600px) rotateY(${turnDir * 42}deg)`, opacity: .15 }, { transform: 'none', opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.2,.9,.25,1.04)' });
+  cp.style.transformOrigin = '50% 50% -' + Math.round(cp.offsetWidth * .5) + 'px';
+  cp.animate([{ transform: `perspective(1800px) rotateY(${turnDir * 16}deg) scale(.97)`, opacity: .1 }, { transform: 'none', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.2,.9,.25,1)' });
 }).observe(cp, { attributes: true, attributeFilter: ['data-tab'] });
 cp.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.crate, .seal, .tracks input, input, .cl-grid .tools, .spx')) return;
@@ -142,11 +147,11 @@ cp.addEventListener('pointerdown', (e) => {
 });
 cp.addEventListener('pointermove', (e) => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
   if (!sw.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { sw.on = true; try { cp.setPointerCapture(sw.id); } catch {} } else if (Math.abs(dy) > 12) { sw = null; return; } else return; }
-  const a = Math.max(-1, Math.min(1, dx / cp.offsetWidth)) * -24; cp.style.transformOrigin = '50% 50% -' + Math.round(cp.offsetWidth * 1.1) + 'px'; cp.style.transform = `perspective(1600px) rotateY(${a.toFixed(2)}deg)`; E.invalidate(); });
+  const a = Math.max(-1, Math.min(1, dx / cp.offsetWidth)) * -12; cp.style.transformOrigin = '50% 50% -' + Math.round(cp.offsetWidth * .5) + 'px'; cp.style.transform = `perspective(1800px) rotateY(${a.toFixed(2)}deg)`; E.invalidate(); });
 const swEnd = (e) => { const s = sw; sw = null; if (!s || !s.on) return; const dx = e.clientX - s.x, t = cp.dataset.tab;
   cp.style.transform = '';
   const go = dx < -60 && t === 'now' ? 'crate' : dx > 60 && t === 'crate' ? 'now' : '';
-  if (go) tabBtn(go).click(); else if (!calm) cp.animate([{ transform: `perspective(1600px) rotateY(${(-dx / cp.offsetWidth * 24).toFixed(2)}deg)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1.1)' });
+  if (go) tabBtn(go).click(); else if (!calm) cp.animate([{ transform: `perspective(1600px) rotateY(${(-dx / cp.offsetWidth * 12).toFixed(2)}deg)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1.1)' });
   cp.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true }); };
 cp.addEventListener('pointerup', swEnd); cp.addEventListener('pointercancel', swEnd);
 

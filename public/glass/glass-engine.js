@@ -325,7 +325,7 @@ function create(canvas, opt = {}) {
   /* ---- glass registration + interaction ---- */
   const TYPES = { rrect: 0, capsule: 1, circle: 2, squircle: 3 };
   E.add = (el, o = {}) => {
-    const s = { el, clip: o.clip || null, mat: o.material || el.dataset.glass || 'satin', type: TYPES[o.shape || el.dataset.shape || 'rrect'] ?? 0, bump: !!o.bump, k: o.smooth ?? 18,
+    const s = { el, rectOf: o.rectOf || null, clip: o.clip || null, mat: o.material || el.dataset.glass || 'satin', type: TYPES[o.shape || el.dataset.shape || 'rrect'] ?? 0, bump: !!o.bump, k: o.smooth ?? 18,
       press: 0, pv: 0, hov: 0, hx: 0, hy: 0, down: false, over: false, rect: null, x: 0, y: 0, w: 0, h: 0, vx: 0, vy: 0, vw: 0, vh: 0, init: false, follow: !!o.follow };
     shapes.push(s);
     if (!o.bump) {
@@ -401,7 +401,7 @@ function create(canvas, opt = {}) {
     const envMoving = env.spd > .004 || env.kick > .01 || moving;
     if (envMoving) env.t += dt * env.spd;
     for (const s of shapes) {
-      let r = s.el.getBoundingClientRect();
+      let r = ((s.rectOf && s.rectOf()) || s.el).getBoundingClientRect();
       if (s.clip) { const c = s.clip.getBoundingClientRect(), l = Math.max(r.left, c.left), t = Math.max(r.top, c.top), rr = Math.min(r.right, c.right), b = Math.min(r.bottom, c.bottom);
         r = { left: l, top: t, right: rr, bottom: b, width: Math.max(0, rr - l), height: Math.max(0, b - t) }; }
       s.rect = r;

@@ -59,11 +59,23 @@ html.gl .bot .volh{display:none}
 html.gl .bot .dev-wrap #devBtnTxt{display:none}
 html.gl .bot .dev-wrap .btn{width:40px;min-height:40px;padding:0;justify-content:center;background:transparent}
 html.gl .deckp>.strip.b{display:none}
+html.gl .bot .gplay:hover,html.gl .bot .gplay:active,html.gl .bot .gplay:focus{background:var(--ink)!important;color:var(--inv)!important}
+html.gl .gslot{display:none;pointer-events:none;visibility:hidden}
+/* turning: contents never spill outside the panel's place */
+html.gl .cpanel{overflow:hidden}
+/* WEEKLY · DAYLIST, finder, back and tile tools on smoked glass */
+html.gl .cpanel .spx button{background:var(--z100);border-color:transparent;color:var(--ink-2)}
+html.gl .cpanel .spx button.new{color:var(--ink);background:var(--z200)}
+html.gl .cpanel #findBtn,html.gl .cpanel .btn.dark{background:var(--ink);color:var(--inv);border-color:transparent}
+html.gl .cpanel .ct .tools button{background:var(--z200);border-color:transparent;color:var(--ink)}
+html.gl .cpanel .ct.on{border-color:color-mix(in srgb,var(--main-glow) 70%,transparent)}
+html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--muted:rgba(255,255,255,.62)}
 
 /* ---------- iPad landscape / desktop: fixed room ---------- */
 @media (min-width:900px) and (min-height:600px) and (orientation:landscape){
  html.gl main{display:block;max-width:none;padding:0}
  html.gl .deckp{position:fixed;left:var(--g);top:var(--g);right:calc(var(--g)*2 + var(--pw));bottom:calc(var(--g) + var(--dh) + 14px);transform:translateX(var(--sb));border-radius:20px;padding:18px}
+ html.gl .gslot{display:block;position:fixed;right:var(--g);top:var(--g);bottom:var(--g);width:calc(var(--pw) - var(--sb))}
  html.gl .cpanel{position:fixed;right:var(--g);top:var(--g);bottom:var(--g);width:calc(var(--pw) - var(--sb));border-radius:22px;padding:22px calc(24px - 8px*var(--sbp)) 20px;container:cpanel/inline-size}
  html.gl .bot{position:fixed;left:var(--g);right:calc(var(--g)*2 + var(--pw));bottom:var(--g);height:var(--dh);transform:translateX(var(--sb))}
  /* sidebar open: the panel gives up exactly the sidebar width; extras fold away */
