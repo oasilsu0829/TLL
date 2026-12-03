@@ -983,10 +983,25 @@ void main(){
     const R = rec.userData.R, K = R.K || LP, key = labKey(L, K, img);
     if (R.lk === key) return;
     R.lk = key;
-    if (!R.painted) { const g = R.lab.c.getContext('2d'); g.fillStyle = '#ece4d0'; g.beginPath(); g.arc(512, 512, 511, 0, 7); g.fill(); R.lab.t.needsUpdate = true; R.painted = 1; }
+    // 라벨을 다 찍기 전(하우스 표지): 앨범 표지 배색 그라데이션 + T/L/L 표시(2026-12-03 사용자 '제작 전 하우스 커버도 배색에 맞춘 그라데이션')
+    if (R.painted !== 2) {
+      const im = img || imgReady.get(L && L.img), pal = (im && !(L && L.m) && paletteOf(im)) || null, pk = pal ? pal.join() : '-';
+      if (R.phk !== pk) { R.phk = pk; houseFill(R, pal); R.painted = 1; }
+    }
     for (let i = LQ.length - 1; i >= 0; i--) if (LQ[i].R === R) LQ.splice(i, 1);
     LQ.push({ rec, R, key, L, img, at: performance.now() });
     kickLQ();
+  }
+  function houseFill(R, pal) {
+    const g = R.lab.c.getContext('2d'), p = pal || ['#2b3a4a', '#4a5d70', '#1c2530'];
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1024, 1024); g.beginPath(); g.arc(512, 512, 511, 0, 7); g.clip();
+    const gr = g.createLinearGradient(0, 0, 1024, 1024); gr.addColorStop(0, p[0]); gr.addColorStop(0.55, p[1]); gr.addColorStop(1, p[2]);
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
+    const rg = g.createRadialGradient(380, 330, 40, 512, 512, 560); rg.addColorStop(0, 'rgba(255,255,255,.22)'); rg.addColorStop(1, 'rgba(0,0,0,.25)');
+    g.fillStyle = rg; g.fillRect(0, 0, 1024, 1024);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '400 30px "Michroma", "Space Grotesk", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('T / L / L', 512, 300);
+    g.fillStyle = '#121214'; g.beginPath(); g.arc(512, 512, 37, 0, 7); g.fill();
+    g.restore(); R.lab.t.needsUpdate = true;
   }
   function kickLQ() { if (!lqT && LQ.length) lqT = setTimeout(runLQ, 16); }
   function runLQ() {
@@ -1006,7 +1021,7 @@ void main(){
       setGrad(j.rec, j.res.grad);
       for (const t of [j.R.lab.t, j.R.lab.mt, j.R.lab.bt, j.R.lab.blurT]) t.needsUpdate = true;
       if (j.rec.userData.lab) j.rec.userData.lab.rotation.y = (lhash(j.I.id + '|' + j.I.side) % 6283) / 1000; // 라벨이 붙은 각도는 판(면)마다 아무렇게나
-      j.R.artDirty = true; poke = performance.now();
+      j.R.artDirty = true; j.R.painted = 2; poke = performance.now();
       let fp = null; try { fp = j.res.finish(); } catch {}
       if (j.fontTry > 1) fp = null; // 글꼴 때문에 다시 그리는 건 두 번까지
       if (fp) fp.then(() => { if (j.R.lk === j.key && !j.rec.userData.gone) { j.R.lk = ''; paintLabel(j.rec, j.L, j.img); const nj = LQ.find((x) => x.R === j.R); if (nj) { nj.fontTry = (j.fontTry || 0) + 1; nj.at = 0; } } });
