@@ -129,3 +129,5 @@ html.glass-fallback [data-glass]{-webkit-backdrop-filter:blur(var(--fb,14px)) sa
 html.glass-fallback [data-glass=satin]{--fb:30px}
 html.gl .cpanel{touch-action:pan-y}
 :where(html.gl .cpanel *){touch-action:pan-y}
+/* crate sits right under the header like the mockup, not centred in the leftover height */
+html.gl .crate-view{justify-content:flex-start;padding-top:4px}

@@ -149,6 +149,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 확인: 로컬 정적 서버 + Playwright(로그인 없음): 1180×820 사이드바 여닫기·크레이트 보관함 카드, 390×844, npm test. 로그인한 실제 재생 화면은 미확인
 - 1.30.1(2026-12-03 사용자 '제작 전 하우스 커버도 배색 그라데이션'): deck3d paintLabel 자리 표지 houseFill = 표지 대표색 3개 대각 그라데이션 + 빛 + T/L/L, 표지를 받으면 다시 칠함(R.phk), 다 찍으면 R.painted 2
 - v1.30.4(2026-12-03 사용자 '배경이 휙휙 돌다 갑자기 끊기며 재시작'): index.html render()가 poll(재생 중 3초)마다 #botT 글자를 다시 써서 skin.js의 MutationObserver가 매번 E.kick() → 엔진 env.kick이 0에서 1로 한 번에 뛰어 왜곡·확대가 툭 튐. 고침: 글자가 실제로 바뀔 때만 kick, 엔진은 kickT(목표)를 env.kick이 따라가게(부드럽게 차오르고 빠짐). setArtwork의 .6도 같은 길
+- v1.30.5(2026-12-03 사용자 "시안처럼 1·3번"): 넘김이 손가락을 따라 최대 55° 돌며 흐려지고(opOf), 놓으면 남은 회전으로 반대쪽 화면이 들어옴. 크레이트 판 더미를 칸 위쪽에 붙임(.crate-view flex-start)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
