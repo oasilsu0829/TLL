@@ -10,7 +10,7 @@ export const S = 1024;
 const C = S / 2, R = S / 2 - 1, U = R / 100;
 
 // ---------- 글꼴(처음 그릴 때 한 번 불러옴) ----------
-const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Righteous&family=Michroma&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Permanent+Marker&family=Black+Han+Sans&family=Bebas+Neue&family=Gaegu:wght@400;700&display=swap';
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Righteous&family=Michroma&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Permanent+Marker&family=Black+Han+Sans&family=Bebas+Neue&family=Gaegu:wght@400;700&family=Archivo+Black&display=swap';
 const F = {
   cond: '"Oswald", "Noto Sans KR", sans-serif',
   serif: '"Libre Caslon Text", "Noto Sans KR", serif',
@@ -24,6 +24,7 @@ const F = {
   han: '"Black Han Sans", "Noto Sans KR", sans-serif',
   bebas: '"Bebas Neue", "Oswald", "Noto Sans KR", sans-serif',
   kr: '"Noto Sans KR", sans-serif',
+  heavy: '"Archivo Black", "Noto Sans KR", sans-serif',
 };
 let fontLink = null;
 function linkFonts() {
@@ -107,8 +108,10 @@ export function gradOf(pal, id) {
 }
 
 // ---------- 양식 고르기(규칙: 장르가 맞으면 장르, 아니면 발매 연도. 같은 칸은 앨범 id로) ----------
+export const isOasisMG = (I) => /oasis/i.test(String(I.artist || '')) && /morning glory/i.test(String(I.name || ''));
 export function styleFor(I) {
   if (I.force && STYLES[I.force]) return I.force; // 화면 확인용(localStorage tll.lbl)
+  if (isOasisMG(I)) return 'oasis'; // 네온 투명판 전용(검정 라벨 + 상자 로고)
   if (I.m) return 'mag';
   if (I.test) return 'tll'; // MusicBrainz가 모르는 앨범 = T/L/L Records 하우스 라벨(표지 색 움직이는 그라데이션). 바이닐이 없어도 CD·디지털 발매판이 있으면 보통 양식. 프리셋 패턴·TEST PRESSING은 force로만
   const g = ' ' + [...(I.gen || []), I.st || '', I.name || ''].join(' ').toLowerCase() + ' ';
@@ -628,6 +631,23 @@ const STYLES = {
     // 둘레 가는 테(인쇄된 원)
     P.ink((x) => { x.lineWidth = 0.35; P.circ(x, 91); x.stroke(); }, { ...o, a: 0.5 });
   },
+  // Oasis (What's the Story) Morning Glory? 네온 투명판 라벨(2026-12-03 사용자 '하우스커버에는 오아시스 로고를 포함해서 검정색으로'):
+  // 검정 바탕 + 흰 상자 안 검은 소문자 oasis(굵은 산세리프 상자 로고) + 흰 글자. 판이 빛나도 라벨은 무광 검정
+  oasis(P, I, T, Q, Z) {
+    const K = '#0b0b0c', W = '#f4f4f2', o = { c: W, reg: 'txt', era: 'digital', noReg: true };
+    P.ink((x) => x.fillRect(-100, -100, 200, 200), { c: K, reg: 'bg', era: 'digital', noReg: true });
+    const bw = Z.big ? 62 : 84, bh = bw * 0.3, by = Z.top(Z.big ? 0.42 : 0.4);
+    P.ink((x) => x.fillRect(-bw / 2, by - bh / 2, bw, bh), { ...o, gloss: true });
+    P.ink((x) => P.text(x, 'oasis', 0, by + bh * 0.02, bw * 0.86, bh * 0.92, F.heavy, { wt: 400, tr: -0.03, min: 0.8 }), { c: K, reg: 'txt', era: 'digital', noReg: true });
+    P.ink((x) => {
+      P.text(x, "(WHAT'S THE STORY)", 0, by + bh * 0.5 + 6.5 * Z.k, 70, 3.6 * Z.k, F.grot, { wt: 700, tr: 0.18 });
+      P.text(x, 'MORNING GLORY?', 0, by + bh * 0.5 + 12.5 * Z.k, 80, 6.4 * Z.k, F.heavy, { wt: 400, tr: 0.04 });
+      P.text(x, `${Q.side}  ·  ${Q.rpm}  ·  ${Q.cat}`, 0, Z.bot(0.12), 84, 2.8 * Z.k, F.mono, { wt: 700 });
+      if (!Z.big) trackLines(P, x, I, Z.bot(0.3), 4.6, 3, F.grot, { max: 5, wt: 500 });
+      P.arc(x, `NEON PRESSING · CUT AT T/L/L RECORDS  ·  ${Q.pl}`, 95, Math.PI / 2, 1.9, F.mono, { wt: 500, bottom: true, tr: 0.1, span: Math.PI * 0.62 });
+    }, o);
+    P.ink((x) => { x.lineWidth = 0.4; P.circ(x, 91.5); x.stroke(); }, { ...o, a: 0.45 });
+  },
   // 바이닐판이 없는 앨범: 프리셋 패턴 6종 × 표지 색 조합 3종(앨범 id로 고정, I.pv·I.pc로 강제 = 시안용)
   //   패턴: rings 동심원 · rays 햇살 · check 네 칸 · waves 물결 · dots 물방울 · stripes 사선
   //   색조합: 0 주색 바탕 + 밝은 잉크 · 1 밝은 종이 + 주색 잉크 · 2 주색 바탕 + 보조색 무늬
@@ -739,7 +759,7 @@ export function drawLabel(I, maps, opt = {}) {
   linkFonts();
   const st = styleFor(I), y = +I.year || 0, rnd = rng((I.id || I.name || 'x') + '|' + (I.side || 0));
   const P = painter(maps, eraFor(st, y), rnd, !!opt.defer);
-  P.paperBase(st === 'tll' ? null : st === 'white' || st === 'test' ? '#f6f4ee' : paperFor(y));
+  P.paperBase(st === 'tll' ? null : st === 'oasis' ? '#0b0b0c' : st === 'white' || st === 'test' ? '#f6f4ee' : paperFor(y));
   if (st === 'mag' && I.img) {
     P.later(() => { const g = maps.c.getContext('2d'); g.save(); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip(); g.globalCompositeOperation = 'multiply'; g.drawImage(I.img, C - R, C - R, R * 2, R * 2); g.restore(); })();
   } else if (STYLES[st]) {
