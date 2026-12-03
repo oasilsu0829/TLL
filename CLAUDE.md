@@ -151,6 +151,12 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
 - v1.30.4(2026-12-03 사용자 '배경이 휙휙 돌다 갑자기 끊기며 재시작'): index.html render()가 poll(재생 중 3초)마다 #botT 글자를 다시 써서 skin.js의 MutationObserver가 매번 E.kick() → 엔진 env.kick이 0에서 1로 한 번에 뛰어 왜곡·확대가 툭 튐. 고침: 글자가 실제로 바뀔 때만 kick, 엔진은 kickT(목표)를 env.kick이 따라가게(부드럽게 차오르고 빠짐). setArtwork의 .6도 같은 길
 - v1.30.5(2026-12-03 사용자 "시안처럼 1·3번"): 넘김이 손가락을 따라 최대 55° 돌며 흐려지고(opOf), 놓으면 남은 회전으로 반대쪽 화면이 들어옴. 크레이트 판 더미를 칸 위쪽에 붙임(.crate-view flex-start)
 - v1.30.6(2026-12-03 사용자 캡처 지침): html.gl에서 칸 위 .spx(WEEKLY·DAYLIST) 숨기고 사이드바 nav에 Weekly·Daylist 타일(#spW·#spD를 누름, new면 점) · .np-k(NOW PLAYING) 숨김 · .np-txt max-width 없앰 → 진행 막대가 트랙 목록과 같은 폭 · 트랙 머리 오른쪽 #qLed·#qState 숨김
+- 곡 재생목록(2026-12-03, v1.31.0, 사용자 '앨범 단위도 좋지만 노래만 검색하는 재생목록 윈도우도'): <dialog id="pls">. 여는 곳 = 사이드바 Playlist(skin.js data-go pl, 곡 수 gPlN) · 예전 위 줄 LIST(#plsBtn)
+  - 넓으면 왼쪽 곡 찾기(/search type=track, 10곡씩 더 보기) | 오른쪽 목록, 760px 이하는 '곡 찾기 · 목록' 탭. 결과 줄 + = 담기/빼기, ▶ = 그 곡만 듣기
+  - 목록 여러 개(#plSel, 새 목록·✎ 이름 바꾸기/비우면 지우기, 고른 목록 LS music.plSel). 줄 누름 = 거기부터, ≡ 끌어서 순서(창 전체 pointermove: 줄을 DOM에서 옮기면 캡처가 풀림), ✕ 빼기, 처음부터 · 섞어 듣기. 지금 듣는 곡 줄 .now(poll 때 plNow)
+  - 저장 계정 문서 doc.lists { id: { id, name, o, u, items: [{ id, n, ar, al, img, ms }] } | del } (merge.js cleanLists/mergeLists, 목록마다 u 늦은 쪽, 30개 · 500곡). 이벤트 처리는 doc.lists[id]를 그때 다시 읽음(동기화가 문서 객체를 바꿈)
+  - 듣기 = PUT /me/player/play { uris, offset }(100곡 넘으면 고른 곡부터 100). 문맥 없는 재생(songMode)이면 sidesOn 끔 → 판 면 끝 멈춤·뒤집기 없음. 턴테이블은 곡의 앨범을 보여 줌
+  - 확인: 로컬 Playwright + 가짜 Spotify(1180×820 · 390×844): 찾기·담기·끌어 옮기기·줄 누름·섞기 요청 본문, 오류 0. 실제 Spotify·실기기 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조

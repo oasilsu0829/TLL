@@ -83,3 +83,20 @@ console.log('music merge ok');
   const nw = 1e12, o = clean({ crates: {}, likes: { t: { [T1]: { v: 0, u: nw - 100 * 864e5 } } } }, nw);
   assert.ok(!o.likes);
 }
+
+// 곡 재생목록(2026-12-03): 목록마다 u 늦은 쪽, 지움도 이김, 겹친 곡·이상한 id는 거름
+{
+  const T1 = '11dFghVXANMlKmJXsNCbNl', T2 = '7ouMYWpwJ422jRcDASZB7P';
+  const p2 = clean({ crates: {}, lists: { 'l-a': { name: '운동', u: 10, items: [{ id: T1, n: '곡', ar: '가수', img: 'javascript:x', ms: 200000 }, { id: T1 }, { id: '../x' }] }, '../bad': { name: 'x', u: 1 } } });
+  assert.deepEqual(Object.keys(p2.lists), ['l-a']);
+  assert.equal(p2.lists['l-a'].items.length, 1);
+  assert.equal(p2.lists['l-a'].items[0].img, '');
+  const q2 = clean({ crates: {}, lists: { 'l-a': { name: '운동2', u: 20, items: [{ id: T2 }] }, 'l-b': { del: 1, u: 5 } } });
+  const m2 = merge(p2, q2);
+  assert.equal(m2.lists['l-a'].name, '운동2');
+  assert.deepEqual(m2.lists['l-a'].items.map((x) => x.id), [T2]);
+  assert.equal(m2.lists['l-b'].del, 1);
+  assert.deepEqual(merge(q2, p2).lists, m2.lists);
+  assert.ok(!('lists' in clean({ crates: {} })));
+  console.log('song lists ok');
+}
