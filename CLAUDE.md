@@ -165,6 +165,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 문양: 유니언 잭을 셰이더(flagC)로 그리고 반지름에 따라 비틂(1.2·(1−r)^1.7 + 흔들림). 재킷 사진은 안 씀. 선은 경계까지 거리 gl2(심 + 번짐): 빨강 = 빨간 십자·대각 띠 가장자리, 흰빛 = 흰 테와 파랑 사이, 파랑 칸은 옅게
   - NEON_LIT(재생 1 · 멈춤 .28로 천천히), NEON_T(재생 중에만 흐름) = loop에서. 라벨·전축 실린더는 그대로
   - 확인: 로컬 정적 서버 + Playwright(swiftshader) Deck3D.drop으로 재생·멈춤·관찰 모드, 다음 판(Kind of Blue)은 보통 검은 판, 오류 0. 실제 폰·패드 성능 미확인
+  - v1.32.1 라벨(사용자 '하우스커버에는 오아시스 로고를 포함해서 검정색으로'): label.js isOasisMG → 양식 oasis(검정 #0b0b0c 바탕 · 흰 상자 안 검은 소문자 oasis(Archivo Black, FONT_CSS에 추가) · (WHAT'S THE STORY) MORNING GLORY? · 면·rpm·카탈로그 · 곡 5 · 둘레 글). 인쇄 전 자리 표지 houseFill도 검정(deck3d paintLabel)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조

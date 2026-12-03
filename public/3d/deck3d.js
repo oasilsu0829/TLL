@@ -985,7 +985,7 @@ void main(){
     R.lk = key;
     // 라벨을 다 찍기 전(하우스 표지): 앨범 표지 배색 그라데이션 + T/L/L 표시(2026-12-03 사용자 '제작 전 하우스 커버도 배색에 맞춘 그라데이션')
     if (R.painted !== 2) {
-      const im = img || imgReady.get(L && L.img), pal = (im && !(L && L.m) && paletteOf(im)) || null, pk = pal ? pal.join() : '-';
+      const im = img || imgReady.get(L && L.img), pal = isNeon(L) ? ['#111113', '#0b0b0c', '#050506'] : (im && !(L && L.m) && paletteOf(im)) || null, pk = pal ? pal.join() : '-';
       if (R.phk !== pk) { R.phk = pk; houseFill(R, pal); R.painted = 1; }
     }
     for (let i = LQ.length - 1; i >= 0; i--) if (LQ[i].R === R) LQ.splice(i, 1);
