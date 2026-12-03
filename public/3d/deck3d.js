@@ -1087,7 +1087,13 @@ void main(){
     const g = R.c.getContext('2d'), S = 1024, m = S / 2, K = R.K || LP, G = grooves(L, K), LR = K.lr, lock = LR + (K.big ? 10 : 12);
     R.G = G;
     g.clearRect(0, 0, S, S);
-    g.fillStyle = '#0b0b0e'; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
+    const neon = isNeon(L);
+    setNeon(R, neon);
+    if (neon) {
+      // 투명판: 남색 연기 유리(가운데로 갈수록 조금 더 맑음). 홈·무음 띠는 아래에서 그대로 그림
+      const gr = g.createRadialGradient(m, m, LR, m, m, m); gr.addColorStop(0, 'rgba(18,24,52,.34)'); gr.addColorStop(1, 'rgba(10,14,34,.5)');
+      g.fillStyle = gr; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
+    } else { g.fillStyle = '#0b0b0e'; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill(); }
     // 컬러 바이닐(위클리·데이리스트): 그 슬리브 그림과 같은 색 흐름 + 동심원 무늬
     const vc = L && L.vc && L.vc.length > 1 ? L.vc : null;
     if (vc) {
@@ -1096,7 +1102,7 @@ void main(){
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
       g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(m, m, LR + 40 + i * ((G.go - LR - 40) / 8), 0, 7); g.stroke(); }
     }
-    if (R.body) R.body.color.set(vc ? vc[Math.floor(vc.length / 2)] : 0x0b0b0e).multiplyScalar(vc ? 0.7 : 1);
+    if (R.body && !neon) R.body.color.set(vc ? vc[Math.floor(vc.length / 2)] : 0x0b0b0e).multiplyScalar(vc ? 0.7 : 1);
     const line = (r, a, w = 1) => { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke(); };
     if (G.etched) {
       drawEtched(R, g, m, K);
@@ -1117,11 +1123,11 @@ void main(){
     // 곡 사이 무음 홈: 매끈한 띠(반사가 끊기는 자리)
     const gw = gapW(G);
     for (const r of G.gaps) {
-      g.strokeStyle = vc ? 'rgba(0,0,0,.35)' : '#060608'; g.lineWidth = gw; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke();
+      g.strokeStyle = vc || neon ? 'rgba(0,0,0,.35)' : '#060608'; g.lineWidth = gw; g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke();
       line(r + gw / 2 + 0.6, 0.06, 1.2);
     }
     // 나가는 홈(리드아웃): 넓은 간격 나선 몇 바퀴 → 매끈한 런아웃 → 계속 도는 잠금 홈
-    g.fillStyle = vc ? 'rgba(0,0,0,.18)' : 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(m, m, G.gi, 0, 7); g.arc(m, m, LR, 0, 7, true); g.fill();
+    g.fillStyle = vc || neon ? 'rgba(0,0,0,.18)' : 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(m, m, G.gi, 0, 7); g.arc(m, m, LR, 0, 7, true); g.fill();
     for (let i = 1; i < 4; i++) { const r = G.gi - i * ((G.gi - lock) / 4); if (r > lock + 3) line(r, 0.045); }
     line(lock, 0.13, 1.6);
     // 매트릭스 번호(찍은 것 + 손으로 긁은 것). 색에는 아주 옅게, 빛을 받으면 거칠기 그림에서 드러남
@@ -1182,6 +1188,73 @@ vec3 tllGrad(vec2 uv) {
     for (const t of [R.lab.t, R.lab.blurT]) t.premultiplyAlpha = !!cols;
     for (const m of [rec.userData.mats[2], rec.userData.mats[3]]) { const u = m.userData.grad; if (!u) continue; u.uOn.value = cols ? 1 : 0; if (cols) [u.uC1, u.uC2, u.uC3].forEach((c, i) => c.value.set(cols[i])); }
   }
+
+  // 네온 투명판(2026-12-03 사용자 요청, 시안 https://claude.ai/artifact/YB8LgDRFMSB6VQTonmrbsT D안): Oasis (What's the Story) Morning Glory?를 올리면
+  // 판이 비치는 투명 판이 되고, Don't Look Back in Anger 싱글의 회오리 드럼 헤드에서 가져온 유니언 잭 회오리의 경계선만 네온으로 빛난다(재킷 사진은 안 씀, 깃발을 셰이더로 그려 비틂)
+  // 겹 한 장(더하기 섞기, 판과 같이 돎) + 판 밑 번짐 고리. 재질은 판마다 처음부터 만들어 두고 보이기만 바꿈. 미리보기 localStorage tll.neon = '1'(모든 판)
+  const NEON_T = { value: 0 }, NEON_LIT = { value: 0 };
+  const neonForce = (() => { try { return localStorage.getItem('tll.neon') === '1'; } catch { return false; } })();
+  const isNeon = (L) => !!L && (neonForce || (/oasis/i.test(String(L.artist || '')) && /morning glory/i.test(String(L.name || ''))));
+  const NEON_FRAG = `
+uniform float uT; uniform float uLit; uniform float uIn;
+varying vec2 vUv;
+float flagC(vec2 f) {
+  vec2 a = abs(f);
+  if (a.y > 15.0) return 0.0;
+  if (a.x < 3.0 || a.y < 3.0) return 2.0;
+  if (a.x < 5.0 || a.y < 5.0) return 1.0;
+  float d1 = (f.x - 2.0 * f.y) * 0.4472136, d2 = (f.x + 2.0 * f.y) * 0.4472136, s = f.x < 0.0 ? -1.0 : 1.0;
+  if (s * d1 > 0.0 && s * d1 < 2.0) return 2.0;
+  if (s * d2 < 0.0 && s * d2 > -2.0) return 2.0;
+  if (abs(d1) < 3.0 || abs(d2) < 3.0) return 1.0;
+  return 0.0;
+}
+float gl2(float d) { return exp(-d * d * 7.0) + 0.28 * exp(-d * d * 0.9); }
+void main() {
+  vec2 p = vUv * 2.0 - 1.0; float r = length(p);
+  if (r > 1.0 || r < uIn) discard;
+  float tw = 1.2 * pow(1.0 - r, 1.7) + 0.25 * sin(uT * 0.3);
+  float th = atan(p.y, p.x) - tw;
+  vec2 f = r * vec2(cos(th), sin(th)) * 17.0;
+  // 경계선까지의 거리로 빛(심 + 번짐). 빨강 = 빨간 십자·대각 띠 가장자리, 흰빛 = 흰 테와 파랑 사이
+  vec2 a = abs(f);
+  float d1 = (f.x - 2.0 * f.y) * 0.4472136, d2 = (f.x + 2.0 * f.y) * 0.4472136, s = f.x < 0.0 ? -1.0 : 1.0;
+  float dm = smoothstep(4.6, 5.4, min(a.x, a.y));
+  float red = gl2(a.x - 3.0) * smoothstep(2.6, 3.4, a.y) + gl2(a.y - 3.0) * smoothstep(2.6, 3.4, a.x)
+            + (gl2(d1) + gl2(s * d1 - 2.0) + gl2(d2) + gl2(s * d2 + 2.0)) * dm;
+  float wht = gl2(a.x - 5.0) * smoothstep(4.6, 5.4, a.y) + gl2(a.y - 5.0) * smoothstep(4.6, 5.4, a.x)
+            + (gl2(abs(d1) - 3.0) + gl2(abs(d2) - 3.0)) * dm;
+  float inside = 1.0 - smoothstep(14.6, 15.4, a.y);
+  float c0 = flagC(f);
+  vec3 col = (vec3(1.0, 0.13, 0.27) * red + vec3(0.9, 0.94, 1.0) * wht) * inside + (c0 < 0.5 ? vec3(0.004, 0.13, 0.41) * 0.2 : vec3(0.0));
+  float fade = smoothstep(uIn, uIn + 0.03, r) * (1.0 - smoothstep(0.975, 1.0, r));
+  gl_FragColor = vec4(col * uLit * fade, 1.0);
+}`;
+  const NEON_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const NEON_ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false };
+  function neonParts(K) {
+    const over = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.ShaderMaterial({ ...NEON_ADD, uniforms: { uT: NEON_T, uLit: NEON_LIT, uIn: { value: (K.lr + 6) / 512 } }, vertexShader: NEON_VERT, fragmentShader: NEON_FRAG }));
+    over.rotation.x = -Math.PI / 2; over.position.y = 0.0043; over.renderOrder = 2; over.visible = false; over.userData.ns = true;
+    const glow = new THREE.Mesh(new THREE.RingGeometry(REC_R * 0.9, REC_R * 1.22, 96), new THREE.ShaderMaterial({ ...NEON_ADD, side: THREE.DoubleSide, uniforms: { uT: NEON_T, uLit: NEON_LIT },
+      vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uT; uniform float uLit; varying vec2 vP;
+void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, vP.x);
+  float k = smoothstep(0.9, 1.0, r) * (1.0 - smoothstep(1.0, 1.22, r)); k *= k;
+  float m = 0.5 + 0.5 * sin(a * 2.0 + uT * 0.9);
+  vec3 c = mix(vec3(0.95, 0.12, 0.3), vec3(0.15, 0.3, 1.0), m);
+  gl_FragColor = vec4(c * k * 0.55 * uLit, 1.0); }` }));
+    glow.rotation.x = -Math.PI / 2; glow.position.y = -0.0035; glow.renderOrder = 1; glow.visible = false; glow.userData.ns = true;
+    return { over, glow };
+  }
+  // 판 하나를 네온 투명판으로(또는 되돌림). 윗면 그림은 drawRecord가 옅은 남색 연기 유리로 칠한다
+  function setNeon(R, on) {
+    if (!R.np || R.neon === on) return;
+    R.neon = on; R.np.over.visible = R.np.glow.visible = on;
+    const top = R.topM, body = R.body;
+    top.transparent = on; top.opacity = 1; top.depthWrite = !on; top.needsUpdate = true;
+    body.transparent = on; body.opacity = on ? 0.38 : 1; body.depthWrite = !on; body.needsUpdate = true;
+    if (on) body.color.set(0x1a2348);
+  }
   // 판 = 검은 원기둥(옆·밑) + 윗면 원판(홈, 비등방성 반사) + 종이 라벨(무광 원판, 돌 때는 회전 흐림 겹)
   // 구멍(회전 중심)에서 홈이 0.2~0.5mm 비켜 눌린 판(편심): 홈 묶음만 옮기고 라벨·구멍은 가운데
   function makeRecord(K = LP) {
@@ -1207,8 +1280,9 @@ vec3 tllGrad(vec2 uv) {
     g.add(vin, lg);
     g.rotation.x = 0.004; // 판 휨: 살짝 기운 채로 돌아 출렁여 보인다
     g.scale.set(K.s, 1, K.s); // 싱글은 지름만 줄인다(두께 그대로)
-    R.body = black; R.rec = g;
-    g.userData.R = R; g.userData.K = K; g.userData.mats = [black, top.material, labM, blurM];
+    const np = neonParts(K); vin.add(np.over); g.add(np.glow);
+    R.body = black; R.rec = g; R.topM = top.material; R.np = np; R.neon = false;
+    g.userData.R = R; g.userData.K = K; g.userData.mats = [black, top.material, labM, blurM, np.over.material, np.glow.material];
     g.userData.lab = lg; g.userData.blur = labB; g.userData.ecc = { a: ea, d: ed * K.s };
     return g;
   }
@@ -2040,6 +2114,8 @@ vec3 tllGrad(vec2 uv) {
     frameN++;
     if (lively || far || Math.abs(coverT - coverK) > 0.001 || frameN % 6 === 0) renderer.shadowMap.needsUpdate = true;
     GRAD_T.value = now / 1000;
+    // 네온 투명판: 돌 때 회오리가 흐르고 밝음, 멈추면 천천히 어두워짐(완전히 꺼지지는 않음)
+    NEON_LIT.value += ((playing ? 1 : 0.28) - NEON_LIT.value) * Math.min(1, dt * 2.2); if (playing) NEON_T.value += dt;
     bar.prepass(frameN);
     renderer.render(scene, cam);
     requestAnimationFrame(loop);
