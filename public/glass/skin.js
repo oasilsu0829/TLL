@@ -120,13 +120,19 @@ function syncSide() {
 syncSide(); setInterval(syncSide, 1500);
 
 let sbp = 0, sbv = 0, sbT = 0, drag = null, lastTap = null;
+// 두 번 눌러 열 때: 두 번째 탭의 click이 손가락 밑으로 미끄러져 들어온 사이드바 타일(주로 Weekly)에 떨어져 바로 이동하던 것 → 그 탭의 click·dblclick을 버림
+function eatClick() {
+  const kill = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+  addEventListener('click', kill, true); addEventListener('dblclick', kill, true);
+  setTimeout(() => { removeEventListener('click', kill, true); removeEventListener('dblclick', kill, true); }, 600);
+}
 function setSB(open) { sbT = open ? 1 : 0; sb.inert = !open; sb.setAttribute('aria-hidden', String(!open)); body.classList.toggle('gsbo', open); if (open) syncSide(); }
 document.addEventListener('pointerdown', (e) => {
   if (document.querySelector('dialog[open]') || body.classList.contains('jamming') || body.classList.contains('magon') || body.classList.contains('lpfull')) return;
   const w = sb.offsetWidth || 248, now = performance.now(), zone = e.clientX < 44 + sbp * w;
   if (sbT > .5 && !drag && !e.target.closest('.gsb') && !e.target.closest('.lab')) { setSB(false); lastTap = null; return; }
   if (zone && !e.target.closest('button, input, .crate, .deck3d')) {
-    if (lastTap && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; setSB(sbT < .5); return; }
+    if (lastTap && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; setSB(sbT < .5); eatClick(); return; }
     lastTap = { t: now, x: e.clientX, y: e.clientY };
   }
   if (e.target === edge || (e.target.closest('.gsb') && !e.target.closest('button'))) { drag = { x: e.clientX, p: sbp, t: now, lx: e.clientX, v: 0, w }; try { e.target.setPointerCapture(e.pointerId); } catch {} }
