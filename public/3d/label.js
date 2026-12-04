@@ -632,13 +632,15 @@ const STYLES = {
     P.ink((x) => { x.lineWidth = 0.35; P.circ(x, 91); x.stroke(); }, { ...o, a: 0.5 });
   },
   // Oasis (What's the Story) Morning Glory? 네온 투명판 라벨(2026-12-03 사용자 '하우스커버에는 오아시스 로고를 포함해서 검정색으로'):
-  // 검정 바탕 + 흰 상자 안 검은 소문자 oasis(굵은 산세리프 상자 로고) + 흰 글자. 판이 빛나도 라벨은 무광 검정
+  // 검정 바탕 + 흰 테 상자 로고(흰 기울임 oasis) + 흰 글자. 판이 빛나도 라벨은 무광 검정
   oasis(P, I, T, Q, Z) {
     const K = '#0b0b0c', W = '#f4f4f2', o = { c: W, reg: 'txt', era: 'digital', noReg: true };
     P.ink((x) => x.fillRect(-100, -100, 200, 200), { c: K, reg: 'bg', era: 'digital', noReg: true });
-    const bw = Z.big ? 62 : 84, bh = bw * 0.3, by = Z.top(Z.big ? 0.42 : 0.4);
-    P.ink((x) => x.fillRect(-bw / 2, by - bh / 2, bw, bh), { ...o, gloss: true });
-    P.ink((x) => P.text(x, 'oasis', 0, by + bh * 0.02, bw * 0.86, bh * 0.92, F.heavy, { wt: 400, tr: -0.03, min: 0.8 }), { c: K, reg: 'txt', era: 'digital', noReg: true });
+    // 상자 로고(사용자가 보낸 그림 그대로의 짜임): 흰 테 · 검은 속 · 흰 굵은 기울임 소문자 oasis. 비율 가로:세로 2.3, 테 두께 = 높이의 6%
+    const bw = Z.big ? 64 : 86, bh = bw / 2.3, by = Z.top(Z.big ? 0.42 : 0.4), t = bh * 0.06;
+    P.ink((x) => { x.fillRect(-bw / 2, by - bh / 2, bw, bh); }, { ...o, gloss: true });
+    P.ink((x) => x.fillRect(-bw / 2 + t, by - bh / 2 + t, bw - 2 * t, bh - 2 * t), { c: K, reg: 'bg', era: 'digital', noReg: true });
+    P.ink((x) => { x.save(); x.translate(0, by + bh * 0.03); x.transform(1, 0, -0.2, 1, 0, 0); P.text(x, 'oasis', 0, 0, bw * 0.84, bh * 0.92, F.heavy, { wt: 400, tr: 0.03, min: 0.85, stroke: bh * 0.05 }); x.restore(); }, { ...o, gloss: true });
     P.ink((x) => {
       P.text(x, "(WHAT'S THE STORY)", 0, by + bh * 0.5 + 6.5 * Z.k, 70, 3.6 * Z.k, F.grot, { wt: 700, tr: 0.18 });
       P.text(x, 'MORNING GLORY?', 0, by + bh * 0.5 + 12.5 * Z.k, 80, 6.4 * Z.k, F.heavy, { wt: 400, tr: 0.04 });
