@@ -456,12 +456,13 @@ body.changing .arm { transition-duration: .4s; }
 .ar .btn.in { background: var(--ink); border-color: var(--ink); color: #fff; }
 .res .msg { padding: 28px 8px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.6; }
 .res .more { display: flex; justify-content: center; padding: 12px; }
-/* 곡 재생목록(2026-12-03): 곡을 찝어 들을 땐(문맥 없는 재생) 지금 재생 칸이 재생목록 칸으로 바뀐다(.cpanel[data-pl]).
+/* 곡 재생목록(2026-12-03): 곡을 찝어 들을 땐(문맥 없는 재생) 오른쪽 칸이 지금 재생 ↔ 재생목록이 된다(.cpanel[data-pl]).
+   2026-12-05 사용자 요청: 재생목록은 크레이트 자리(data-tab crate)로, 지금 재생은 그대로 두고, 그동안 크레이트는 없앰.
    글래스: 바탕을 칠하지 않고 칸 유리 위에 옅은 서리 판(--z50·--z100)만 얹는다 → html.gl 톤(밝음·어두움)을 그대로 따름 */
 .pls { display: none; flex: 1; min-height: 0; flex-direction: column; container: pls / inline-size; padding-top: 4px; }
-.cpanel[data-tab="now"][data-pl] .pls { display: flex; }
-.cpanel[data-tab="now"][data-pl] .np, .cpanel[data-tab="now"][data-pl] > .strip.b { display: none !important; }
-.cpanel[data-pl] .np-glow { opacity: .28; }
+.cpanel[data-tab="crate"][data-pl] .pls { display: flex; }
+.cpanel[data-tab="crate"][data-pl] .cstore, .cpanel[data-tab="crate"][data-pl] .cstrip2, .cpanel[data-tab="crate"][data-pl] .crate-view, .cpanel[data-pl] > .strip.b { display: none !important; }
+.cpanel.cpanel[data-pl][data-tab="crate"] .np-glow[style*="url"] { opacity: .28; }
 .pls-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
 .pls-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
 .pls-k { font: 700 11px var(--mono, monospace); letter-spacing: .18em; color: var(--muted); }
@@ -955,7 +956,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     </div>
     <div class="pls" id="plsBox" data-v="list" aria-label="곡 재생목록">
       <div class="pls-head">
-        <div class="pls-top"><b class="pls-k">PLAYLIST</b><button class="btn ghost" type="button" id="plsX" hidden><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg><span>지금 재생</span></button></div>
+        <div class="pls-top"><b class="pls-k">PLAYLIST</b><button class="btn ghost" type="button" id="plsX" hidden title="재생목록을 닫고 크레이트로"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg><span>크레이트</span></button></div>
         <div class="pls-lists"><select id="plSel" aria-label="재생목록 고르기"></select><button class="sq" type="button" id="plNew" aria-label="새 재생목록" title="새 재생목록">+</button><button class="sq" type="button" id="plEdit" aria-label="이름 바꾸기 · 지우기" title="이름 바꾸기 · 지우기">✎</button></div>
         <div class="seg pls-tabs" role="group" aria-label="보기"><button type="button" data-v="list" aria-pressed="true"><span class="led"></span>목록 <span id="plTabN">0</span></button><button type="button" data-v="find" aria-pressed="false"><span class="led"></span>곡 찾기</button></div>
       </div>
@@ -2168,8 +2169,9 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   function applyPl() {
     const want = songMode() || !!S.plForce, was = plOn(), cp = $('cpanel');
     if (want && !was) { cp.dataset.pl = ''; if (!S.plForce) setPlView('list'); renderPlList(); renderPlRes(); }
-    else if (!want && was) delete cp.dataset.pl;
+    else if (!want && was) { delete cp.dataset.pl; if (cp.dataset.tab === 'crate') { renderCrate(); renderCList(); } }
     $('plsX').hidden = songMode();
+    const cb = document.querySelector('.tabs [data-tab="crate"]'); if (cb && cb.lastChild) cb.lastChild.textContent = want ? '재생목록' : '크레이트';
   }
   function plNow() {
     applyPl();
@@ -2230,7 +2232,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     for (const b of document.querySelectorAll('.pls-tabs button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   }
   function openPls() {
-    S.plForce = true; setTab('now'); applyPl();
+    S.plForce = true; applyPl(); setTab('crate', true);
     const L = curList(false); setPlView(L && L.items.length ? 'list' : 'find');
     renderPlList(); renderPlRes();
     if (!MOBILE && $('plsBox').dataset.v === 'find') setTimeout(() => $('plQ').focus(), 30);
