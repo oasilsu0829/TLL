@@ -14,11 +14,11 @@ html.gl.glass-fallback .amb{display:block}
 #glbg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none}
 html.gl .top{display:none}
 
-/* ---------- ink for the room (main + play bar only; dialogs keep the light theme) ---------- */
+/* ---------- ink for the room (main, play bar, and since v1.32 the dialogs · device list · pop-ups) ---------- */
 html.gl main,html.gl footer.bot,html.gl .gsb{--plinth:transparent;--warm:color-mix(in srgb,var(--ink) 6%,transparent);--chassis:transparent}
-html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--ink:#f5f5f7;--ink-2:rgba(255,255,255,.8);--muted:rgba(255,255,255,.56);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.18);
+html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot,html.gl[data-tone=dark] dialog,html.gl[data-tone=dark] .magpop,html.gl[data-tone=dark] .toast{--ink:#f5f5f7;--ink-2:rgba(255,255,255,.8);--muted:rgba(255,255,255,.56);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.18);
  --z50:rgba(255,255,255,.05);--z100:rgba(255,255,255,.08);--z200:rgba(255,255,255,.14);--z300:rgba(255,255,255,.18);--z400:rgba(255,255,255,.3);--z800:rgba(255,255,255,.3);--inv:#111;--main:var(--main-glow)}
-html.gl[data-tone=light] main,html.gl[data-tone=light] footer.bot{--ink:#1b1712;--ink-2:rgba(27,23,18,.8);--muted:rgba(27,23,18,.56);--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.16);
+html.gl[data-tone=light] main,html.gl[data-tone=light] footer.bot,html.gl[data-tone=light] dialog,html.gl[data-tone=light] .magpop,html.gl[data-tone=light] .toast{--ink:#1b1712;--ink-2:rgba(27,23,18,.8);--muted:rgba(27,23,18,.56);--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.16);
  --z50:rgba(0,0,0,.04);--z100:rgba(0,0,0,.06);--z200:rgba(0,0,0,.1);--z300:rgba(0,0,0,.14);--z400:rgba(0,0,0,.26);--z800:rgba(0,0,0,.3);--inv:#f6f1e4}
 html.gl main,html.gl footer.bot{color:var(--ink)}
 html.gl .cpanel,html.gl .bot{background:transparent!important;border:0!important;box-shadow:none!important}
@@ -134,3 +134,48 @@ html.gl .cpanel{touch-action:pan-y}
 :where(html.gl .cpanel *){touch-action:pan-y}
 /* crate sits right under the header like the mockup, not centred in the leftover height */
 html.gl .crate-view{justify-content:flex-start;padding-top:4px}
+
+.gsb .tile[hidden]{display:none}
+
+/* ---------- glass dialogs (v1.32, 2026-12-05 사용자 '설정·앨범 찾기 같은 창도 글래스모피즘으로'):
+   settings · find · crate/folder edit · pick, device list, magazine pop-up, toast.
+   Same smoked glass as the panels: frosted backdrop, album-tinted, hairline rim, inner highlight; ink follows data-tone. */
+html.gl{--dgBg:color-mix(in srgb,var(--main-glow,#2f6f8f) 12%,rgba(16,18,22,.58));--dgRim:rgba(255,255,255,.16);--dgHi:rgba(255,255,255,.10)}
+html.gl[data-tone=light]{--dgBg:color-mix(in srgb,var(--main-glow,#2f6f8f) 10%,rgba(250,248,244,.62));--dgRim:rgba(255,255,255,.55);--dgHi:rgba(255,255,255,.6)}
+html.gl dialog,html.gl .devs,html.gl .magpop{background:var(--dgBg)!important;color:var(--ink);border:1px solid var(--dgRim)!important;
+ -webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);
+ box-shadow:inset 0 1px 0 var(--dgHi),0 24px 70px rgba(0,0,0,.38),0 2px 8px rgba(0,0,0,.18)!important}
+html.gl dialog{border-radius:24px}
+html.gl dialog::backdrop{background:rgba(6,8,12,.28);-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
+html.gl .devs{border-radius:18px}
+html.gl .magpop{border-radius:20px;border-left:5px solid var(--mc,#e60012)!important}
+html.gl .magpop .mp-k{color:var(--muted)}
+html.gl .toast{background:var(--dgBg);color:var(--ink);border:1px solid var(--dgRim);border-radius:14px;-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 1px 0 var(--dgHi),0 14px 40px rgba(0,0,0,.3)}
+/* lines and headings */
+html.gl dialog .find-head,html.gl dialog h2{border-color:var(--line)}
+html.gl dialog .ar{border-color:var(--line);border-radius:12px}
+html.gl dialog .ar:hover{background:var(--z50)}
+html.gl dialog .note,html.gl dialog .res .msg,html.gl dialog .into,html.gl dialog .cd .frow{color:var(--muted)}
+html.gl dialog .note.ok{color:#4ade80}
+html.gl dialog .copy code{background:var(--z100);color:var(--ink)}
+html.gl dialog .sfxrow{color:var(--ink-2)!important}
+html.gl dialog .sfxrow input,html.gl dialog .pk-list input{accent-color:var(--main-glow)}
+/* controls: frosted chips instead of white boxes */
+html.gl dialog .btn,html.gl dialog .sq,html.gl dialog .icon-btn,html.gl .magpop .btn,html.gl .devs button{background:var(--z100);border:1px solid transparent;box-shadow:none;color:var(--ink);border-radius:12px}
+html.gl dialog .btn:hover:not(:disabled),html.gl dialog .sq:hover:not(:disabled),html.gl dialog .icon-btn:hover,html.gl .magpop .btn:hover,html.gl .devs button:hover{background:var(--z200)}
+html.gl dialog .btn.dark,html.gl dialog .ar .btn.in,html.gl .magpop .btn.dark{background:var(--ink);color:var(--inv);border-color:transparent}
+html.gl dialog .btn.dark:hover:not(:disabled),html.gl .magpop .btn.dark:hover{background:var(--ink);opacity:.88}
+html.gl dialog .btn.del{color:#f87171}
+html.gl .devs button{background:transparent}
+html.gl dialog input[type=text],html.gl dialog input[type=search],html.gl dialog select{background:var(--z50)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px!important}
+html.gl dialog input::placeholder{color:var(--muted)}
+html.gl dialog select option,html.gl dialog select optgroup{color:#111;background:#fff}
+html.gl dialog .seg{background:var(--z100);border-color:transparent;box-shadow:none;border-radius:12px}
+html.gl dialog .seg button{border-radius:9px}
+html.gl dialog .seg button[aria-pressed=true]{background:var(--z200);color:var(--ink);box-shadow:none}
+html.gl dialog .pk-list label:hover{background:var(--z50)}
+html.gl dialog .pk-list h3{color:var(--muted)}
+html.gl .magpop p{color:var(--ink-2)}
+html.gl .magpop small{color:var(--muted)}
+html.gl .magpop #mpOpen{background:var(--ink);color:var(--inv);border-color:transparent}
+html.gl .magpop #mpLater{background:var(--z100);color:var(--ink);border-color:transparent}

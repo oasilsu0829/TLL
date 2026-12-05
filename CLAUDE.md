@@ -167,6 +167,11 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 확인: 로컬 정적 서버 + Playwright(swiftshader) Deck3D.drop으로 재생·멈춤·관찰 모드, 다음 판(Kind of Blue)은 보통 검은 판, 오류 0. 실제 폰·패드 성능 미확인
   - v1.32.1 라벨(사용자 '하우스커버에는 오아시스 로고를 포함해서 검정색으로'): label.js isOasisMG → 양식 oasis(검정 #0b0b0c 바탕 · 흰 상자 안 검은 소문자 oasis(Archivo Black, FONT_CSS에 추가) · (WHAT'S THE STORY) MORNING GLORY? · 면·rpm·카탈로그 · 곡 5 · 둘레 글). 인쇄 전 자리 표지 houseFill도 검정(deck3d paintLabel)
   - v1.32.2 로고(사용자가 로고 그림을 보냄): 흰 테(높이의 6%) · 검은 속 · 흰 기울임(transform -0.2) Archivo Black + 획 두께(stroke 높이의 5%) 소문자 oasis, 상자 비율 2.3:1
+- v1.33.0(2026-12-05 사용자 '플레이리스트 윈도우를 크레이트 위치로, 지금 재생 윈도우 추가, 크레이트 윈도우 삭제 — 플레이리스트 기능을 쓰는 동안만 · 설정·앨범 찾기 같은 창도 글래스모피즘으로')
+  - 재생목록 모드(cpanel[data-pl])에서 지금 재생 탭 = 원래 지금 재생(.np, 앨범 트랙 목록 strip.b만 숨김), 크레이트 탭 = .pls(크레이트 보관함·크레이트·cstrip2 숨김). 위 '재생목록이 지금 재생 칸 안' 설명은 v1.31 것
+  - 탭 단추 글자 '크레이트' → '재생목록'(applyPl). 사이드바: Crate 타일 숨김, Playlist 타일이 크레이트 탭일 때 현재 표시(skin.js syncSide, data-pl 관찰). openPls = plForce + 크레이트 탭. #plsX = '← 크레이트'(강제로 연 경우만, 끄면 크레이트로)
+  - 글래스 창(skin.css 끝): dialog 전부(설정·찾기·크레이트/폴더 편집·넣기) · .devs · .magpop · .toast = --dgBg(앨범 색 섞인 연기 유리, 톤마다) + blur 30px + 테·안쪽 빛. 톤 변수(--ink 등) 묶음에 dialog·.magpop·.toast를 더함. 버튼·입력·seg는 서리 칩(--z100), 검은 단추 = --ink/--inv
+  - 확인: 로컬 Playwright(가짜 Spotify, 1180×820 · 390×844): 곡 모드 지금 재생 탭·재생목록 탭·앨범 문맥에서 크레이트로 복귀, 설정·찾기 창 화면. 실기기 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조

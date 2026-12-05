@@ -109,7 +109,9 @@ sb.addEventListener('click', (e) => {
   setTimeout(() => { ({ pl: () => $('plsBtn').click(), mag: () => $('magBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
 });
 function syncSide() {
-  const t = cp.dataset.tab; sb.querySelectorAll('.tile[data-go]').forEach((x) => x.setAttribute('aria-current', String(x.dataset.go === t)));
+  const pl = cp.dataset.pl != null, t = pl && cp.dataset.tab === 'crate' ? 'pl' : cp.dataset.tab; // 재생목록 모드: 크레이트 자리 = 재생목록, Crate 타일은 숨김
+  sb.querySelectorAll('.tile[data-go]').forEach((x) => x.setAttribute('aria-current', String(x.dataset.go === t)));
+  sb.querySelector('.tile[data-go=crate]').hidden = pl;
   $('gCrN').textContent = ($('clN') && $('clN').textContent) || '';
   const pn = $('plTabN'); $('gPlN').textContent = pn && pn.textContent !== '0' ? pn.textContent : '';
   $('gMagDot').hidden = !$('magBtn').querySelector('.magdot'); $('gJamDot').hidden = !$('jamBtn').querySelector('.jamdot');
@@ -118,6 +120,7 @@ function syncSide() {
   $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^기기$/, '');
 }
 syncSide(); setInterval(syncSide, 1500);
+new MutationObserver(syncSide).observe(cp, { attributes: true, attributeFilter: ['data-pl'] });
 
 let sbp = 0, sbv = 0, sbT = 0, drag = null, lastTap = null;
 // 두 번 눌러 열 때: 두 번째 탭의 click이 손가락 밑으로 미끄러져 들어온 사이드바 타일(주로 Weekly)에 떨어져 바로 이동하던 것 → 그 탭의 click·dblclick을 버림
