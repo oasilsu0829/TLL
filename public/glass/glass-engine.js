@@ -388,7 +388,7 @@ function create(canvas, opt = {}) {
   function frame(now) {
     if (!running) return; requestAnimationFrame(frame);
     const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
-    if (document.hidden || !gl || E.lost) return;
+    if (document.hidden || !gl || E.lost || E.paused) return;
     // springs: environment + shapes
     const g = E.globals; let moving = false;
     const lerpK = Math.min(1, dt * 2.2);

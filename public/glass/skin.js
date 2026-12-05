@@ -120,6 +120,9 @@ function syncSide() {
   $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^기기$/, '');
 }
 syncSide(); setInterval(syncSide, 1500);
+/* LP 전체화면(body.lpfull): 턴테이블이 화면을 덮는 동안 유리 배경은 안 보이니 그리지 않고, 열린 사이드바는 닫는다 */
+new MutationObserver(() => { const f = body.classList.contains('lpfull'); if (f === !!E.paused) return; E.paused = f; if (f) { if (sbT) setSB(false); } else E.invalidate(); })
+  .observe(body, { attributes: true, attributeFilter: ['class'] });
 new MutationObserver(syncSide).observe(cp, { attributes: true, attributeFilter: ['data-pl'] });
 
 let sbp = 0, sbv = 0, sbT = 0, drag = null, lastTap = null;

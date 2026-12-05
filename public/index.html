@@ -3518,6 +3518,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (e.key === 'Escape' && !$('devs').hidden) { $('devs').hidden = true; $('devBtn').setAttribute('aria-expanded', 'false'); return; }
     if (document.querySelector('dialog[open]') || e.target.matches('input, select')) return;
     if (window.Deck3D && Deck3D.digging && Deck3D.digging()) return; // 카드덱(디깅) 중엔 덱이 키를 씀
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // Cmd+P(인쇄)·Ctrl+N이 곡을 넘기던 것
+    if (/\b(jamming|magon)\b/.test(document.body.className)) return; // 잼·잡지가 키를 씀(스페이스가 두 번 눌린 셈이 돼 재생이 도로 멈췄음)
     if (e.key === ' ') { e.preventDefault(); toggle(); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); flip(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); flip(-1); }
@@ -3887,14 +3889,21 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       document.body.classList.toggle('lpfull', v); btn.setAttribute('aria-pressed', String(v)); meta(); poke();
       $('fullUse').setAttribute('href', v ? '#i-fsx' : '#i-fs'); btn.setAttribute('aria-label', v ? '전체화면 나가기' : '전체화면 · 가사');
       if (v || lyr) lyrics().then((L) => L.show(on())).catch(() => { if (on()) toast('가사 화면을 불러오지 못했습니다'); });
-      if (v) { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
-      else { document.body.classList.remove('lpidle'); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+      // 아이패드 사파리 16.4 전은 webkit 접두어만 있다(아이폰은 둘 다 없음: 화면 안에서만 덮음)
+      if (v) { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!fsEl() && req) { try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch {} } }
+      else { document.body.classList.remove('lpidle'); const ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (fsEl() && ex) { try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch {} } }
     }
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
     btn.addEventListener('click', () => set(!on()));
-    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && on()) set(false); });
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!fsEl() && on()) set(false); });
     addEventListener('keydown', (e) => {
       if (e.target.closest && e.target.closest('input,textarea,dialog')) return;
       if (window.Deck3D && Deck3D.digging && Deck3D.digging()) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl/Cmd+F(찾기)가 전체화면을 켜던 것
+      // 잼·잡지가 화면을 덮고 있을 땐 F가 그 밑 턴테이블을 전체화면으로 만들지 않게
+      if (!on() && /\b(jamming|magon)\b/.test(document.body.className)) return;
       if (e.key === 'f' || e.key === 'F') set(!on());
       else if (e.key === 'Escape' && on()) set(false);
     });
