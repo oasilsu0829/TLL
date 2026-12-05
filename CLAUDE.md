@@ -9,7 +9,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 2026-11-13 Sabathia `jarvis-db`에서 음악 데이터(music · music.cid · music.owner · music.u.*)를 한 번 복사했고(settings `tll.copied`), 사용자가 크레이트 확인 후 연결(OLD binding·copyOld)을 지웠다. 이제 Sabathia와 공유하는 것 없음
 - 인증: Sabathia의 API_TOKEN은 쓰지 않는다. 서버는 X-Spotify(액세스 토큰)로 /me를 확인한다. Client ID 바꾸기(PUT /api/music/cid)는 주인 계정만
 - Spotify 대시보드 Redirect URIs: `https://tll.oasilsu0829.workers.dev/` 와 `https://tll.oasilsu0829.workers.dev/deck/`
-- 옮기기: Sabathia `/music/`이 처음 한 번 그 기기의 `music.*`·`mag.*`(로그인 토큰 제외)를 `#from=<base64url JSON>`에 담아 보낸다 → `public/shell.js`가 여기 없는 키만 채우고 주소에서 지운다. Sabathia `/deck/…`·`/music/<파일>`은 이쪽으로 301
+- 옮기기: Sabathia `/music/`이 처음 한 번 그 기기의 `music.*`·`mag.*`(로그인 토큰 제외)를 `#from=<base64url JSON>`에 담아 보낸다 → `public/shell.js`가 여기 없는 키만 채우고 주소에서 지운다(v1.34.0부터 `music.*`만 받음). Sabathia `/deck/…`·`/music/<파일>`은 이쪽으로 301
 - 로고 T/L/L(2026-11-13): 앱 아이콘은 `scripts/tll-icon.html`의 4안(A 명판 · B 판 라벨 · C 계단 · D 각인) 중 D(각인, 2026-11-13 사용자 선택). 바꾸기 `node scripts/tll-icon.cjs <안>`. 화면 글자·3D 각인·명판·라벨·붐박스 상표·Spotify 기기 이름(DEV)도 T/L/L
 - 포인트 색(2026-11-13): 처음엔 바하마 블루 #026395로 통일했다가 같은 날 사용자 요청으로 '앨범 표지 색 따라가기'로 되돌림. 앨범이 바뀌면 applyAmb()가 배경(.amb)과 함께 accentOf(표지 대표색 중 채도 가장 높은 색)로 `--main`(L 34%, 흰 바탕 글자) · `--main-glow`(L 60%, 불빛)를 바꾸고 Deck3D.setAccent로 3D 카트리지·노브 표시·램프·후광도 바꾼다. 흑백 표지·색 못 뽑음·앨범 없음이면 바하마 블루. `--red`는 지우기·경고에만. 그대로 둔 빨강: 잼 REC, RCA 케이블, 클립보드 여백 줄, 잡지 자체 색
 - 친구용 버그 수정(2026-11-17, v1.12.1, 로컬 Playwright + 가짜 Spotify로 확인): 폰에서 기기 목록(.devs)이 오른쪽 화면 밖으로 나가 화면이 흔들림 → 760px 이하는 오른쪽 맞춤, Esc로 닫힘 · 개발 모드 User Management에 없는 계정은 Spotify가 403(글자 본문)을 줘서 '재생할 기기가 없습니다'로 보였음 → api()가 알아보고 ERR.UNREG(설정 창에도), 서버 /me 확인도 403 · 친구는 로그인할 때마다 서버 Client ID(fetchCid(true), 주인이 바꾸면 예전 값으로 계속 실패하던 것) · 잼 링크(#jam)로 와서 로그인하면 돌아올 때 #jam 유지(music.pkce.h) → 바로 참가 · 손님 창 '내 잼 새로 시작'은 서버 잼(하나뿐)을 덮어써 주인 잼을 끊었음 → 'Spotify로 로그인하고 같이 듣기'로 바꿈 · 동기화 오류 문구의 Sabathia '일정 앱 토큰' 안내 지움
@@ -175,7 +175,13 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
 - v1.33.1(2026-12-05 사용자 'T/L/L 전체화면 버그 수정 및 버그 찾고 수리 후 배포'): skin.css 가로 화면 고정 칸(html.gl .deckp left·right·bottom·transform)이 index.html body.lpfull .deckp(inset 0)를 이겨 전체화면이 칸 크기로 남았음 → skin.css 끝 html.gl body.lpfull .deckp로 덮음, 전체화면에선 .gsb·.gedge·.gscrim·.magpop 숨김, .toast z 350. skin.js가 lpfull 동안 E.paused(엔진 frame 건너뜀) · 사이드바 닫음. 전체화면 요청은 webkit 접두어도
   - 키: 앱 keydown(스페이스·화살표·Enter·/·N·P)은 Ctrl/Cmd/Alt와 body.jamming·magon이면 무시(잼 스페이스가 jam.js와 둘 다 돌아 재생/정지가 서로 지웠음), 전체화면 F도 같음
   - 확인: 로컬 정적 서버 + Playwright(swiftshader, 로그인 없음) 1180×820 · 390×844 · 820×1180에서 전체화면 덮음·나가기·3초 뒤 lpidle·넘김, npm test. 실기기 미확인
-- 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
+- v1.34.0(2026-12-05 사용자 '매거진 기능 지워줘, 그리고 베젤 디자인처럼 세부적인 디테일들 하나하나 전부 잡아줘')
+  - 잡지 삭제: index.html #magBtn·#magPop·신간 팝업·magList/magDot·logPlay(music.plays)·MusicCore findMagLp/magSaved/magPull, magFold/magOut → docFold/docOut(디깅만), skin.js Magazine 타일, merge.js cleanMag/mergeMag(이제 mag 칸은 버림), shell.js #from=은 music.*만 + mag.*·music.plays 한 번 지움. JAM 점 CSS(.jamdot)는 잡지 점 규칙과 같이 있다가 순서 탓에 포인트 색이었음 → 초록
+  - 다듬기(skin.css 끝 '디테일 다듬기 v1.34.0' 묶음): 턴테이블 칸 베젤(1px 빛 테·안쪽 하이라이트·깊은 그림자, 모서리 --rad 22px), 가로 화면 칸 사이 간격 통일, 지금 재생 칸(.np는 container-type inline-size + 자기 --s, 표지 최대 320px, 빈 공간 없이 트랙 목록이 칸 끝까지 + 아래 흐림 mask), .strip.b nowrap(목록이 둘째 열로 새던 것), SIDE 머리 대비, 재생 중 곡 번호 자리 막대(.eq, 움직임 줄이기면 멈춤), #npDev 기기 칩(초록 점), 기기 목록 .devs 오른쪽 맞춤, 폴더 카드 머리 오른쪽 28px(✎ 자리)·좁으면 레이블 숨김·빈 폴더 점선 띠, 대화상자 닫기 단추 36px 하나로·포커스 테 옅게, 체크박스 accent
+  - 메뉴 단추 .gmenu(skin.js, .deckp .stage 왼쪽 위, 전체화면 단추와 짝): 사이드바 열기, JAM·Weekly·Daylist 새 소식 점. 가장자리 흰 손잡이(.gedge::after)는 숨김(끌기·두 번 누르기는 그대로). 사이드바가 막 닫힌 400ms 안 클릭은 무시(sbClosedAt). 사이드바 JAM 점은 #jamDot을 따라감(전엔 늘 켜짐)
+  - 폰·세로: 재생 바를 서리 유리(backdrop blur 26px)로(뒤 트랙 목록 글자가 비쳐 겹쳤음), 트랙 목록은 안쪽 스크롤 없이 다 펼침, 칸 모서리 20px. 사이드바를 열어 오른쪽 칸이 330px 이하면 하트를 접음(@container cpanel)
+  - 확인: 로컬 정적 서버 + Playwright + 가짜 Spotify(1180×820 · 390×844 · 820×1180, 로그인/로그아웃, 설정·찾기·기기·크레이트·사이드바·전체화면), npm test. 실기기 미확인. 남은 것: 전체화면에서 먼지 덮개 위쪽이 잘림, 로그아웃 상태 'Spotify 연결 안 됨'이 칸과 재생 바에 두 번
+- 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기(mag 칸 버림), test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
 ```
@@ -186,7 +192,7 @@ public/sw.js        캐시 먼저 + 뒤에서 갱신. /version.js?check 는 항�
                     업데이트 확인(shell.js, 2026-11-16): 열 때 3초 뒤·돌아올 때(10분 간격)·30분마다 /version.js?check 와 비교. 새 버전이면 위쪽 띠(notes 3줄, 나중에 = tll.skip에 그 버전 저장). '업데이트' = reg.update() → 새 워커 설치·활성화(controllerchange) → 다시 열기, 8초 넘으면 새로고침. 열린 모달이 있으면 그 안에 popover로 띄운다. 설정 창 '버전 … · 최신 / 새 버전 있음' + 업데이트 확인 버튼. Shell.version · Shell.checkUpdate · Shell.update
 public/lyrics.js    전체화면 가사(LRC 읽기·지금 줄 따라가기). 처음 전체화면 켤 때 import
 public/merge.js     크레이트 합치기(화면·서버 공용). 예전 /music/mag/sleeves/ 그림 경로는 /mag/sleeves/로 바꾼다
-public/3d · jam · mag · deck   턴테이블 3D(deck3d.js) + 황동 실린더 전축(phono.js) · 잼 · 잡지 · 친구용 매니페스트·아이콘
+public/3d · jam · deck   턴테이블 3D(deck3d.js) + 황동 실린더 전축(phono.js) · 잼 · 친구용 매니페스트·아이콘 (mag/sleeves는 예전 부록 그림만)
 src/index.js        라우터(/deck/, 예전 /music/… → 새 경로 301, /api/music/*)
 public/dig/          디깅(table.js 턴테이블 장면 안 카드덱·화면 · data.js 취향·판 찾기·Last.fm/ListenBrainz · tagx.js 태그·씨앗 고르기 · engine.js·atlas.js 장르 지도(키 없을 때)) · src/lastfm.js 프록시 · src/tags.js 아티스트 태그(MusicBrainz, /api/music/tags)
 src/music.js        음악 API · src/util.js 테이블 준비(settings, jam_q) · src/lyrics.js 가사(LRCLIB · NetEase 프록시, /api/music/lyrics)
@@ -271,30 +277,8 @@ public/       음악 (MUS-09, 2026-11-11). Spotify 플레이어. Stitch 시안 "
                       p(황제펭귄, 사용자 요청: Penguin Lifter처럼 실제 같은 모습·눈 안 보임, 이름 p, 성격 '지 맘대로', 행동 과장): 회전체 몸 + 정점 색(검은 등·흰 배·노란 가슴·주황 귀 무늬), 긴 부리, 납작한 날개. sea.js 상태 기계 — dance(크게 까딱)·wander(뒤뚱)·slide(배로 미끄럼)·stare(바다 보기)·preen·sleep(Z, 음악에 깸)·sulk(등 돌림), 무작위로 바뀜
                       혼자(5분 넘게 친구 곡 없음)이고 지금 곡이 마지막이면 잼 안 아티스트(없으면 cur.seed)로 곡을 찾아 넣음(곡마다 한 번, 공중제비 'add'). 남이 넣은 곡은 25초 지나면 1/7 확률로 라디오까지 걸어가 쪼아서 FF(penguinSkip, 곡마다 한 번, 마지막 곡·p 곡은 안 넘김). p를 누르면 무시·꽥·벌러덩 중 하나(poke). 말풍선(penguinAt) + 꽥 소리. J카드에 'p'(music.jam.peng에 uri)
                       index.html이 window.MusicCore(api·toast·LS·targetDevice·state·poll·saveJam·relogin)를 넘겨준다. 효과음은 jam.js 안 합성(music.sfx 따름): 스위치·핀 조명·문·꽂힘·건반·감기·펜
-public/mag/   잡지 MAG (2026-11-13). 위 줄 MAG 버튼 → mag.js(처음 누를 때 import). 화면 전체를 덮는 겹 하나를 Shadow DOM으로 그림(앱 CSS와 안 섞이게)
-                    - (2026-11-13 사용자 요청) 우편함 탭은 없앰. 신간은 음악 앱을 열 때 팝업(#magPop: 신간 도착 · 지금 뜯기 / 나중에 = mag.later 12시간). 안 연 호는 책장에 비닐째 NEW로 꽂혀 누르면 상자부터. mag.js openIssue(id)
-                    - 상자(안 연 호) → 테이프를 가로로 그어 자르기 → 비닐을 가로로 그어 찢기 → 한 장씩 넘겨 읽기 → 마지막 장 부록 싱글(비닐에 싸여 테이프로 붙음)
-                    - 책장: 읽은 호가 출판사별 선반에 꽂힘(표지는 지면 HTML을 그대로 작게 그림), 누르면 바로 펼침. 저장 mag.opened {id: 시각}, mag.page {id: 넘긴 장}
-                    - 지면 = issues/<id>/issue.html (펼침마다 <template class="sp">, 이미지 파일 같은 폴더). 펼침을 두 배 폭으로 그리고 반쪽씩 보여 줘서 넓은 화면은 두 쪽 펼침, 폰은 한 쪽씩
-                    - 목록 issues/index.json (id, 잡지, 호, 날짜, 출판사, 색, crate{id,name,o}, tracks[{t,a}] = 부록 싱글 순서). 헤더 MAG 버튼의 빨간 점 = 안 연 호
-                    - 부록은 호마다 큰 싱글 한 장(그 호의 곡 전부 + 라이너 노트 쪽). 누르면 테이프가 떨어지고 곡을 찾아 비공개 Spotify 플레이리스트 '<잡지> <호>'를 만들어(mag.pl[id]에 기억, 실패하면 곡 목록만 재생) 플레이리스트로 재생(MusicCore.playAlbum), 출판사 크레이트(c-pub-drop/fb/cy/mo)에 꽂음(MusicCore.addToCrate)
-                    - 부록 LP(2026-11-13 사용자 요청): 싱글을 12인치 LP로. 투명 비닐(PVC) 커버 너머 검은 판이 보이고 비닐에 잡지사 시그니처(제호·줄임 마크·대표색)가 인쇄됨
-                      그림 mag/sleeves/<mag>.webp(커버 800px) · <mag>-l.webp(판 라벨). 원본 scripts/mag-sleeves.html, 다시 뽑기 node scripts/mag-sleeves.cjs <출력 폴더>(Playwright, png → webp)
-                      지면: mag.js lp12()가 .single7.bigs 안에 커버 그림을 끼움(테이프는 그대로). 크레이트 항목 = k 'pl' + m(잡지 키) + img(/music/mag/sleeves/…, merge.js가 이 경로만 허용)
-                      m이 있으면 클립보드가 아니라 LP: 크레이트에 커버 그림, 판 갈기는 앨범 슬리브 모션(slam 아님), 3D 판 라벨은 잡지사 라벨 그림 그대로(deck3d lblSrc, 글자 안 얹음)
-                      부록 그림도 7인치 싱글로(같은 날 사용자 요청): mag-sleeves.html 기본이 7인치(label7: 큰 구멍을 피해 위·아래 띠에 글자, 45 RPM, '부록 싱글'), 예전 LP는 ?size=12. 화면 글자 '부록 LP' → '부록 싱글'
-                      턴테이블 위에선 7인치 싱글(2026-11-13 사용자 요청: 실제 싱글 크기): deck3d kindOf(L.m) = SINGLE(반지름 0.35 = 12인치의 7/12, 그룹 scale, 라벨 크게, 가운데 큰 구멍 + 노란 45 어댑터 그림), 슬리브도 7¼인치. 내려앉으면 45 rpm 불 + 뒤 구석 어댑터 숨김(kindOn), 톤암·홈 빛·잡기 반지름은 지금 판 종류(recK). 지면 그림은 그대로 LP 비닐 커버
-                      겹침 버그(같은 날): 판 갈기 도중 또 갈면(잡지가 열려 3D가 멈춘 동안 특히) 옛 판이 장면에 남아 새 판과 겹쳤음 → D.drop이 옛 판을 이어받아 사라지게, 내려앉을 때 장면에 남은 판을 치움
-                    - 33⅓은 유저마다 다름(2026-11-13): index.json에 dynamic: true면 issue.html은 CSS만 쓰고 지면은 mag/m33.js build(MusicCore)가 만든다. 호 id = mo-YYYY-MM(달마다 새 호)
-                      재료: /me, /me/top/tracks·artists(short_term), /me/player/recently-played, 이 기기 재생 기록 LS music.plays(index.html logPlay: poll 때마다 날짜별 곡 초·횟수·시간대, 62일 보관, 한국 시각. 앱이 열려 있을 때만 쌓임)
-                      지면: 표지(앨범 표지 4장 원본 그대로 · 이름 · 청취 시간) · 편지·목차 · TOP 20 + 1위 · 언제 듣나(히트맵) + 아티스트 다섯 · 허세 카드(최대 6장, 카드마다 근거 숫자) · 부록(TOP 5 싱글)
-                      권한 user-top-read·user-read-recently-played를 SCOPES에 더함 → 예전 토큰은 지면에 '다시 로그인' 버튼(data-act=relogin)
-                    - 뜯은 기록 동기화(2026-11-13 사용자 '한 번 뜯어도 기록이 안 됨, 싱글이 계속 추가됨'): mag.opened·mag.pl이 기기마다 localStorage에만 있어서 다른 기기·홈 화면 앱에서 또 새 호로 뜨고, 부록을 누를 때마다 Spotify 플레이리스트를 새로 만들어 크레이트에 또 꽂혔음
-                      → 크레이트 계정 문서에 mag { opened, pl }를 같이 실음(merge.js cleanMag/mergeMag: opened 합집합, pl 먼저 만든 것). index.html magFold/magOut가 LS ↔ doc.mag, mag.js는 뜯거나 부록을 만들면 MusicCore.magSaved(), 잡지 열 때 magPull(최대 3초). 신간 팝업은 첫 동기화(최대 6초)를 기다린 뒤 고름
-                      부록 재사용: 이 기기 기록 → 크레이트에 꽂힌 같은 LP(MusicCore.findMagLp, 잡지 키 + 이름) → 내 Spotify 플레이리스트 중 같은 이름('<잡지> <호> 부록') → 그때만 새로 만듦. 크레이트의 같은 잡지·같은 이름 LP는 clean()이 한 장만 남김(이미 겹친 것도 정리). 비닐 뜯는 동안 넘김 화살표(#prev/#next)를 숨김(마우스 기기에서 양끝을 가렸음)
-                    - 첫 호 4권: Drop Vol.01(U2), feedback vol.01(Kings of Leon), Cypher Vol.01(Aesop Rock & Blockhead), 33⅓(유저별 자동, 정적 mo-00은 CSS만). 사진은 Flickr CC(Openverse 경유), 저작자는 각 호 판권 쪽
-                    - 편집 방침·성격·로직: docs/magazine/ (editorial-logic.md, mags/*.md 바이블, logo-prompts.md). 시안 원본은 docs/magazine/issues/
-                    - 지면 만드는 법(지금은 수작업): 세션 스크래치에서 HTML 시안 → 이미지 data URI를 파일로 빼고 펼침을 template으로 감싸 issue.html. 다음 단계는 예약 편집 세션이 자동으로
+public/mag/   잡지 MAG(2026-11-13~12-05)는 v1.34.0에서 지움(사용자 요청). 남은 것: mag/sleeves/*.webp(크레이트에 이미 꽂힌 부록 싱글의 커버·라벨 그림) · 크레이트 항목 m(잡지 키)·img(/mag/sleeves/…)과 deck3d kindOf(L.m) 7인치 싱글 · merge.js의 같은 잡지 LP 한 장만 남기기.
+                    지운 코드·지면·발행 시스템(docs/magazine, scripts/mag-*, .claude/skills/mag-issue, mag.js·m33.js·issues·serials.json)은 git 69eae4d에 있음. 계정 문서의 mag 칸은 clean()이 버림, 이 기기 mag.*·music.plays는 shell.js가 한 번 지움
                     - 친구 접속 손봄(2026-11-13): 크레이트는 Spotify 계정마다 따로(LS music.crates.<id>, 서버 k='music.u.<id>', 요청에 X-Spotify 토큰 → 서버가 /me로 확인). 로그인 전엔 동기화 안 함
                       예전 공유 문서 k='music'은 처음 동기화한 계정이 가져감(k='music.owner'). 그 계정 기기의 예전 LS music.crates는 합치고, 다른 계정 기기는 버림
                       잼 손님: 친구는 /music/#jam(또는 JAM 버튼, 초록 점 = 열린 잼)에서 jam/guest.js 창으로 곡을 보냄(로그인 없으면 '곡 이름 · 가수' 글자나 Spotify 링크). 서버 대기열 jam_q → 호스트 jam.js pullGuests()가 4초마다 가져가 자기 토큰으로 넣고 done. 셋리스트·지금 곡은 publish()로 k='music.jam'(8시간 지나면 끝난 것). 넣은 사람 이름은 music.jam.guests[uri]. 검증 test/music-api.mjs
@@ -317,46 +301,6 @@ public/mag/   잡지 MAG (2026-11-13). 위 줄 MAG 버튼 → mag.js(처음 누�
                     - 싱글 7인치(2026-11-13 사용자 요청: '싱글로 분류돼 있으면 싱글로'): Spotify album_type 'single'(EP 포함) 앨범 + 잡지 부록 = isSingle(a). 종류는 LS music.atype {id: 's'|'a'}(찾기 결과 toAlbum · 지금 곡 render · 크레이트에서 모르는 것은 fillTypes가 /albums?ids= 20장씩, 막히면 한 장씩)
                       보이는 곳: 3D 판(Deck3D drop/prebuild/setLabel에 single → deck3d kindOf), 크레이트 .lp.s7(작은 슬리브, 밑을 받쳐 올림), 지금 재생 .np.s7(0.6배 · 큰 라벨 · 큰 구멍), 정보 쪽지 '7" 싱글', '이 싱글 듣기'
                     - UI 정리(2026-11-13 사용자 요청: 버튼이 많음): 턴테이블 위 줄(셔플·반복·조명·전체화면·SPOTIFY CONNECT·기기 표시)을 없앰. 셔플·반복은 아랫줄 이전/다음 양옆 아이콘(.sq.ghost, 켜지면 포인트 색 + 점, 한 곡 반복은 1 표시), 전체화면은 턴테이블 칸 오른쪽 위 아이콘, 기기는 아랫줄 기기 단추만
-## 잡지 개편 계획 (2026-11-13 논의. 같은 날 사용자 '첫 시험 호를 만들어줘' → feedback vol.02로 실행, 아래 '개편 첫 시험 호')
-- 목표: '진짜 연재 수준'의 글과 실제 잡지 수준의 디자인. 지금 Vol.01도 만족하지만 그 이상을 원함
-- 글 방향(사용자 결정): 신곡은 Claude가 추천하고 그 아티스트를 깊게 해설하는 것만. 앨범 평가·점수는 하지 않음(Claude는 음악을 들을 수 없음 → 들은 척 금지)
-- 연재 수준의 조건(합의한 안): 공개 인터뷰·다큐·기사·크레딧 교차 취재(인용은 출처 + 짧게), 기사 뼈대(장면으로 여는 첫 문단 → 왜 지금 → 전개 → 되돌아오는 끝), 형식 바꾸기(인물 탐구·에세이·한 곡 해부·연표·지도·공개 인터뷰 재구성), 잡지마다 고정 필진 1~2명(문체·버릇 고정), 호를 넘는 연재 코너(회차·지난 회 잇기·다음 회 예고), 편집부 기억 파일(지난 점수·다룬 아티스트·연재 진행·예고), 초고 → 사실 확인 → 편집장 재작성, 특집 6천~1만 자
-- 참고 매체(사용자: 실제 잡지·평론 사이트 참고): Drop = Pitchfork·The Quietus·The Wire·IZM / feedback = Rolling Stone·The New Yorker 장문·Stereogum·weiv / Cypher = 리드머·HipHopDX·Pitchfork 랩 특집 / 33⅓ = 33⅓ 책 시리즈 형식. 문장은 베끼지 않고 쓰는 방식만
-- 읽기(사용자: '지금 잡지가 읽기 조금 어색'): 지면(디자인, 넘겨 봄) + 읽기 모드(본문 덩어리·'▶ 계속' 누르면 지면 위로 올라오는 큰 글씨 한 단 스크롤, 그 잡지 글꼴·색, 끝에서 다음 기사). 화면용 판형(폰 세로·태블릿 가로, 펼침 반 자르기 그만). 본문 기준: 폰 최소 16px · 한 줄 30~38자 · 줄 간격 1.7 · keep-all
-- 디자인 수준(솔직히 말한 것): 타이포·판짜기 8~9할, 데이터 그래픽은 그 이상, 사진 지면 6~8할(사진이 변수 → 사진 약한 아티스트는 타이포·일러스트 표지로), 손맛은 흉내 수준
-- 손맛·사진 재료: 핀터레스트 사진은 쓰지 않음(저작권, 공개 주소) → 분위기 참고용으로만. 재료는 Smithsonian Open Access(CC0) · NYPL 퍼블릭 도메인 · 미국 의회도서관 · The Met/레이크스 오픈 액세스 · Rawpixel 퍼블릭 도메인 · Unsplash/Pexels · Openverse. 인쇄 실수 흉내(리소 판 어긋남·망점·복사기 질감·비뚤어진 붙임), 콜라주 규칙. 손글씨는 사용자가 찍어 주면 편집장 표식으로(선택)
-- AI 이미지는 일러스트·질감·추상 그래픽에만. 실존 아티스트 얼굴·공연 사진처럼 보이는 것은 만들지 않음
-- 커넥터: Adobe 연결됨(2026-11-13, 로그인 계정). 쓸 수 있는 것 = 사진 보정·배경 따기·망점·그레인·색 처리(Photoshop/Lightroom), 벡터화, Adobe Fonts 찾기·키트, Adobe Stock 무료 검색. 이 환경에선 생성형 AI(이미지 생성·생성형 채우기)는 안 됨(바깥으로 늘리기만). Unsplash는 연결했다고 했으나 세션에 아직 안 보임 → 새 세션에서 확인. Canva 연결됨(보조). Figma 보류
-- 다음 순서: 참고 매체 조사·분석 문서 → 시험 원고 2~3편(같은 아티스트, 형식 다르게) + 지면·읽기 모드 시안 + 실제 지면과 나란히 비교 → 사용자 선택 → 필진·연재·편집 규칙 문서 → 그 뒤 시스템(예약 편집 세션, PR 검수 후 발행)
-- 사용자는 '독자이고 싶다'(2026-11-13): 편집 결정은 Claude가 한다. 시안을 고르게 하지 말고 완성된 호를 내놓을 것(결과에 대한 의견만 받음)
-- Claude가 정한 것: 발행 = 한 주에 한 권씩 돌아가며(1주 Drop 금 · 2주 feedback 월 · 3주 Cypher 수, 33⅓은 매달 자동). 특집 7천 자 안팎 + 짧은 꼭지 4~6개. 첫 시험 호 = feedback(밴드 아티스트 해설은 장문에 가장 잘 맞음), 아티스트는 그 주 신보를 조사해 Claude가 고름
-- 더 붙이면 좋은 커넥터: Melon(국내 차트·아티스트·뮤직스토리, Cypher 국내 취재), Spotify 커넥터(신보·트랙 확인). Unsplash는 새 세션에서 확인. Viberate는 유료라 보류
-
-## 개편 첫 시험 호 — feedback vol.02 (2026-11-13)
-- 커버 브레인스토리 [Shoebox Days](11/13 Big Crown, 롱비치 작업실 '슈박스'에 바치는 EP). 점수 없음. 커버 스토리 약 6,400자 + 편집장의 글 · 이번 주 밴드(웨이브스·앤벌린) · 이 판과 어울리는 밤 · 새 연재 '방' 1회(빅 핑크) · 앞줄(신인 두 팀: 잔물결·아이우에오, 출처 2곳 기준으로 세 팀 못 채움) · 공연 소식 · 편집 노트(출처 31곳) · 부록 LP 11곡
-- 판형 2(index.json `fmt: 2`): issue.html에 쪽마다 `<template class="pg">`(2:3), 기사 본문 `<template class="art" data-id data-title>`. 폰은 한 쪽씩, 820px 이상은 표지 한 쪽 → (1,2)(3,4)… 두 쪽 펼침(반 자르기 없음). 예전 호(sp 펼침)는 그대로 열림
-- 읽기 모드(mag.js openReader): 지면의 `[data-read=기사][data-at=문단]`(▶ 계속 읽기) 또는 위 줄 '본문 읽기'(지금 쪽의 data-art) → 아래에서 올라오는 한 단 스크롤. 폰 17px · 700px 이상 19px, 줄 간격 1.7, 최대 36em(태블릿 한 줄 약 34자), keep-all. 끝에 '다음 기사'. Esc·'지면으로'로 닫힘. 그 잡지의 글꼴·색은 issue.html의 `--rd-*` 변수와 `.x2r` 규칙
-  - 폰 한 줄은 화면 폭 때문에 20자 안팎(16px 이상을 지키면 30자는 안 됨)
-- 만드는 법: 원고 `docs/magazine/issues/<id>/articles.md` + 지면 `pages.html` → `python3 scripts/mag-issue.py docs/magazine/issues/<id>` → `public/mag/issues/<id>/issue.html`. 지면 클래스는 `x-` 접두어로 `.x2` 아래에만(같은 Shadow DOM에 다른 호 CSS가 함께 들어오고, mag.js의 전역 h2 규칙도 있음)
-- 취재 노트·설계도·데스크 기록 `docs/magazine/issues/fb-02/notes.md`, 편집부 기억 `docs/magazine/memory/feedback.md`, 바이블 맨 위 '개편' 항목
-- 사진 없음: 이 세션은 이미지 호스트(Openverse·Wikimedia·Unsplash)와 WebFetch가 막혀 웹 검색 요약으로만 취재했다. 표지는 신발 상자 라벨 타이포 + CSS/SVG 그림(지도·연표·상상 평면도·분홍 집). 네트워크가 열린 세션에서 사진을 넣을지는 사용자 의견을 보고 정할 것
-- 검증: 로컬(Playwright, 390×844 · 1180×820)에서 18쪽 넘김, 넘치는 글 0, 읽기 모드 열기·다음 기사·닫기, 상자·비닐 뜯기, 책장 표지, 예전 fb-01 열림 확인. 실제 폰·Spotify 부록 재생은 미확인
-- 다음: 사용자 의견 받기. Drop · Cypher는 예약 편집 세션이 판형 2로 낸다(아래)
-
-## 발행 시스템 (2026-11-13, 사용자 결정: 연재 시스템 '둘 다' + 예약 세션이 만든 호는 '바로 발행')
-- 규칙 문서 `docs/magazine/system.md` 하나가 예약 편집 세션의 지시서. 순환: 2026-11-09 주 = 0, n%3 → 0 Drop(금) · 1 feedback(월) · 2 Cypher(수). 차례가 아니거나 같은 날짜 호가 있으면 아무것도 안 바꾸고 끝
-- 예약 작업 3개(이 계정, 매주, 새 세션): Drop 금 18:47 · feedback 일 21:43 · Cypher 화 21:41 (한국 시각). 프롬프트는 'system.md대로 <잡지> 다음 호'. 첫 실제 발행 = Cypher 11/24 밤(11/25 자)
-- 발행 = 브랜치 mag/<id> → PR → 바로 병합(squash, 사용자 허락). 관문은 `node scripts/mag-check.mjs <id>`(구조·금지어·점수 표기·가사 의심 인용·출처 10곳·연재 회차·폰/태블릿 넘침·읽기 모드·스크립트 오류). 오류가 남으면 '[발행 보류]' PR만 두고 끝
-- 사진 `python3 -I scripts/mag-photo.py <원본> <id> <이름> --credit --src --look plain|duo|halftone|riso|xerox` → webp + docs/magazine/issues/<id>/credits.json. ND 라이선스는 거부
-- 연재 `public/mag/serials.json`: feedback '방'(노암 갤러거, 1회 fb-02) · Drop '정전 해부'(고한석) · Cypher '언더그라운드 연대기'(돈까스). 앱 책장 위 '연재' 탭(회차 누르면 그 글을 읽기 모드로, mag.js openArticle), 연재 글 끝에 지난 회·다음 회(예고)
-- 편집부 기억 `docs/magazine/memory/<feedback|drop|cypher>.md`, 바이블마다 맨 위 '개편' 항목(점수 없음, 필진, 연재)
-- 기본 브랜치(claude/practical-mccarthy-1catzl)에 이 시스템이 병합돼 있어야 예약 세션이 돈다
-- 특별판 세 권(2026-11-14 사용자 요청, 정기 순환 밖, mag-new.mjs --force 후 날짜를 11.14로): Drop Vol.02 스노 알레그라 [Legendary Love] · feedback vol.03 슬립워크 [View From The Outside] · Cypher Vol.02 황지상 [#800080]. 연재 정전 해부 1회([Voodoo]) · 방 2회(노란 집) · 연대기 1회(2004). index.json 항목에 special: true
-  - 고친 도구: mag-issue.py가 지면의 상대 경로 그림을 /mag/issues/<id>/로 바꿈(전엔 Shadow DOM에서 앱 주소 기준으로 풀려 사진이 안 보였음, mag-check가 상대 경로를 오류로 잡음) · mag-check 점수 검사에서 URL 제외(2026/10 같은 주소가 '6/10'으로 걸렸음) · mag-photos.py Commons 원본 대신 썸네일(429·400 회피)
-- 컨셉 먼저(2026-11-14 사용자: '정해진 스킬대로보다 매주 새 컨셉에 맞게 알아서 쓰는 게 재밌을 듯, 지금은 글도 재미가 없어'): system.md 4장을 '컨셉 → 재미 규칙'으로 바꿈. 고정은 사실 약속·출처·편집 노트·부록·연재 한 회·판형 2 기술뿐. 정형 소제목 금지, 사진은 Unsplash·Adobe 커넥터 먼저(6장)
-- Unsplash·Adobe 필수(2026-11-14 사용자: '콜라주·아트워크 만들려면 필수'): system.md 6장. 확인한 길 = Unsplash download_asset → curl → Adobe asset_initialize/PUT/finalize → image_remove_background·image_apply_effects → curl → mag-photo.py `--alpha`(새 옵션, 투명 유지). Unsplash 주소를 Adobe에 바로 넣으면 거절됨. 호마다 콜라주·아트워크 쪽 하나 이상
-- 빨리 만들기(2026-11-13): 스킬 `.claude/skills/mag-issue/SKILL.md`. `node scripts/mag-new.mjs <drop|fb|cy>` = 차례 검사 + 뼈대(TODO는 mag-check가 오류로 잡음), `python3 -I scripts/mag-photos.py search|get` = 커넥터 없이 Commons·Openverse·의회도서관·시카고 미술관에서 쓸 수 있는 라이선스 사진만 받아 mag-photo.py로(400KB 자동 축소). mag-check는 사진 파일·크레딧·8장 한도도 검사. 이 세션은 claude.ai 커넥터 전부가 502로 실패했다(Commons는 429가 잦지만 기다리면 됨, Openverse는 504)
-
 ## 사용자 선호
 - 답변은 짧고 직접적으로. 이모지 쓰지 않기. 한국어
 - 안드로이드 폰 기준 안내, 아이패드·컴퓨터(가로 화면)도 많이 씀

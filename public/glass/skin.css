@@ -16,9 +16,9 @@ html.gl .top{display:none}
 
 /* ---------- ink for the room (main, play bar, and since v1.32 the dialogs · device list · pop-ups) ---------- */
 html.gl main,html.gl footer.bot,html.gl .gsb{--plinth:transparent;--warm:color-mix(in srgb,var(--ink) 6%,transparent);--chassis:transparent}
-html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot,html.gl[data-tone=dark] dialog,html.gl[data-tone=dark] .magpop,html.gl[data-tone=dark] .toast{--ink:#f5f5f7;--ink-2:rgba(255,255,255,.8);--muted:rgba(255,255,255,.56);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.18);
+html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot,html.gl[data-tone=dark] dialog,html.gl[data-tone=dark] .toast{--ink:#f5f5f7;--ink-2:rgba(255,255,255,.8);--muted:rgba(255,255,255,.56);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.18);
  --z50:rgba(255,255,255,.05);--z100:rgba(255,255,255,.08);--z200:rgba(255,255,255,.14);--z300:rgba(255,255,255,.18);--z400:rgba(255,255,255,.3);--z800:rgba(255,255,255,.3);--inv:#111;--main:var(--main-glow)}
-html.gl[data-tone=light] main,html.gl[data-tone=light] footer.bot,html.gl[data-tone=light] dialog,html.gl[data-tone=light] .magpop,html.gl[data-tone=light] .toast{--ink:#1b1712;--ink-2:rgba(27,23,18,.8);--muted:rgba(27,23,18,.56);--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.16);
+html.gl[data-tone=light] main,html.gl[data-tone=light] footer.bot,html.gl[data-tone=light] dialog,html.gl[data-tone=light] .toast{--ink:#1b1712;--ink-2:rgba(27,23,18,.8);--muted:rgba(27,23,18,.56);--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.16);
  --z50:rgba(0,0,0,.04);--z100:rgba(0,0,0,.06);--z200:rgba(0,0,0,.1);--z300:rgba(0,0,0,.14);--z400:rgba(0,0,0,.26);--z800:rgba(0,0,0,.3);--inv:#f6f1e4}
 html.gl main,html.gl footer.bot{color:var(--ink)}
 html.gl .cpanel,html.gl .bot{background:transparent!important;border:0!important;box-shadow:none!important}
@@ -138,18 +138,16 @@ html.gl .crate-view{justify-content:flex-start;padding-top:4px}
 .gsb .tile[hidden]{display:none}
 
 /* ---------- glass dialogs (v1.32, 2026-12-05 사용자 '설정·앨범 찾기 같은 창도 글래스모피즘으로'):
-   settings · find · crate/folder edit · pick, device list, magazine pop-up, toast.
+   settings · find · crate/folder edit · pick, device list, toast.
    Same smoked glass as the panels: frosted backdrop, album-tinted, hairline rim, inner highlight; ink follows data-tone. */
 html.gl{--dgBg:color-mix(in srgb,var(--main-glow,#2f6f8f) 12%,rgba(16,18,22,.58));--dgRim:rgba(255,255,255,.16);--dgHi:rgba(255,255,255,.10)}
 html.gl[data-tone=light]{--dgBg:color-mix(in srgb,var(--main-glow,#2f6f8f) 10%,rgba(250,248,244,.62));--dgRim:rgba(255,255,255,.55);--dgHi:rgba(255,255,255,.6)}
-html.gl dialog,html.gl .devs,html.gl .magpop{background:var(--dgBg)!important;color:var(--ink);border:1px solid var(--dgRim)!important;
+html.gl dialog,html.gl .devs{background:var(--dgBg)!important;color:var(--ink);border:1px solid var(--dgRim)!important;
  -webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);
  box-shadow:inset 0 1px 0 var(--dgHi),0 24px 70px rgba(0,0,0,.38),0 2px 8px rgba(0,0,0,.18)!important}
 html.gl dialog{border-radius:24px}
 html.gl dialog::backdrop{background:rgba(6,8,12,.28);-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
 html.gl .devs{border-radius:18px}
-html.gl .magpop{border-radius:20px;border-left:5px solid var(--mc,#e60012)!important}
-html.gl .magpop .mp-k{color:var(--muted)}
 html.gl .toast{background:var(--dgBg);color:var(--ink);border:1px solid var(--dgRim);border-radius:14px;-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 1px 0 var(--dgHi),0 14px 40px rgba(0,0,0,.3)}
 /* lines and headings */
 html.gl dialog .find-head,html.gl dialog h2{border-color:var(--line)}
@@ -161,10 +159,10 @@ html.gl dialog .copy code{background:var(--z100);color:var(--ink)}
 html.gl dialog .sfxrow{color:var(--ink-2)!important}
 html.gl dialog .sfxrow input,html.gl dialog .pk-list input{accent-color:var(--main-glow)}
 /* controls: frosted chips instead of white boxes */
-html.gl dialog .btn,html.gl dialog .sq,html.gl dialog .icon-btn,html.gl .magpop .btn,html.gl .devs button{background:var(--z100);border:1px solid transparent;box-shadow:none;color:var(--ink);border-radius:12px}
-html.gl dialog .btn:hover:not(:disabled),html.gl dialog .sq:hover:not(:disabled),html.gl dialog .icon-btn:hover,html.gl .magpop .btn:hover,html.gl .devs button:hover{background:var(--z200)}
-html.gl dialog .btn.dark,html.gl dialog .ar .btn.in,html.gl .magpop .btn.dark{background:var(--ink);color:var(--inv);border-color:transparent}
-html.gl dialog .btn.dark:hover:not(:disabled),html.gl .magpop .btn.dark:hover{background:var(--ink);opacity:.88}
+html.gl dialog .btn,html.gl dialog .sq,html.gl dialog .icon-btn,html.gl .devs button{background:var(--z100);border:1px solid transparent;box-shadow:none;color:var(--ink);border-radius:12px}
+html.gl dialog .btn:hover:not(:disabled),html.gl dialog .sq:hover:not(:disabled),html.gl dialog .icon-btn:hover,html.gl .devs button:hover{background:var(--z200)}
+html.gl dialog .btn.dark,html.gl dialog .ar .btn.in{background:var(--ink);color:var(--inv);border-color:transparent}
+html.gl dialog .btn.dark:hover:not(:disabled){background:var(--ink);opacity:.88}
 html.gl dialog .btn.del{color:#f87171}
 html.gl .devs button{background:transparent}
 html.gl dialog input[type=text],html.gl dialog input[type=search],html.gl dialog select{background:var(--z50)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px!important}
@@ -175,14 +173,107 @@ html.gl dialog .seg button{border-radius:9px}
 html.gl dialog .seg button[aria-pressed=true]{background:var(--z200);color:var(--ink);box-shadow:none}
 html.gl dialog .pk-list label:hover{background:var(--z50)}
 html.gl dialog .pk-list h3{color:var(--muted)}
-html.gl .magpop p{color:var(--ink-2)}
-html.gl .magpop small{color:var(--muted)}
-html.gl .magpop #mpOpen{background:var(--ink);color:var(--inv);border-color:transparent}
-html.gl .magpop #mpLater{background:var(--z100);color:var(--ink);border-color:transparent}
 
 /* ---------- LP 전체화면(v1.33.1): 가로 화면의 고정 칸 자리(left·right·bottom·transform)가 inset:0을 이겨 칸 크기 그대로 남던 것.
-   화면 전체를 덮고, 사이드바 가장자리·신간 팝업은 숨기고, 알림은 그 위로 ---------- */
+   화면 전체를 덮고, 사이드바 가장자리는 숨기고, 알림은 그 위로 ---------- */
 html.gl body.lpfull .deckp{position:fixed;inset:0;left:0;top:0;right:0;bottom:0;transform:none;border-radius:0;z-index:300;
  padding:max(14px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
-html.gl body.lpfull .gsb,html.gl body.lpfull .gedge,html.gl body.lpfull .gscrim,body.lpfull .magpop{display:none}
+html.gl body.lpfull .gsb,html.gl body.lpfull .gedge,html.gl body.lpfull .gscrim{display:none}
 body.lpfull .toast{z-index:350}
+
+/* ---------- 디테일 다듬기 v1.34.0 (2026-12-05 사용자 '베젤 디자인처럼 세부적인 디테일들 하나하나 전부') ----------
+   테두리(베젤)·간격·모서리를 세 칸이 같게, 옅어서 안 보이던 글자, 폰·세로 재생 바 뒤로 글자가 비치던 것, 칸 아래 잘린 줄 */
+html.gl{--rad:22px}
+/* 턴테이블 칸 베젤: 유리 칸과 같은 모서리, 머리카락 테 + 위쪽 안쪽 빛 + 깊은 그림자 */
+html.gl .deckp{border:1px solid rgba(255,255,255,.07)!important;border-radius:var(--rad);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px rgba(0,0,0,.35),0 28px 60px -24px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.18)!important}
+html.gl .fsb{border-radius:10px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.gl .fsb:hover{background:rgba(255,255,255,.12)}
+@media (min-width:900px) and (min-height:600px) and (orientation:landscape){
+ /* 칸 사이 간격을 가로·세로 모두 --g 하나로(전엔 턴테이블 ↔ 재생 바만 14px) */
+ html.gl .deckp{bottom:calc(var(--g)*2 + var(--dh));border-radius:var(--rad)}
+ html.gl .cpanel,html.gl .bot{border-radius:var(--rad)}
+ /* 지금 재생: 표지·제목을 위에 두고 남는 높이는 트랙 목록이 씀(전엔 진행 막대와 목록 사이가 비었음) */
+ /* .np는 높이 크기 컨테이너(container-type:size)라 flex:none이면 높이가 0이 됨 → 너비 컨테이너로 바꾸고 표지 크기는 화면 높이로 제한 */
+ html.gl .cpanel[data-tab="now"]:not([data-pl]) .np{flex:none;container-type:inline-size;overflow:visible;padding:16px 0 20px;gap:20px;justify-content:flex-start;--s:min(320px,62cqw,max(150px,calc(100dvh - 500px)))}
+ html.gl .cpanel[data-tab="now"]:not([data-pl]) > .strip.b{flex:1 1 auto;min-height:0}
+ html.gl .cpanel[data-tab="now"]:not([data-pl]) > .strip.b .tracks{flex:1 1 auto;max-height:none;min-height:0}
+}
+/* 위 줄: 탭 단추를 숨긴 뒤 남은 빈 줄과 구분선 → 기기 이름 칩만 오른쪽 위에 작게 */
+html.gl .cpanel .strip.tabs{border-bottom:0;padding:0;min-height:22px;margin-bottom:2px}
+html.gl .cpanel #npDev{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:99px;background:var(--z100);color:var(--ink-2);font:600 10px/1 var(--mono);letter-spacing:.06em;white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+html.gl .cpanel #npDev:empty{display:none}
+html.gl .cpanel #npDev::before{content:"";width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px rgba(74,222,128,.7);flex:none}
+/* 트랙 목록: 아래가 칸 끝에서 툭 잘리지 않게 흐려지며 사라짐, 끝까지 내리면 마지막 줄이 다 보이게 여백 */
+html.gl .cpanel .tracks{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent);padding-bottom:22px}
+/* .strip은 flex-wrap:wrap이라 높이가 정해지면 목록이 옆 열로 넘어가고(가로) 너비가 내용만큼 늘어 하트·길이가 칸 밖으로 밀렸음 */
+html.gl .cpanel .strip.b{border-top-color:var(--line);flex-wrap:nowrap;min-width:0}
+html.gl .cpanel .strip.b>*{min-width:0}
+/* 면 머리(SIDE A · 길이): 바탕색과 같은 포인트 색이라 안 보였음 */
+html.gl .tkside{color:var(--muted);border-bottom-color:var(--line)}
+html.gl .tkside.on{color:var(--ink)}
+/* 곡 줄: 좁아져도(사이드바 열림) 하트·길이가 밀려 나가지 않게 */
+html.gl .tk{min-width:0}
+html.gl .tk b{min-width:0}
+html.gl .tk>span:last-child{flex:none;font-variant-numeric:tabular-nums}
+html.gl .tk .lk{flex:none}
+/* 좋아요: 바하마 블루(#026395)가 파란 유리 위에서 안 보였음 → 밝은 바하마 블루 */
+html.gl .lk.on{color:#5fb4dc}
+html.gl .tk.liked .nm{background:linear-gradient(transparent 55%,rgba(95,180,220,.32) 55%,rgba(95,180,220,.32) 92%,transparent 92%)}
+/* 지금 곡 표시: 점 → 막대 세 개(재생 중이면 움직임) */
+.tk .eq{display:inline-flex;align-items:flex-end;gap:2px;width:12px;height:11px}
+.tk .eq i{flex:1;height:30%;border-radius:1px;background:var(--ink)}
+body.playing .tk .eq i{animation:eq 1s ease-in-out infinite}
+body.playing .tk .eq i:nth-child(2){animation-delay:-.4s}
+body.playing .tk .eq i:nth-child(3){animation-delay:-.7s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+@media (prefers-reduced-motion:reduce){body.playing .tk .eq i{animation:none;height:70%}}
+/* 크레이트 보관함: 폴더 카드 위 ✎ 단추가 'T/L/L RECORDS' 글자를 덮던 것 */
+html.gl .ct.fold .cc-h{padding-right:28px}
+html.gl .cpanel .ct .tools button{border-radius:8px;background:color-mix(in srgb,var(--z200) 100%,rgba(0,0,0,.2))}
+/* 기기 목록: 재생 바 오른쪽 끝(기기 단추)에 맞춰 열림(전엔 가운데 정렬이라 오른쪽 칸까지 넘어감) */
+html.gl .bot .devs{left:auto;right:-6px;transform:none}
+/* 대화상자: 열 때 닫기 단추에 굵은 흰 테가 생기던 것, 입력칸 포커스 테를 유리에 맞게 */
+html.gl dialog :focus-visible{outline:2px solid color-mix(in srgb,var(--ink) 55%,transparent);outline-offset:2px}
+html.gl dialog .icon-btn:focus:not(:focus-visible){outline:none}
+html.gl dialog input[type=text]:focus,html.gl dialog input[type=search]:focus,html.gl dialog select:focus,html.gl .pls .sbox input:focus{outline:none;border-color:color-mix(in srgb,var(--ink) 35%,transparent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--main-glow) 30%,transparent)}
+html.gl dialog input[type=checkbox]{accent-color:var(--main-glow);width:18px;height:18px}
+/* 왼쪽 가장자리의 흰 막대(사이드바 손잡이)는 메뉴 단추가 생겨서 숨김. 끌어서 여는 자리는 그대로 */
+.gedge::after{display:none}
+/* 메뉴 단추: 턴테이블 칸 왼쪽 위, 전체화면 단추와 짝 */
+.gmenu{position:absolute;top:0;left:0;z-index:10;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:rgba(255,255,255,.78);
+ background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);transition:background .2s,color .2s,opacity .4s}
+.gmenu:hover{background:rgba(255,255,255,.12);color:#fff}
+.gmenu svg{width:16px;height:16px}
+.gmenu .d{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}
+.gmenu .d[hidden]{display:none}
+body.lpfull .gmenu,body.jamming .gmenu{display:none}
+/* 폰·세로: 재생 바가 내용 위에 떠 있는데 바탕이 비어 트랙 목록 글자가 비쳐 겹쳤음 → 서리 유리 바탕 */
+@media not all and (min-width:900px) and (min-height:600px) and (orientation:landscape){
+ html.gl footer.bot{background:color-mix(in srgb,var(--main-glow,#2f6f8f) 16%,rgba(16,18,24,.5))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -12px rgba(0,0,0,.45)!important}
+ html.gl[data-tone=light] footer.bot{background:color-mix(in srgb,var(--main-glow,#2f6f8f) 10%,rgba(250,248,244,.62))!important;border-color:rgba(255,255,255,.5)!important}
+ html.gl .deckp,html.gl .cpanel{border-radius:20px}
+ html.gl .bot .devs{right:0}
+}
+/* 사이드바를 열어 오른쪽 칸이 좁을 때: 곡 이름이 'Tra…'로 잘리지 않게 하트를 접고 번호 칸을 줄임, 목록 머리는 한 줄 */
+@container cpanel (max-width:330px){
+ .cpanel .tk .lk{display:none}
+ .cpanel .tk{gap:8px;padding:6px 6px}
+ .cpanel .tk .no{width:16px}
+ .cpanel .tkside{letter-spacing:.08em}
+}
+html.gl .cpanel .strip.b .hint#tkHead{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* 폰·세로: 페이지 전체가 내려가니 트랙 목록은 안쪽 스크롤 없이 다 펼침(세로 패드에선 240px 상자 안에서 따로 굴러 SIDE B가 잘려 보였음) */
+@media not all and (min-width:900px) and (min-height:600px) and (orientation:landscape){
+ html.gl .cpanel .tracks{max-height:none;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-bottom:4px}
+}
+/* 폴더 카드 머리 글자가 좁은 칸(폰)에서 잘려 'T/L/L RECOR'로 보이던 것 */
+html.gl .cc-lb{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){html.gl .ct.fold .cc-lb{display:none}}
+/* 대화상자 닫기 단추: 두 창(설정 42px 원 · 찾기 36px)이 달랐음 → 36px 둥근 사각 하나로, 열 때 생기는 포커스 테는 옅게 */
+html.gl dialog h2 .icon-btn,html.gl dialog .find-head .icon-btn,html.gl dialog #dlgX{width:36px;height:36px;min-height:36px;padding:0;border-radius:10px;display:grid;place-items:center}
+html.gl dialog .icon-btn:focus-visible{outline:none;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 20%,transparent)}
+/* 빈 폴더 카드: 색 띠 자리가 검은 상자로 보였음 → 점선 빈칸 */
+.cc-bars i.none{background:transparent!important;border:1px dashed color-mix(in srgb,currentColor 22%,transparent);border-radius:3px}

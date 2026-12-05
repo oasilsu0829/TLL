@@ -89,7 +89,6 @@ sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp;
   <button class="tile" data-go="now" aria-current="true"><span class="tl2">Now Playing</span></button>
   <button class="tile" data-go="crate" aria-current="false"><span class="tl2">Crate</span><span class="n" id="gCrN"></span></button>
   <button class="tile" data-go="pl" aria-current="false"><span class="tl2">Playlist</span><span class="n" id="gPlN"></span></button>
-  <button class="tile" data-go="mag" aria-current="false"><span class="tl2">Magazine</span><span class="dot" id="gMagDot" hidden></span></button>
   <button class="tile" data-go="jam" aria-current="false"><span class="tl2">Jam</span><span class="dot" id="gJamDot" hidden></span></button>
   <button class="tile" data-go="wk" aria-current="false"><span class="tl2">Weekly</span><span class="dot" id="gWkDot" hidden></span></button>
   <button class="tile" data-go="dl" aria-current="false"><span class="tl2">Daylist</span><span class="dot" id="gDlDot" hidden></span></button>
@@ -101,12 +100,17 @@ sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp;
 const edge = document.createElement('div'); edge.className = 'gedge'; edge.setAttribute('aria-hidden', 'true');
 const scrim = document.createElement('div'); scrim.className = 'gscrim'; scrim.setAttribute('aria-hidden', 'true');
 body.append(scrim, edge, sb);
+// 메뉴 단추(v1.34.0): 사이드바가 가장자리 두 번 누르기·끌기로만 열려 찾기 어려웠음(안드로이드는 가장자리 밀기가 뒤로 가기와 겹침)
+const menuBtn = document.createElement('button'); menuBtn.type = 'button'; menuBtn.className = 'gmenu'; menuBtn.setAttribute('aria-label', '메뉴'); menuBtn.title = '메뉴';
+menuBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><i class="d" hidden></i>';
+const mDot = menuBtn.querySelector('.d');
+(document.querySelector('.deckp .stage') || document.querySelector('.deckp')).append(menuBtn);
 const tabBtn = (t) => cp.querySelector(`.strip.tabs .seg [data-tab="${t}"]`);
 sb.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
   if (g === 'now' || g === 'crate') { tabBtn(g) && tabBtn(g).click(); return; }
   setSB(false);
-  setTimeout(() => { ({ pl: () => $('plsBtn').click(), mag: () => $('magBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
+  setTimeout(() => { ({ pl: () => $('plsBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
 });
 function syncSide() {
   const pl = cp.dataset.pl != null, t = pl && cp.dataset.tab === 'crate' ? 'pl' : cp.dataset.tab; // 재생목록 모드: 크레이트 자리 = 재생목록, Crate 타일은 숨김
@@ -114,7 +118,8 @@ function syncSide() {
   sb.querySelector('.tile[data-go=crate]').hidden = pl;
   $('gCrN').textContent = ($('clN') && $('clN').textContent) || '';
   const pn = $('plTabN'); $('gPlN').textContent = pn && pn.textContent !== '0' ? pn.textContent : '';
-  $('gMagDot').hidden = !$('magBtn').querySelector('.magdot'); $('gJamDot').hidden = !$('jamBtn').querySelector('.jamdot');
+  const jd = $('jamDot'); $('gJamDot').hidden = !jd || jd.hidden; // 점 요소는 늘 있어서 전엔 잼이 없어도 점이 켜져 있었음
+  mDot.hidden = $('gJamDot').hidden && $('gWkDot').hidden && $('gDlDot').hidden;
   $('gWkDot').hidden = !$('spW').classList.contains('new'); $('gDlDot').hidden = !$('spD').classList.contains('new');
   $('gCatT').textContent = $('labT').textContent || '-'; $('gCatA').textContent = ($('labA') && $('labA').textContent) || '';
   $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^기기$/, '');
@@ -134,7 +139,7 @@ function eatClick() {
 }
 function setSB(open) { sbT = open ? 1 : 0; sb.inert = !open; sb.setAttribute('aria-hidden', String(!open)); body.classList.toggle('gsbo', open); if (open) syncSide(); }
 document.addEventListener('pointerdown', (e) => {
-  if (document.querySelector('dialog[open]') || body.classList.contains('jamming') || body.classList.contains('magon') || body.classList.contains('lpfull')) return;
+  if (document.querySelector('dialog[open]') || body.classList.contains('jamming') || body.classList.contains('lpfull')) return;
   const w = sb.offsetWidth || 248, now = performance.now(), zone = e.clientX < 44 + sbp * w;
   if (sbT > .5 && !drag && !e.target.closest('.gsb') && !e.target.closest('.lab')) { setSB(false); lastTap = null; return; }
   if (zone && !e.target.closest('button, input, .crate, .deck3d')) {
@@ -149,7 +154,10 @@ addEventListener('pointerup', () => { if (!drag) return; if (Math.abs(drag.lx - 
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && sbT) setSB(false); });
 const items = [...sb.children].filter((x) => !x.classList.contains('sp') && !x.classList.contains('hr'));
 const IS = items.map(() => ({ x: 0, v: 0, tg: 0, at: 0 }));
-const _set = setSB; setSB = function (open) { _set(open); const now = performance.now(), n = IS.length; IS.forEach((it, i) => { it.tg = open ? 1 : 0; it.at = now + (calm ? 0 : open ? 60 + i * 35 : (n - 1 - i) * 15); }); };
+let sbClosedAt = 0;
+const _set = setSB; setSB = function (open) { if (!open && sbT) sbClosedAt = performance.now(); _set(open); const now = performance.now(), n = IS.length; IS.forEach((it, i) => { it.tg = open ? 1 : 0; it.at = now + (calm ? 0 : open ? 60 + i * 35 : (n - 1 - i) * 15); }); };
+// 열려 있을 때 메뉴 단추를 누르면 바깥 누르기(pointerdown)가 먼저 닫으니, 그 click으로 도로 열지 않게
+menuBtn.addEventListener('click', () => { if (performance.now() - sbClosedAt < 400) return; setSB(true); });
 
 /* ---------- Now ↔ Crate: the panel turns on a vertical axis behind it ---------- */
 let turnDir = 1, lastTab = cp.dataset.tab, sw = null;
