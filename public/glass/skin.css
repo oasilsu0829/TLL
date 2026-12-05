@@ -179,3 +179,10 @@ html.gl .magpop p{color:var(--ink-2)}
 html.gl .magpop small{color:var(--muted)}
 html.gl .magpop #mpOpen{background:var(--ink);color:var(--inv);border-color:transparent}
 html.gl .magpop #mpLater{background:var(--z100);color:var(--ink);border-color:transparent}
+
+/* ---------- LP 전체화면(v1.33.1): 가로 화면의 고정 칸 자리(left·right·bottom·transform)가 inset:0을 이겨 칸 크기 그대로 남던 것.
+   화면 전체를 덮고, 사이드바 가장자리·신간 팝업은 숨기고, 알림은 그 위로 ---------- */
+html.gl body.lpfull .deckp{position:fixed;inset:0;left:0;top:0;right:0;bottom:0;transform:none;border-radius:0;z-index:300;
+ padding:max(14px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+html.gl body.lpfull .gsb,html.gl body.lpfull .gedge,html.gl body.lpfull .gscrim,body.lpfull .magpop{display:none}
+body.lpfull .toast{z-index:350}
