@@ -159,6 +159,14 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 저장 계정 문서 doc.lists { id: { id, name, o, u, items: [{ id, n, ar, al, img(https만), ms }] } | del } (merge.js cleanLists/mergeLists, 목록마다 u 늦은 쪽, 30개 · 500곡). 이벤트 처리는 doc.lists[id]를 그때 다시 읽음(동기화가 문서 객체를 바꿈)
   - 듣기 = PUT /me/player/play { uris, offset }(100곡 넘으면 고른 곡부터 100). 곡 모드면 sidesOn 끔 → 판 면 끝 멈춤·뒤집기 없음. 턴테이블은 곡의 앨범을 보여 줌
   - 확인: 로컬 Playwright + 가짜 Spotify(1180×820 · 390×844, html.gl): 찾기·담기·끌어 옮기기·줄 누름·섞기 요청 본문, 곡 재생 → 재생목록 칸 + 지금 곡 줄, 앨범 문맥 → 지금 재생 칸, 오류 0. 실제 Spotify·실기기 미확인
+- 네온 투명판(2026-12-03, v1.32.0, 사용자 '2집은 DLBIA 싱글 드럼 문양, LP 자체가 빛나며 문양이 움직이는' → 시안 4안 https://claude.ai/artifact/YB8LgDRFMSB6VQTonmrbsT 중 D 네온 투명판, '3D LP만')
+  - deck3d.js isNeon(L): 아티스트 /oasis/ + 제목 /morning glory/ (리마스터·디럭스 포함). 미리보기 localStorage tll.neon = '1'이면 모든 판
+  - 판마다 makeRecord가 neonParts(겹 over: 판 윗면 위 더하기 섞기 ShaderMaterial, vin 자식이라 같이 돎 · glow: 판 밑 번짐 고리)를 숨긴 채 만들어 둠. drawRecord가 setNeon(R, on): 보이기 + 윗면(R.topM)·몸통(R.body) 투명(depthWrite 끔, 몸통 남색 .38), 윗면 그림은 남색 연기 유리 + 홈은 그대로
+  - 문양: 유니언 잭을 셰이더(flagC)로 그리고 반지름에 따라 비틂(1.2·(1−r)^1.7 + 흔들림). 재킷 사진은 안 씀. 선은 경계까지 거리 gl2(심 + 번짐): 빨강 = 빨간 십자·대각 띠 가장자리, 흰빛 = 흰 테와 파랑 사이, 파랑 칸은 옅게
+  - NEON_LIT(재생 1 · 멈춤 .28로 천천히), NEON_T(재생 중에만 흐름) = loop에서. 라벨·전축 실린더는 그대로
+  - 확인: 로컬 정적 서버 + Playwright(swiftshader) Deck3D.drop으로 재생·멈춤·관찰 모드, 다음 판(Kind of Blue)은 보통 검은 판, 오류 0. 실제 폰·패드 성능 미확인
+  - v1.32.1 라벨(사용자 '하우스커버에는 오아시스 로고를 포함해서 검정색으로'): label.js isOasisMG → 양식 oasis(검정 #0b0b0c 바탕 · 흰 상자 안 검은 소문자 oasis(Archivo Black, FONT_CSS에 추가) · (WHAT'S THE STORY) MORNING GLORY? · 면·rpm·카탈로그 · 곡 5 · 둘레 글). 인쇄 전 자리 표지 houseFill도 검정(deck3d paintLabel)
+  - v1.32.2 로고(사용자가 로고 그림을 보냄): 흰 테(높이의 6%) · 검은 속 · 흰 기울임(transform -0.2) Archivo Black + 획 두께(stroke 높이의 5%) 소문자 oasis, 상자 비율 2.3:1
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
