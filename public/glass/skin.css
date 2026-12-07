@@ -46,8 +46,8 @@ html.gl .bot .gplay{width:50px;height:50px;border-radius:12px;flex:none;backgrou
 html.gl .bot .gplay .ico{width:22px;height:22px}
 html.gl .gcol{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:50px}
 html.gl .grow1{display:flex;align-items:baseline;gap:8px;min-width:0;height:20px}
-html.gl .grow1 #botT{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:45%;font-family:-apple-system,BlinkMacSystemFont,Inter,var(--sans)}
-html.gl .grow1 #botA{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:-apple-system,BlinkMacSystemFont,Inter,var(--sans)}
+html.gl .grow1 #botT{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:45%;font-family:var(--sans)}
+html.gl .grow1 #botA{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--sans)}
 html.gl .gtms{margin-left:auto;flex:none;font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
 html.gl .grow2{display:flex;align-items:center;height:14px}
 html.gl .grow2 #seek{flex:1;min-width:0}
@@ -95,14 +95,14 @@ html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--muted:rgba(255
 /* ---------- sidebar: flat colour field from the album, Swiss type, no glass ---------- */
 .gsb{position:fixed;z-index:320;left:0;top:0;bottom:0;width:calc(var(--sbw)*max(1,var(--sbp)));transform:translateX(calc(min(0,var(--sbp) - 1)*100%));
  display:flex;flex-direction:column;padding:max(24px,env(safe-area-inset-top,0px)) 20px max(20px,env(safe-area-inset-bottom,0px)) 24px;
- background:linear-gradient(180deg,var(--sbBg) 0%,var(--sbBg2) 100%);color:var(--sbFg);font-family:"Helvetica Neue","Neue Haas Grotesk Text",Inter,-apple-system,"Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;user-select:none}
+ background:linear-gradient(180deg,var(--sbBg) 0%,var(--sbBg2) 100%);color:var(--sbFg);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden;user-select:none}
 .gsb>*{flex:none}
 .gsb .mk{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.045em;margin:0;cursor:default}
 .gsb .tag{margin-top:8px;font-size:10px;line-height:16px;color:color-mix(in srgb,var(--sbFg) 55%,transparent)}
 .gsb .lbl{display:block;height:16px;font-size:9.5px;line-height:16px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--sbFg) 50%,transparent);margin-bottom:8px}
 .gsb nav{display:flex;flex-direction:column;gap:2px;margin-top:40px}
 .gsb .tile{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;width:calc(100% + 12px);height:44px;margin-left:-12px;padding:0 10px 0 12px;border-radius:2px;
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,sans-serif;color:color-mix(in srgb,var(--sbFg) 46%,transparent);text-align:left;transition:color .2s}
+ font-family:var(--sans);color:color-mix(in srgb,var(--sbFg) 46%,transparent);text-align:left;transition:color .2s}
 .gsb .tile:hover{color:color-mix(in srgb,var(--sbFg) 78%,transparent)}
 .gsb .tile[aria-current=true]{color:var(--sbFg)}
 .gsb .tile[aria-current=true]::before{content:"";position:absolute;left:0;top:19px;width:6px;height:6px;background:var(--sbAcc)}

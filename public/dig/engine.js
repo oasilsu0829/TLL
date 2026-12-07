@@ -5,8 +5,8 @@
 import { GENRES, BY_ID, FAMS, TRAITS } from './atlas.js';
 
 export const SLOTS = [
-  { id: 'in', name: '범위 안', hint: '필터 안에서 취향에 맞는 쪽' },
-  { id: 'out', name: '완전 다른 곳', hint: '필터 밖, 다른 갈래' },
+  { id: 'in', name: 'In range', hint: 'Inside the filter, close to your taste' },
+  { id: 'out', name: 'Somewhere else', hint: 'Outside the filter, a different branch' },
 ];
 export const norm = (s) => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const K = [1, 1, 1, 1, 0.8, 1, 0.45]; // 성질마다 거리 무게(시대는 덜)
@@ -87,9 +87,9 @@ export function scoreGenre(g, P, st = {}) {
 }
 
 // 성질 낱말: [높을 때, 낮을 때]
-const ADJ = [['에너지가 큰', '조용한'], ['생악기 소리', '전자음'], ['그루브가 있는', '박자가 느슨한'], ['어두운', '밝은'], ['목소리가 앞에 나온', '연주가 중심인'], ['실험적인', '귀에 익은 짜임의']];
+const ADJ = [['high-energy', 'quiet'], ['acoustic', 'electronic'], ['groovy', 'loose in tempo'], ['dark', 'bright'], ['vocal-led', 'instrumental'], ['experimental', 'familiar in shape']];
 const cl01 = (x) => Math.min(1, Math.max(0, x));
-const decade = (t) => { const y = 1950 + t * 72; return `${Math.floor(y / 10) * 10}년대`; };
+const decade = (t) => { const y = 1950 + t * 72; return `the ${Math.floor(y / 10) * 10}s`; };
 // 왜 이 장르인지 한두 문장
 export function why(g, P, year) {
   const homes = P.top.filter((id) => BY_ID[id] && P.w[id] >= 0.15).slice(0, 6);
@@ -103,20 +103,20 @@ export function why(g, P, year) {
     if (Math.abs(a - b) >= 0.33) diff.push([Math.abs(a - b), ADJ[i][a > b ? 0 : 1]]);
   }
   diff.sort((x, y) => y[0] - x[0]);
-  const who = br ? `자주 듣는 ${br.name}` : '평소 듣는 판';
-  let s1 = same.length ? `${who}처럼 ${same.slice(0, 2).join(' · ')} 쪽.` : `${who}과 결이 가깝다.`;
+  const who = br ? `the ${br.name} you play a lot` : 'what you usually play';
+  let s1 = same.length ? `Like ${who}: ${same.slice(0, 2).join(' and ')}.` : `Close in feel to ${who}.`;
   const bits = diff.slice(0, 2).map((x) => x[1]);
   const et = year ? cl01((year - 1950) / 72) : g.tr[6];
   if (Math.abs(et - ref[6]) > 0.3) bits.push(decade(et));
-  const s2 = bits.length ? ` 대신 ${bits.join(' · ')}.` : '';
+  const s2 = bits.length ? ` But ${bits.join(', ')}.` : '';
   return { text: s1 + s2, bridge: br ? br.id : null };
 }
 
 // ── 필터(2026-11-26 사용자 요청 '내가 원하는 범위 안에서, 4장 중 하나는 아예 다른 장르'): 비어 있는 칸은 '전부'
 //   f = { fams: [묶음 id], dec: [1950 … 2020 (연대)], en: ['calm'|'mid'|'loud'], snd: ['ac'|'el'] }
 export const DECADES = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
-export const ENERGY = { calm: '조용', mid: '보통', loud: '강렬' };
-export const SOUND = { ac: '생악기', el: '전자' };
+export const ENERGY = { calm: 'Calm', mid: 'Medium', loud: 'Loud' };
+export const SOUND = { ac: 'Acoustic', el: 'Electronic' };
 export function cleanFilter(f) {
   f = f && typeof f === 'object' ? f : {};
   const arr = (x, ok) => [...new Set(Array.isArray(x) ? x.filter(ok) : [])];
@@ -139,7 +139,7 @@ export function describeFilter(f) {
   f = cleanFilter(f);
   const bits = [];
   if (f.fams.length) bits.push(f.fams.map((x) => FAMS[x]).join('·'));
-  if (f.dec.length) bits.push(f.dec.map((d) => `${String(d).slice(2)}년대`).join('·'));
+  if (f.dec.length) bits.push(f.dec.map((d) => `${String(d).slice(2)}s`).join('·'));
   if (f.en.length) bits.push(f.en.map((x) => ENERGY[x]).join('·'));
   if (f.snd.length) bits.push(f.snd.map((x) => SOUND[x]).join('·'));
   return bits.join(' · ');
@@ -175,18 +175,18 @@ export function deal(P, st = {}, rnd = Math.random) {
   };
   for (let k = 0; k < 3; k++) {
     let L = inside.filter((x) => !used.has(x.id)).map((x) => ({ ...x, s: x.s * (fams.has(BY_ID[x.id].fam) ? 0.35 : 1) }));
-    if (L.length) { push(sample(L, rnd), 'in', filterEmpty(f) ? '취향 추천' : '범위 안', f.dec); continue; }
+    if (L.length) { push(sample(L, rnd), 'in', filterEmpty(f) ? 'For you' : 'In range', f.dec); continue; }
     // 모자람: 필터 밖에서 필터와 결이 가장 비슷한 장르(필터 안 장르들 성질 중심에 가까운 순)
     const ref = inside.length ? centerOf(inside.map((x) => BY_ID[x.id])) : P.c;
     L = all.filter((x) => !used.has(x.id) && has(x, [])).map((x) => ({ ...x, s: Math.exp(-(dist(BY_ID[x.id].tr, ref) ** 2) / 0.08) }));
     if (!L.length) break;
-    push(sample(L, rnd, 3, 4), 'in', '범위 근처', [], true);
+    push(sample(L, rnd, 3, 4), 'in', 'Near range', [], true);
   }
   // 아예 다른 장르: 필터 밖 + 세 장과 다른 묶음 + 덜 듣는 묶음일수록. 결이 너무 멀면 덜 나오게(취향 점수의 제곱근)
   let W = all.filter((x) => !used.has(x.id) && has(x, []) && !fams.has(BY_ID[x.id].fam) && (filterEmpty(f) || !inFilter(BY_ID[x.id], f)));
   W = W.map((x) => ({ ...x, s: Math.sqrt(x.s) * (1 - Math.min(0.8, (P.fam[BY_ID[x.id].fam] || 0) * 3)) }));
   if (!W.length) W = all.filter((x) => !used.has(x.id) && has(x, []));
-  if (W.length) push(sample(W, rnd, 1.2, 12), 'out', '완전 다른 곳', []);
+  if (W.length) push(sample(W, rnd, 1.2, 12), 'out', 'Somewhere else', []);
   return out;
 }
 function centerOf(L) { const c = [0, 0, 0, 0, 0, 0, 0]; for (const g of L) for (let i = 0; i < 7; i++) c[i] += g.tr[i] / L.length; return c; }

@@ -341,7 +341,7 @@ function trackLines(P, x, I, y0, step, size, fam, o = {}) {
     const s = `${o.roman ? ROMAN[k] || k + 1 : k + 1}. ${t.t}` + (t.wr && t.wr.length ? `  (${wr(t.wr)})` : '') + (t.pub && t.pub.length ? `  [${t.pub.join(' – ')}]` : '') + (t.ms ? `  ${mmss(t.ms)}` : '');
     P.text(x, s, o.x || 0, y, Math.min(w, o.maxW || 999), size, fam, { wt: o.wt == null ? 400 : o.wt, it: o.it, min: 0.5, align: o.align });
   });
-  if (T.length > max) P.text(x, `…외 ${T.length - show.length}곡`, o.x || 0, y0 + show.length * step, P.chord(y0 + show.length * step, 9, size), size * 0.95, F.kr, { wt: 500 });
+  if (T.length > max) P.text(x, `… +${T.length - show.length} more`, o.x || 0, y0 + show.length * step, P.chord(y0 + show.length * step, 9, size), size * 0.95, F.kr, { wt: 500 });
   return y0 + Math.min(T.length, max) * step;
 }
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];

@@ -37,6 +37,6 @@ export default {
     // 인증은 Spotify 토큰(X-Spotify)으로 music.js가 한다. 손님 잼 창은 로그인 없이 곡만 보낸다
     try { await ensureTables(env); } catch (err) { return json({ error: err.message || String(err) }, 500); }
     if (path === '/api/music' || path.startsWith('/api/music/')) return musicApi(req, env, path);
-    return json({ error: '없는 주소입니다' }, 404);
+    return json({ error: 'Not found' }, 404);
   },
 };

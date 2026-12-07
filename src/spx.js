@@ -21,7 +21,7 @@ export function parseEmbed(html) {
 
 export async function spxApi(req) {
   const url = new URL(req.url), id = url.searchParams.get('id') || '';
-  if (!/^[A-Za-z0-9]{22}$/.test(id)) return json({ error: 'id가 이상합니다' }, 400);
+  if (!/^[A-Za-z0-9]{22}$/.test(id)) return json({ error: 'Bad id' }, 400);
   const cache = caches.default, ck = new Request('https://tll-cache/spx/v1/' + id);
   const hit = await cache.match(ck);
   if (hit) return new Response(hit.body, hit);

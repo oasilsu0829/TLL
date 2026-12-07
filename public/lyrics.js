@@ -51,19 +51,19 @@ export function mount(host, core) {
   }
   function line(s) {
     const p = document.createElement('p'); p.className = 'll';
-    if (s) p.textContent = s; else { p.classList.add('dots'); p.innerHTML = '<i></i><i></i><i></i>'; p.setAttribute('aria-label', '간주'); }
+    if (s) p.textContent = s; else { p.classList.add('dots'); p.innerHTML = '<i></i><i></i><i></i>'; p.setAttribute('aria-label', 'Instrumental break'); }
     return p;
   }
   let src = 'LRCLIB';
   function drawSynced(L) {
     clear('synced'); lines = L; els = L.map((x) => line(x.s)); box.append(...els);
-    note.textContent = '가사 ' + src;
+    note.textContent = 'Lyrics ' + src;
     step();
   }
   function drawPlain(text) {
     clear('plain');
     for (const s of String(text).split(/\r?\n/)) { const p = document.createElement('p'); p.className = s.trim() ? 'll' : 'll gap'; p.textContent = s.trim(); box.append(p); }
-    note.textContent = '가사 ' + src + ' · 시간 정보 없음';
+    note.textContent = 'Lyrics ' + src + ' · not time-synced';
   }
   // 따라가기. 스크롤은 바로 옮기고, 줄마다 원래 자리에서 조금씩 늦게 따라 올라오게 한다(물결)
   // instant = 화면 크기가 바뀌었을 때처럼 움직임 없이 맞출 때
@@ -93,12 +93,12 @@ export function mount(host, core) {
   }
   async function load(it) {
     const my = ++req;
-    if (!it) return msg('재생 중인 곡이 없습니다');
-    if (it.type === 'episode') return msg('이 콘텐츠는 가사가 없습니다');
+    if (!it) return msg('Nothing playing');
+    if (it.type === 'episode') return msg('No lyrics for this content');
     const k = it.id || it.uri;
     let r = memo.get(k);
     if (!r) {
-      msg('가사를 찾는 중');
+      msg('Looking for lyrics');
       try {
         const q = new URLSearchParams({ t: it.name || '', al: (it.album && it.album.name) || '', d: String(Math.round((it.duration_ms || 0) / 1000)) });
         for (const a of (it.artists || []).slice(0, 6)) if (a && a.name) q.append('a', a.name); // 가수 전부(가사 쪽엔 다른 가수 이름으로 올라 있기도 함)
@@ -106,13 +106,13 @@ export function mount(host, core) {
         if (!res.ok) throw new Error(String(res.status));
         r = await res.json();
         memo.set(k, r); if (memo.size > 40) memo.delete(memo.keys().next().value);
-      } catch { if (my === req) { msg('가사를 불러오지 못했습니다'); id = undefined; } return; }
+      } catch { if (my === req) { msg('Couldn\'t load lyrics'); id = undefined; } return; }
     }
     if (my !== req) return;
     src = r.src || 'LRCLIB';
     if (r.synced) { const L = parseLrc(r.synced); if (L.length) return drawSynced(L); }
     if (r.plain) return drawPlain(r.plain);
-    msg(r.inst ? '연주곡입니다' : '이 곡은 가사를 찾지 못했습니다');
+    msg(r.inst ? 'Instrumental' : 'No lyrics found for this track');
   }
   let retry = 0;
   function step() {

@@ -182,6 +182,11 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 메뉴 단추 .gmenu(skin.js, .deckp .stage 왼쪽 위, 전체화면 단추와 짝): 사이드바 열기, JAM·Weekly·Daylist 새 소식 점. 가장자리 흰 손잡이(.gedge::after)는 숨김(끌기·두 번 누르기는 그대로). 사이드바가 막 닫힌 400ms 안 클릭은 무시(sbClosedAt). 사이드바 JAM 점은 #jamDot을 따라감(전엔 늘 켜짐)
   - 폰·세로: 재생 바를 서리 유리(backdrop blur 26px)로(뒤 트랙 목록 글자가 비쳐 겹쳤음), 트랙 목록은 안쪽 스크롤 없이 다 펼침, 칸 모서리 20px. 사이드바를 열어 오른쪽 칸이 330px 이하면 하트를 접음(@container cpanel)
   - 확인: 로컬 정적 서버 + Playwright + 가짜 Spotify(1180×820 · 390×844 · 820×1180, 로그인/로그아웃, 설정·찾기·기기·크레이트·사이드바·전체화면), npm test. 실기기 미확인. 남은 것: 전체화면에서 먼지 덮개 위쪽이 잘림, 로그아웃 상태 'Spotify 연결 안 됨'이 칸과 재생 바에 두 번
+- v1.35.0(2026-12-07 사용자 '싹다 영어로 통일' · '플렉시블 폰트' · '타이포그래픽 모션' → 시안 캔버스 https://claude.ai/artifact/4J5qnUZC8hfsAnETQ1qtxH 에서 A안 Roboto Flex + Pretendard, 'tll에 적용 해줘')
+  - 글꼴: --sans = 'Roboto Flex'(Google css2, opsz·wdth·wght·GRAD 가변) + 'Pretendard Variable'(public/fonts/pretendard/ 동적 부분집합 92조각, OFL). --mono = var(--sans) + tabular-nums(예전 고정폭 자리). JetBrains Mono는 3D 각인용만. sw.js FONTS 캐시 tll-fonts-2가 /fonts/도 맡음. 캔버스 글꼴(dig/table.js, 3d/deck3d.js, jam.js, glass/lab.js)도 같은 이름. 바꾸려면 index.html --sans 한 줄
+  - 타이포 모션(index.html TY = set · fit · flap): 곡 제목(#npT, #botT)은 TY.set — 옛 제목 wght 250으로 가늘어지며 위로 사라지고(0.16초), 새 제목은 wdth 70·wght 300에서 제 폭·굵기로(0.42초). 바뀌는 중에 또 오면 마지막 것만. 지금 곡 줄 .tk.on b = GRAD 150(굵기 대신이라 폭이 안 변함, 곡이 바뀔 때만 .arr로 0→150). 멈춤 #np.idle .np-t = wght 380·opacity .62. 긴 제목 TY.fit = 말줄임 전에 font-stretch(wdth)를 최소 60까지(ResizeObserver로 #npT·#botT·#tracks 다시 맞춤, 한글은 폭 축이 없어 그대로 말줄임). 상태 글자 TY.flap = 한 글자씩 rotateX 뒤집기(#topState, #npK, 면 끝에 트랙 목록 SIDE 머리줄 → RUN-OUT, endFlip 때 되돌림). prefers-reduced-motion이면 전부 바로 바뀜
+  - 영어 UI: index.html(lang en)·shell.js·lyrics.js·skin.js·jam.js·guest.js·dig(table·data·engine why 문장·atlas 장르 이름과 설명·묶음·성질)·glass(lab·engine 파라미터 이름)·merge.js 기본 이름·src/*.js 오류 문구·매니페스트(lang en, description). 그대로 둔 것: 주석, 데이리스트 제목 정규식의 한글(한국어 제목도 읽게), 금지곡 가수 목록(이름 대조용), 3D 라벨 kold 양식의 한글(옛 한국 판 디자인)·LEGAL_KO, 저장된 기존 크레이트 이름. version.js notes는 1.34.0·1.33.2까지 영어로 고침(업데이트 띠가 3줄 보여 줌), 그 전은 한글 그대로
+  - 확인: npm test, Playwright(가짜 Spotify) 곡 바뀜·긴 제목 폭 줄임(60%)·멈춤(380, .62)·flap 결과. 면 끝 RUN-OUT 플랩과 실기기(아이패드 사파리 성능)는 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기(mag 칸 버림), test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
@@ -197,6 +202,7 @@ public/3d · jam · deck   턴테이블 3D(deck3d.js) + 황동 실린더 전축(
 src/index.js        라우터(/deck/, 예전 /music/… → 새 경로 301, /api/music/*)
 public/dig/          디깅(table.js 턴테이블 장면 안 카드덱·화면 · data.js 취향·판 찾기·Last.fm/ListenBrainz · tagx.js 태그·씨앗 고르기 · engine.js·atlas.js 장르 지도(키 없을 때)) · src/lastfm.js 프록시 · src/tags.js 아티스트 태그(MusicBrainz, /api/music/tags)
 src/music.js        음악 API · src/util.js 테이블 준비(settings, jam_q) · src/lyrics.js 가사(LRCLIB · NetEase 프록시, /api/music/lyrics)
+public/fonts/pretendard/  한글 글꼴 Pretendard Variable(pretendard.css + woff2-dynamic-subset/, OFL)
 public/sides.js     판 면 나누기(화면·3D·테스트 공용) · public/3d/label.js 종이 라벨 인쇄 · src/release.js 실제 바이닐 발매판(MusicBrainz, /api/music/release)
 ```
 
@@ -306,3 +312,4 @@ public/mag/   잡지 MAG(2026-11-13~12-05)는 v1.34.0에서 지움(사용자 요
 - 답변은 짧고 직접적으로. 이모지 쓰지 않기. 한국어
 - 안드로이드 폰 기준 안내, 아이패드·컴퓨터(가로 화면)도 많이 씀
 - 시안을 여러 개 보여 주고 고르게 하는 방식을 좋아함. 질문은 적극적으로
+- 앱 화면 문구는 영어(2026-12-07 결정). 새 문구도 영어로. 답변·CLAUDE.md·주석은 한국어

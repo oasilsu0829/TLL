@@ -45,14 +45,14 @@ function mount() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const d = document.createElement('dialog'); d.id = 'jg'; d.setAttribute('aria-labelledby', 'jgT');
   d.innerHTML = `<div class="dlg">
-    <h2><span id="jgT">JAM</span><button class="icon-btn" type="button" id="jgX" aria-label="닫기">✕</button></h2>
+    <h2><span id="jgT">JAM</span><button class="icon-btn" type="button" id="jgX" aria-label="Close">✕</button></h2>
     <p class="jg-sub" id="jgSub"></p>
     <ol class="jg-list" id="jgList"></ol>
-    <label class="jg-me">내 이름 <input type="text" id="jgName" maxlength="24" placeholder="셋리스트에 적힐 이름" autocomplete="off"></label>
-    <form class="jg-q" id="jgForm"><input type="search" id="jgQ" placeholder="곡 이름 · 가수, 또는 Spotify 곡 링크" enterkeyhint="search" autocomplete="off" aria-label="넣을 곡"><button class="btn dark" type="submit">찾기</button></form>
+    <label class="jg-me">My name <input type="text" id="jgName" maxlength="24" placeholder="Name for the set list" autocomplete="off"></label>
+    <form class="jg-q" id="jgForm"><input type="search" id="jgQ" placeholder="Track · artist, or a Spotify track link" enterkeyhint="search" autocomplete="off" aria-label="Track to add"><button class="btn dark" type="submit">Search</button></form>
     <ul class="jg-res" id="jgRes"></ul>
     <p class="note" id="jgNote"></p>
-    <div class="acts"><button class="btn dark" type="button" id="jgLogin">Spotify로 로그인하고 같이 듣기</button></div>
+    <div class="acts"><button class="btn dark" type="button" id="jgLogin">Log in with Spotify to listen along</button></div>
   </div>`;
   document.body.appendChild(d);
   $('jgX').onclick = () => d.close();
@@ -69,7 +69,7 @@ function mount() {
   // (로그인하고 돌아오면 #jam이 남아 있어 바로 그 잼으로 들어간다)
   $('jgLogin').hidden = C.loggedIn();
   $('jgLogin').onclick = () => { history.replaceState(null, '', location.pathname + '#jam'); C.relogin(); };
-  $('jgNote').textContent = C.loggedIn() ? '검색 결과에서 고르거나, 이름을 그대로 보내면 호스트 쪽에서 찾아 넣습니다.' : 'Spotify 로그인 없이도 됩니다. 곡 이름과 가수를 적어 보내면 호스트 쪽에서 찾아 넣습니다.';
+  $('jgNote').textContent = C.loggedIn() ? 'Pick a result, or send the name as is and the host will look it up.' : 'No Spotify login needed. Send a track name and artist, and the host will look it up.';
 }
 
 export function open(jam) {
@@ -98,16 +98,16 @@ async function refresh() {
 function paint() {
   const J = G.jam, ul = $('jgList');
   if (!J) {
-    $('jgT').textContent = 'JAM'; $('jgSub').textContent = '잼이 끝났습니다';
-    ul.innerHTML = '<li class="empty">지금 열린 잼이 없습니다</li>'; $('jgForm').hidden = true; return;
+    $('jgT').textContent = 'JAM'; $('jgSub').textContent = 'The jam has ended';
+    ul.innerHTML = '<li class="empty">No jam open right now</li>'; $('jgForm').hidden = true; return;
   }
   $('jgForm').hidden = false;
   $('jgT').textContent = J.name || 'JAM';
   const list = J.list || [], wait = J.wait || [];
-  $('jgSub').textContent = `${J.host || '호스트'} 님의 잼 · ${list.length}곡${wait.length ? ` · 대기 ${wait.length}` : ''}`;
+  $('jgSub').textContent = `${J.host || 'Host'}\'s jam · ${list.length} tracks${wait.length ? ` · ${wait.length} waiting` : ''}`;
   const rows = list.map((x, i) => `<li class="${i === J.cur ? 'cur' : J.cur > i ? 'done' : ''}"><span class="n">${i + 1}</span><span class="w">${esc(x.t)} <em>— ${esc(x.a)}</em></span>${x.by ? `<span class="by">${esc(x.by)}</span>` : ''}</li>`);
   const w = wait.map((x) => `<li class="wait"><span class="n">·</span><span class="w">${esc(x.label)} …</span><span class="by">${esc(x.by)}</span></li>`);
-  ul.innerHTML = rows.length || w.length ? rows.join('') + w.join('') : '<li class="empty">아직 곡이 없습니다. 첫 곡을 넣어 보세요</li>';
+  ul.innerHTML = rows.length || w.length ? rows.join('') + w.join('') : '<li class="empty">No tracks yet. Add the first one</li>';
   const c = ul.querySelector('li.cur'); if (c) c.scrollIntoView({ block: 'nearest' });
 }
 
@@ -117,8 +117,8 @@ async function search() {
   G.res = [];
   if (!q) { ul.innerHTML = ''; return; }
   const link = q.match(/(?:open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/|spotify:track:)([A-Za-z0-9]{10,40})/);
-  if (link) G.res.push({ uris: ['spotify:track:' + link[1]], label: 'Spotify 링크로 넣은 곡', sub: '링크 그대로 넣기', raw: '🔗' });
-  else G.res.push({ q, label: q, sub: '이대로 보내기 · 호스트 쪽에서 찾아 첫 곡을 넣음', raw: '✎' });
+  if (link) G.res.push({ uris: ['spotify:track:' + link[1]], label: 'Track from a Spotify link', sub: 'Add the link as is', raw: '🔗' });
+  else G.res.push({ q, label: q, sub: 'Send as is · the host adds the first match', raw: '✎' });
   draw();
   if (link || !C.loggedIn()) return;
   try {
@@ -132,18 +132,18 @@ async function search() {
   } catch {}
 }
 function draw() {
-  $('jgRes').innerHTML = G.res.map((x, i) => `<li tabindex="0" data-i="${i}" class="${x.raw ? 'raw' : ''}"><i${x.img ? ` style="background-image:url('${esc(x.img)}')"` : ''}>${x.raw || ''}</i><div><b>${esc(x.name || x.label)}</b><small>${esc(x.sub)}</small></div><span class="plus">+ 넣기</span></li>`).join('');
+  $('jgRes').innerHTML = G.res.map((x, i) => `<li tabindex="0" data-i="${i}" class="${x.raw ? 'raw' : ''}"><i${x.img ? ` style="background-image:url('${esc(x.img)}')"` : ''}>${x.raw || ''}</i><div><b>${esc(x.name || x.label)}</b><small>${esc(x.sub)}</small></div><span class="plus">+ Add</span></li>`).join('');
 }
 
 async function send(x) {
   if (!x || !G.jam) return;
-  const by = $('jgName').value.trim() || (C.me() && C.me().display_name) || '손님';
+  const by = $('jgName').value.trim() || (C.me() && C.me().display_name) || 'Guest';
   C.LS.set('music.guest', by);
   try {
     await C.srv('/api/music/jam/add', { method: 'POST', spotify: false, body: { pid: G.jam.pid, uris: x.uris || [], q: x.q || '', label: x.label, by } });
-    C.toast('보냈습니다. 호스트 화면에 곧 적힙니다', 2500);
+    C.toast('Sent. It will show up on the host\'s screen soon', 2500);
     $('jgQ').value = ''; $('jgRes').innerHTML = ''; G.res = [];
     if (C.sfx && C.sfx.flip) C.sfx.flip();
     refresh();
-  } catch (e) { C.toast(e.message || '보내지 못했습니다'); }
+  } catch (e) { C.toast(e.message || 'Couldn\'t send'); }
 }

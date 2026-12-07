@@ -111,7 +111,7 @@
       if (++n > MAX_LISTS) continue;
       const seen = new Set(), items = [];
       for (const t of Array.isArray(y.items) ? y.items : []) { const z = song(t); if (!z || seen.has(z.id) || items.length >= MAX_SONGS) continue; seen.add(z.id); items.push(z); }
-      out[id] = { id, name: str(y.name, 40) || '재생목록', o: num(y.o), u, items };
+      out[id] = { id, name: str(y.name, 40) || 'List', o: num(y.o), u, items };
     }
     return out;
   }
@@ -143,7 +143,7 @@
         if (!y || seen.has(y.id) || (mk && seen.has(mk)) || albums.length >= MAX_ALBUMS) continue;
         seen.add(y.id); if (mk) seen.add(mk); albums.push(y);
       }
-      out.crates[id] = { id, name: str(x.name, 40) || '크레이트', o: num(x.o), u, albums };
+      out.crates[id] = { id, name: str(x.name, 40) || 'Crate', o: num(x.o), u, albums };
       if (x.f === '' || (typeof x.f === 'string' && ID.test(x.f))) out.crates[id].f = x.f;
     }
     let nf = 0;
@@ -153,7 +153,7 @@
       if (now) u = Math.min(u, now + 300000);
       if (x.del) { if (!(now && u < now - KEEP_DEL)) (out.folders = out.folders || {})[id] = { id, del: 1, u }; continue; }
       if (++nf > MAX_FOLDERS) continue;
-      (out.folders = out.folders || {})[id] = { id, name: str(x.name, 40) || '폴더', o: num(x.o), u };
+      (out.folders = out.folders || {})[id] = { id, name: str(x.name, 40) || 'Folder', o: num(x.o), u };
     }
     const dg = cleanDig(obj(doc).dig);
     if (!emptyDig(dg)) out.dig = dg;

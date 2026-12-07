@@ -24,7 +24,7 @@ const fmt = (ms) => { const s = Math.round((ms || 0) / 1000); return `${Math.flo
 // ---------- 화면 ----------
 const CSS = `
 .jam { position: fixed; inset: 0; z-index: 80; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 2vw; padding: max(18px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
-  background: radial-gradient(ellipse 60% 55% at 34% 52%, #2a2723 0%, #121110 55%, #070707 100%); color: #efe9dc; font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif;
+  background: radial-gradient(ellipse 60% 55% at 34% 52%, #2a2723 0%, #121110 55%, #070707 100%); color: #efe9dc; font-family: 'Roboto Flex', 'Pretendard Variable', sans-serif;
   opacity: 0; transition: opacity .7s ease; user-select: none; overflow: hidden; }
 .jam.on { opacity: 1; }
 .jam::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 34% 40%, rgba(255,236,200,.13), transparent 42%); opacity: 0; transition: opacity .25s ease .75s; }
@@ -92,7 +92,7 @@ body.jamming .toast { z-index: 95; }
 .jbtn.k { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .14em; border: 0; color: rgba(42,38,34,.55); padding: 6px 4px; }
 .jcard .sum { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .12em; color: rgba(42,38,34,.55); }
 /* 도움말 */
-.jam-help { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); z-index: 3; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(239,233,220,.45); background: rgba(0,0,0,.2); color: #efe9dc; font: 700 15px 'Space Grotesk', sans-serif; cursor: pointer; }
+.jam-help { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); z-index: 3; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(239,233,220,.45); background: rgba(0,0,0,.2); color: #efe9dc; font: 700 15px 'Roboto Flex', sans-serif; cursor: pointer; }
 .jam-help[aria-pressed="true"] { background: #efe9dc; color: #121110; }
 .jam-notes { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .jam-notes p { position: absolute; margin: 0; width: min(240px, 60vw); padding: 12px 14px 14px; background: #fff27a; color: #2a2622; font-family: 'Gaegu', cursive; font-size: 18px; line-height: 1.12; box-shadow: 0 10px 18px rgba(0,0,0,.45); transform: rotate(var(--r)); animation: pdrop .55s cubic-bezier(.2,.9,.25,1.2) both; animation-delay: var(--d); pointer-events: auto; }
@@ -133,23 +133,23 @@ function mount() {
   }
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div');
-  el.id = 'jam'; el.className = 'jam'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '잼 모드');
+  el.id = 'jam'; el.className = 'jam'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Jam mode');
   el.innerHTML = `
-    <div class="jam-stage" id="jamStage"><canvas id="jamCv" class="jam-cv" aria-label="카세트 라디오: 건반을 눌러 조작"></canvas>
+    <div class="jam-stage" id="jamStage"><canvas id="jamCv" class="jam-cv" aria-label="Cassette radio: press the keys to operate"></canvas>
       <div class="jam-k"><span class="rec"></span><span id="jamK">JAM SESSION</span></div>
 </div>
-    <aside class="jcard" aria-label="셋리스트">
+    <aside class="jcard" aria-label="Set list">
       <div class="jam-pola" id="jamPola"></div>
       <div class="band"></div>
       <header><h2 id="jamTitle">JAM</h2><small id="jamDate"></small><small id="jamWho"></small></header>
       <ol class="jlist" id="jamList"></ol>
-      <footer><button class="jbtn" id="jamAdd" type="button">+ 곡 넣기</button><button class="jbtn" id="jamShare" type="button">친구 부르기</button><span class="sum" id="jamSum"></span><button class="jbtn k" id="jamEnd" type="button">잼 끝 ⏏</button></footer>
+      <footer><button class="jbtn" id="jamAdd" type="button">+ Add track</button><button class="jbtn" id="jamShare" type="button">Invite a friend</button><span class="sum" id="jamSum"></span><button class="jbtn k" id="jamEnd" type="button">End jam ⏏</button></footer>
     </aside>
-    <button class="jam-help" id="jamHelp" type="button" aria-pressed="false" aria-label="잼 모드 도움말">?</button>
+    <button class="jam-help" id="jamHelp" type="button" aria-pressed="false" aria-label="Jam mode help">?</button>
     <div class="jam-notes" id="jamNotes" hidden></div>
     <div class="jfind" id="jamFind" hidden><div class="box">
-      <div class="row"><input id="jamQ" type="search" placeholder="곡이나 앨범 이름" autocomplete="off" enterkeyhint="search"><div class="tabs"><button type="button" data-t="track" aria-pressed="true">곡</button><button type="button" data-t="album" aria-pressed="false">앨범 통째로</button></div><button class="x" id="jamFindX" type="button" aria-label="닫기">×</button></div>
-      <ul id="jamRes"><li class="empty">적을 곡을 찾아 보세요</li></ul></div></div>`;
+      <div class="row"><input id="jamQ" type="search" placeholder="Track or album name" autocomplete="off" enterkeyhint="search"><div class="tabs"><button type="button" data-t="track" aria-pressed="true">Track</button><button type="button" data-t="album" aria-pressed="false">Whole album</button></div><button class="x" id="jamFindX" type="button" aria-label="Close">×</button></div>
+      <ul id="jamRes"><li class="empty">Search for a track to write down</li></ul></div></div>`;
   document.body.appendChild(el);
   wire();
 }
@@ -225,7 +225,7 @@ async function deck() {
   $('jamCv').addEventListener('look', () => { setLook(); sfx.light(); }); setLook();
   const fit = () => { const b = $('jamStage').getBoundingClientRect(), W = innerWidth, H = innerHeight; J.deck.setFrame(b.left / W, b.top / H, b.width / W, b.height / H); };
   new ResizeObserver(fit).observe($('jamStage')); addEventListener('resize', fit); fit();
-  J.deck.onDoor = () => note('문은 STOP/EJ로 열립니다 — 멈춘 채 두 번 누르면 잼 끝', 2600);
+  J.deck.onDoor = () => note('STOP/EJ opens the door — press twice while stopped to end the jam', 2600);
   return J.deck;
 }
 
@@ -236,7 +236,7 @@ export async function start() {
   if (J.on || J.busy) return;
   if (!C.loggedIn()) { C.openDlg(); return; }
   if (!C.hasScope('playlist-modify-private')) {
-    if (confirm('잼은 Spotify 플레이리스트를 만들고 곡을 넣어야 해서, 권한을 한 번 더 받아야 합니다. 다시 로그인할까요?')) C.relogin();
+    if (confirm('A jam creates a Spotify playlist and adds tracks to it, so it needs one more permission. Log in again?')) C.relogin();
     return;
   }
   J.busy = true; sfx.unlock();
@@ -249,7 +249,7 @@ export async function start() {
       const me = await me_(); if (!me) throw e;
       pl = await C.api('/users/' + encodeURIComponent(me.id) + '/playlists', { method: 'POST', body });
     }
-    if (!pl || !pl.id) throw new Error('플레이리스트를 만들지 못했습니다');
+    if (!pl || !pl.id) throw new Error('Couldn\'t create the playlist');
     const tape = tapeFor(pl.id, C.LS.get('music.jamTape'));
     C.LS.set('music.jamTape', tape);
     const st0 = C.state(), it0 = st0 && st0.item;
@@ -257,7 +257,7 @@ export async function start() {
     save();
     await enter(true);
   } catch (e) {
-    C.toast('잼을 시작하지 못했습니다: ' + (e.message || e), 6000);
+    C.toast('Couldn\'t start the jam: ' + (e.message || e), 6000);
     await lightsOn();
   } finally { J.busy = false; }
 }
@@ -275,7 +275,7 @@ export async function join(R) {
   if (!C.loggedIn()) { C.openDlg(); return; }
   J.busy = true; sfx.unlock();
   try {
-    J.cur = { id: R.pid, tape: R.tape || tapeFor(R.pid), at: R.at || Date.now(), name: R.name || 'JAM', guest: true, host: R.host || '친구', replay: false };
+    J.cur = { id: R.pid, tape: R.tape || tapeFor(R.pid), at: R.at || Date.now(), name: R.name || 'JAM', guest: true, host: R.host || 'a friend', replay: false };
     J.remote = R; J.noListen = false; J.followAt = 0; J.following = false;
     save(); mount(); await lightsOff(); await enter(true);
   } finally { J.busy = false; }
@@ -313,9 +313,9 @@ async function enter(animate, autoplay) {
   const dt = new Date(c.at);
   $('jamTitle').textContent = c.name || 'JAM';
   $('jamDate').textContent = `SIDE A · ${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')} · ${c.replay ? 'PLAYBACK' : 'C-90 REC'}`;
-  $('jamK').textContent = c.guest ? `JAM SESSION · ${c.host} 님의 잼` : c.replay ? 'JAM · PLAYBACK' : 'JAM SESSION · REC';
+  $('jamK').textContent = c.guest ? `JAM SESSION · ${c.host}\'s jam` : c.replay ? 'JAM · PLAYBACK' : 'JAM SESSION · REC';
   $('jamShare').hidden = !!c.replay || !!c.guest;
-  $('jamEnd').textContent = c.guest ? '나가기 ⏏' : '잼 끝 ⏏';
+  $('jamEnd').textContent = c.guest ? 'Leave ⏏' : 'End jam ⏏';
   $('jamWho').textContent = '';
   try { const sh = await (await fetch(BASE + 'tapes/shell.json')).json(); document.querySelector('.jcard').style.setProperty('--tape', sh[c.tape] || '#c8402e'); } catch {}
   J.items = []; J.seen = new Set(); J.lastUri = ''; J.started = false; $('jamPola').innerHTML = ''; renderList();
@@ -344,7 +344,7 @@ async function nameOf(id) {
   if (!id) return '';
   const me = await me_(); if (me && me.id === id) return '';
   if (J.names.has(id)) return J.names.get(id);
-  J.names.set(id, '친구');
+  J.names.set(id, 'Friend');
   try { const u = await C.api('/users/' + encodeURIComponent(id)); if (u && u.display_name) J.names.set(id, u.display_name); } catch {}
   return J.names.get(id);
 }
@@ -374,7 +374,7 @@ async function refreshGuest(first) {
   const R = await remote();
   if (R === undefined) return; // 잠깐 끊김
   if (!R || R.pid !== J.cur.id) {
-    if (J.on && !J.busy) { C.toast(`${J.cur.host} 님이 잼을 끝냈습니다`, 4000); leave(true); }
+    if (J.on && !J.busy) { C.toast(`${J.cur.host} ended the jam`, 4000); leave(true); }
     return;
   }
   J.remote = R;
@@ -389,7 +389,7 @@ async function refreshGuest(first) {
 }
 function showWho(members, host) {
   const L = [...new Set([...(J.cur.guest ? [host] : []), ...(members || [])].filter(Boolean))];
-  $('jamWho').textContent = L.length ? '함께: ' + L.join(', ') : '';
+  $('jamWho').textContent = L.length ? 'With: ' + L.join(', ') : '';
 }
 // 호스트 위치(서버 시각 기준으로 늘림)
 function remotePos() {
@@ -417,14 +417,14 @@ async function follow() {
     await C.api('/me/player/play?device_id=' + encodeURIComponent(dev), { method: 'PUT', body: { uris, offset: { position: 0 }, position_ms: pos } });
     J.following = true; C.poll(900);
   } catch (e) {
-    if (e.reason === 'PREMIUM_REQUIRED' || e.status === 403) { J.noListen = true; note('Spotify Premium이 아니라 이 기기에서는 같이 들을 수 없습니다. 셋리스트 보기·곡 넣기·조작은 됩니다', 6000); }
+    if (e.reason === 'PREMIUM_REQUIRED' || e.status === 403) { J.noListen = true; note('Without Spotify Premium you can\'t listen along on this device. You can still see the set list, add tracks and use the controls', 6000); }
     else note(e.message || String(e), 4000);
   } finally { J.followBusy = false; }
 }
 // 참가자 조작 → 호스트 화면이 실행
 async function ctl(k, i = -1) {
   try { await C.srv('/api/music/jam/ctl', { method: 'POST', body: { pid: J.cur.id, k, i } }); J.followAt = 0; }
-  catch (e) { note(e.message || '보내지 못했습니다'); }
+  catch (e) { note(e.message || 'Couldn\'t send'); }
 }
 // 참가자 나가기: 내 음악만 멈추고 화면을 닫는다(잼은 호스트 쪽에서 계속)
 async function leave(ended) {
@@ -467,7 +467,7 @@ async function onKey(k) {
   const s = C.state(), ours = s && s.context && s.context.uri === ctxUri();
   if (k === 'PLAY') {
     d.tap('PLAY');
-    if (!J.items.length) { note('먼저 J카드 빈 줄에 곡을 적으세요'); return; }
+    if (!J.items.length) { note('Write a track on an empty J-card line first'); return; }
     if (ours && s.item) { await cmd('/me/player/play', 'PUT'); } else await playFrom(Math.max(0, curIndex()));
   } else if (k === 'PAUSE') {
     if (s && s.is_playing && ours) { d.latch('PAUSE', true); await cmd('/me/player/pause', 'PUT'); }
@@ -477,26 +477,26 @@ async function onKey(k) {
     if (ours) await cmd(k === 'FF' ? '/me/player/next' : '/me/player/previous');
   } else if (k === 'REC') {
     d.tap('REC');
-    note(J.cur.replay ? '다시 듣는 테이프입니다. 곡을 더 넣으면 이 잼에 같이 적힙니다' : '녹음 중 — 들어오는 곡이 모두 이 테이프에 남습니다', 3000);
+    note(J.cur.replay ? 'Replaying a tape. Tracks you add are written into this jam too' : 'Recording — every track that comes in stays on this tape', 3000);
   } else if (k === 'STOP/EJ') {
     d.tap('STOP/EJ');
-    if (s && s.is_playing && ours) { await cmd('/me/player/pause', 'PUT'); J.endArm = Date.now(); note('멈췄습니다. 한 번 더 누르면 잼을 끝내고 테이프를 꺼냅니다', 3000); return; }
+    if (s && s.is_playing && ours) { await cmd('/me/player/pause', 'PUT'); J.endArm = Date.now(); note('Stopped. Press again to end the jam and eject the tape', 3000); return; }
     if (Date.now() - J.endArm < 4000) { end(); return; }
-    J.endArm = Date.now(); note('한 번 더 누르면 잼을 끝내고 테이프를 꺼냅니다', 3000);
+    J.endArm = Date.now(); note('Press again to end the jam and eject the tape', 3000);
   }
 }
 
 // 참가자 건반: 모두의 잼을 움직인다(호스트 화면이 실행). STOP/EJ 두 번 = 나가기
 async function onKeyGuest(k) {
   const d = J.deck, on = !!(J.remote && J.remote.on);
-  if (k === 'PLAY') { d.tap('PLAY'); if (!J.items.length) { note('먼저 J카드 빈 줄에 곡을 적으세요'); return; } J.noListen = false; await ctl('play'); }
+  if (k === 'PLAY') { d.tap('PLAY'); if (!J.items.length) { note('Write a track on an empty J-card line first'); return; } J.noListen = false; await ctl('play'); }
   else if (k === 'PAUSE') { d.latch('PAUSE', on); await ctl(on ? 'pause' : 'play'); }
   else if (k === 'FF' || k === 'REW') { d.tap(k); sfx.whirr(); await ctl(k === 'FF' ? 'next' : 'prev'); }
-  else if (k === 'REC') { d.tap('REC'); note(`${J.cur.host} 님의 테이프에 녹음 중 — 넣는 곡이 모두 남습니다`, 3000); }
+  else if (k === 'REC') { d.tap('REC'); note(`Recording to ${J.cur.host}\'s tape — every track you add stays on it`, 3000); }
   else if (k === 'STOP/EJ') {
     d.tap('STOP/EJ');
     if (Date.now() - J.endArm < 4000) { leave(); return; }
-    J.endArm = Date.now(); note('한 번 더 누르면 이 잼에서 나갑니다(잼은 계속됩니다)', 3000);
+    J.endArm = Date.now(); note('Press again to leave this jam (it keeps going)', 3000);
   }
 }
 
@@ -516,9 +516,9 @@ async function end() {
     if (J.items.length) {
       const dt = new Date(c.at), ymd = `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`;
       const who = new Set(J.items.map((x) => x.byName).filter(Boolean));
-      C.saveJam({ id: c.id, k: 'pl', name: c.name, artist: `${J.items.length}곡${who.size ? ' · ' + [...who].slice(0, 3).join(', ') : ''}`, img: (J.items[0] && J.items[0].big) || '', year: ymd, n: J.items.length, t: c.tape });
-      if (!c.replay) C.toast('테이프를 JAM 크레이트에 꽂았습니다', 3500);
-    } else if (!c.replay) C.toast('곡이 없어 테이프를 남기지 않았습니다(플레이리스트는 Spotify에 남아 있습니다)', 5000);
+      C.saveJam({ id: c.id, k: 'pl', name: c.name, artist: `${J.items.length} tracks${who.size ? ' · ' + [...who].slice(0, 3).join(', ') : ''}`, img: (J.items[0] && J.items[0].big) || '', year: ymd, n: J.items.length, t: c.tape });
+      if (!c.replay) C.toast('Filed the tape in the JAM crate', 3500);
+    } else if (!c.replay) C.toast('No tracks, so no tape was kept (the playlist stays in Spotify)', 5000);
     C.srv('/api/music/jam?pid=' + encodeURIComponent(c.id), { method: 'DELETE' }).catch(() => {});
     J.pubKey = '';
     C.LS.del('music.jam'); J.cur = null;
@@ -537,14 +537,14 @@ const BALLAD = new Set(['성시경', 'Sung Si Kyung', '폴킴', 'Paul Kim', '멜
   '임한별', 'Onestar', '먼데이 키즈', 'MONDAY KIZ', '엠씨더맥스', 'M.C the MAX', '나윤권', 'Na Yoon Kwon', '황가람', '임영웅', 'Lim Young Woong', '에일리', 'Ailee', '이창섭', 'LEE CHANGSUB'].map(nm));
 async function banReason(it) {
   const arts = it.artists || [];
-  const hit = arts.find((a) => BAN_ART.has(nm(a.name))); if (hit) return hit.name + ' 노래';
+  const hit = arts.find((a) => BAN_ART.has(nm(a.name))); if (hit) return 'a ' + hit.name + ' track';
   const y = parseInt((it.album && it.album.release_date) || '', 10); if (!(y >= 2020)) return '';
-  const bal = arts.find((a) => BALLAD.has(nm(a.name))); if (bal) return `${bal.name}의 ${y}년 발라드`;
+  const bal = arts.find((a) => BALLAD.has(nm(a.name))); if (bal) return `a ${y} ballad by ${bal.name}`;
   J.genres = J.genres || new Map();
   const ids = arts.map((a) => a.id).filter((id) => id && !J.genres.has(id));
   if (ids.length) { try { const j = await C.api('/artists?ids=' + ids.slice(0, 50).join(',')); for (const a of (j && j.artists) || []) if (a) J.genres.set(a.id, a.genres || []); } catch {} }
   const g = arts.find((a) => (J.genres.get(a.id) || []).some((x) => /ballad|발라드/i.test(x)));
-  return g ? `${g.name}의 ${y}년 발라드` : '';
+  return g ? `a ${y} ballad by ${g.name}` : '';
 }
 async function checkBan() {
   if (!J.on || J.busy || !J.cur || J.banBusy) return;
@@ -555,7 +555,7 @@ async function checkBan() {
     const s2 = C.state(); if (!s2 || !s2.item || s2.item.uri !== it.uri) return;
     C.api('/me/player/pause', { method: 'PUT' }).catch(() => {}); C.poll(600);
     J.deck.penguinAct('angry'); // 펭귄이 발을 구르며 화냄(소리는 펭귄이 냄)
-    C.toast(`${why}가 나와서 잼을 끝냈습니다`, 5000);
+    C.toast(`Jam ended: ${why} came on`, 5000);
     await sleep(2200);
     if (J.cur && J.cur.guest) leave(); else end();
   } finally { J.banBusy = false; }
@@ -592,7 +592,7 @@ function tick() {
   }
   if (now0() - (J.pengT || 0) > 2000) { J.pengT = now0(); penguin(); penguinSkip(); }
   const tot = J.items.reduce((a, x) => a + x.ms, 0);
-  $('jamSum').textContent = J.items.length ? `${J.items.length}곡 · ${fmt(tot)}` : '';
+  $('jamSum').textContent = J.items.length ? `${J.items.length} tracks · ${fmt(tot)}` : '';
 }
 function tickGuest() {
   const R = J.remote, on = !!(R && R.on), i = R ? R.cur : -1;
@@ -603,7 +603,7 @@ function tickGuest() {
     J.deck.setProgress((before + Math.min(remotePos(), J.items[i].ms)) / (tot || 1));
     if (J.items[i].uri !== J.lastUri) { J.lastUri = J.items[i].uri; pola(J.items[i]); renderList(); }
   }
-  $('jamSum').textContent = J.items.length ? `${J.items.length}곡 · ${fmt(tot)}` : '';
+  $('jamSum').textContent = J.items.length ? `${J.items.length} tracks · ${fmt(tot)}` : '';
   if (now0() - (J.folT || 0) > 1000) { J.folT = now0(); follow(); }
 }
 function pola(x) {
@@ -621,9 +621,9 @@ function pola(x) {
 function renderList(fresh) {
   const ul = $('jamList'); if (!ul) return;
   const ci = curIndex();
-  const rows = J.items.map((x, i) => `<li class="${i === ci ? 'cur' : ci > i ? 'done' : ''}${fresh && fresh.has(i) ? ' new' : ''}" data-i="${i}" tabindex="0" title="이 곡부터 듣기"><span class="no">${i + 1}</span><span class="w">${esc(x.name)} <em>— ${esc(x.artist)}</em></span>${x.byName ? `<span class="by${x.peng ? ' peng' : ''}">${esc(x.byName)}</span>` : ''}<span class="d">${fmt(x.ms)}</span></li>`);
+  const rows = J.items.map((x, i) => `<li class="${i === ci ? 'cur' : ci > i ? 'done' : ''}${fresh && fresh.has(i) ? ' new' : ''}" data-i="${i}" tabindex="0" title="Play from this track"><span class="no">${i + 1}</span><span class="w">${esc(x.name)} <em>— ${esc(x.artist)}</em></span>${x.byName ? `<span class="by${x.peng ? ' peng' : ''}">${esc(x.byName)}</span>` : ''}<span class="d">${fmt(x.ms)}</span></li>`);
   const pend = J.pend ? J.pend.map((n) => `<li class="pend"><span class="no">·</span><span class="w">${esc(n)} …</span></li>`) : [];
-  ul.innerHTML = rows.join('') + pend.join('') + `<li class="add" data-add="1" tabindex="0"><span class="no">${J.items.length + 1}</span><span class="w">+ 여기를 눌러 곡 적기</span></li>` + '<li aria-hidden="true"></li>'.repeat(Math.max(0, 6 - J.items.length));
+  ul.innerHTML = rows.join('') + pend.join('') + `<li class="add" data-add="1" tabindex="0"><span class="no">${J.items.length + 1}</span><span class="w">+ Tap here to write a track</span></li>` + '<li aria-hidden="true"></li>'.repeat(Math.max(0, 6 - J.items.length));
   const c = ul.querySelector('li.cur'); if (c && !fresh) c.scrollIntoView({ block: 'nearest' });
   if (fresh && fresh.size) { const n = ul.querySelector('li.new:last-of-type') || ul.querySelector('li.new'); n && n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 }
@@ -636,27 +636,27 @@ function openFind() {
 let findT = 0;
 async function search() {
   const q = $('jamQ').value.trim(); J.find.q = q; const seq = ++J.find.seq, ul = $('jamRes');
-  if (!q) { ul.innerHTML = '<li class="empty">적을 곡을 찾아 보세요</li>'; return; }
-  ul.innerHTML = '<li class="empty">찾는 중…</li>';
+  if (!q) { ul.innerHTML = '<li class="empty">Search for a track to write down</li>'; return; }
+  ul.innerHTML = '<li class="empty">Searching…</li>';
   try {
     const t = J.find.t, j = await C.api(`/search?type=${t}&limit=10&q=${encodeURIComponent(q)}`);
     if (seq !== J.find.seq) return;
     const L = ((j && j[t + 's'] && j[t + 's'].items) || []).filter(Boolean);
-    if (!L.length) { ul.innerHTML = '<li class="empty">못 찾았습니다</li>'; return; }
+    if (!L.length) { ul.innerHTML = '<li class="empty">Nothing found</li>'; return; }
     ul.innerHTML = L.map((x, i) => {
       const imgs = (t === 'track' ? x.album && x.album.images : x.images) || [];
-      const sub = t === 'track' ? `${(x.artists || []).map((a) => a.name).join(', ')} · ${fmt(x.duration_ms)}` : `${(x.artists || []).map((a) => a.name).join(', ')} · ${x.total_tracks || ''}곡 · ${(x.release_date || '').slice(0, 4)}`;
-      return `<li tabindex="0" data-i="${i}"><i style="background-image:url('${esc((imgs.slice(-2)[0] || imgs[0] || {}).url || '')}')"></i><div><b>${esc(x.name)}</b><small>${esc(sub)}</small></div><span class="plus">${t === 'album' ? '+ 통째로' : '+'}</span></li>`;
+      const sub = t === 'track' ? `${(x.artists || []).map((a) => a.name).join(', ')} · ${fmt(x.duration_ms)}` : `${(x.artists || []).map((a) => a.name).join(', ')} · ${x.total_tracks || ''} tracks · ${(x.release_date || '').slice(0, 4)}`;
+      return `<li tabindex="0" data-i="${i}"><i style="background-image:url('${esc((imgs.slice(-2)[0] || imgs[0] || {}).url || '')}')"></i><div><b>${esc(x.name)}</b><small>${esc(sub)}</small></div><span class="plus">${t === 'album' ? '+ All' : '+'}</span></li>`;
     }).join('');
     ul.onclick = (ev) => { const li = ev.target.closest('li[data-i]'); if (li) add(L[+li.dataset.i], t); };
     ul.onkeydown = (ev) => { if (ev.key === 'Enter') { const li = ev.target.closest('li[data-i]'); if (li) add(L[+li.dataset.i], t); } };
-  } catch (e) { if (seq === J.find.seq) ul.innerHTML = `<li class="empty">${esc(e.message || '찾지 못했습니다')}</li>`; }
+  } catch (e) { if (seq === J.find.seq) ul.innerHTML = `<li class="empty">${esc(e.message || 'Nothing found')}</li>`; }
 }
 async function post(uris) {
   for (const path of ['/items', '/tracks']) {
     try { await C.api('/playlists/' + J.cur.id + path, { method: 'POST', body: { uris: uris.slice(0, 100) } }); return; } catch (e) { if (e.status !== 404) throw e; }
   }
-  throw new Error('곡을 넣지 못했습니다');
+  throw new Error('Couldn\'t add the track');
 }
 
 // ---------- 황제펭귄: 혼자 있을 때(5분 넘게 친구가 안 넣음) 곡이 다 떨어져 가면 하나 골라 넣는다 ----------
@@ -710,13 +710,13 @@ async function add(x, t) {
   $('jamFind').hidden = true;
   let uris = [], label = x.name;
   try {
-    if (t === 'album') { const j = await C.api('/albums/' + x.id + '/tracks?limit=50'); uris = ((j && j.items) || []).map((y) => y.uri).filter(Boolean); label = x.name + ` (${uris.length}곡)`; }
+    if (t === 'album') { const j = await C.api('/albums/' + x.id + '/tracks?limit=50'); uris = ((j && j.items) || []).map((y) => y.uri).filter(Boolean); label = x.name + ` (${uris.length} tracks)`; }
     else uris = [x.uri];
     if (!uris.length) return;
     J.pend = [...(J.pend || []), label]; renderList();
     if (J.cur.guest) await C.srv('/api/music/jam/add', { method: 'POST', body: { pid: J.cur.id, uris, label: t === 'album' ? label : `${x.name} — ${(x.artists || []).map((a) => a.name).join(', ')}` } });
     else await post(uris);
-  } catch (e) { C.toast(e.status === 403 ? '이 플레이리스트에 곡을 넣을 권한이 없습니다' : (e.message || String(e))); }
+  } catch (e) { C.toast(e.status === 403 ? 'No permission to add tracks to this playlist' : (e.message || String(e))); }
   J.pend = (J.pend || []).filter((n) => n !== label);
   await refresh(false);
 }
@@ -728,8 +728,8 @@ async function share() {
   publish(true);
   const url = location.origin + '/deck/#jam';
   try {
-    if (navigator.share) await navigator.share({ title: J.cur.name, text: '같이 잼 하자 — 열어서 곡 넣어 줘(로그인 필요 없음)', url });
-    else { await navigator.clipboard.writeText(url); C.toast('링크를 복사했습니다. 친구는 열어서 곡만 넣으면 됩니다', 4000); }
+    if (navigator.share) await navigator.share({ title: J.cur.name, text: 'Jam with me — open this and add a track (no login needed)', url });
+    else { await navigator.clipboard.writeText(url); C.toast('Link copied. Your friend just opens it and adds tracks', 4000); }
   } catch {}
 }
 
@@ -747,7 +747,7 @@ function publish(force) {
   C.srv('/api/music/jam', { method: 'PUT', body: { pid: J.cur.id, name: J.cur.name, tape: J.cur.tape, list, cur, on, ps } }).catch(() => { J.pubKey = ''; });
 }
 // 참가자가 누른 건반·J카드
-const CTL_LABEL = { play: '재생', pause: '잠깐 멈춤', next: '다음 곡', prev: '이전 곡', from: '이 곡부터' };
+const CTL_LABEL = { play: 'Play', pause: 'Pause', next: 'Next track', prev: 'Previous track', from: 'From this track' };
 async function runCtl(g) {
   const [k, n] = String(g.q || '').split(':'), i = +n;
   const s = C.state(), ours = s && s.context && s.context.uri === ctxUri();
@@ -773,7 +773,7 @@ async function pullGuests() {
       let uris = (g.uris || []).filter(Boolean);
       if (!uris.length && g.q) { // 이름만 보냈으면 내가 찾아서 첫 곡
         try { const j = await C.api(`/search?type=track&limit=1&q=${encodeURIComponent(g.q)}`); const t = j && j.tracks && j.tracks.items && j.tracks.items[0]; if (t) uris = [t.uri]; } catch {}
-        if (!uris.length) C.toast(`${g.by}: '${g.q}'를 찾지 못했습니다`, 3500);
+        if (!uris.length) C.toast(`${g.by}: couldn\'t find '${g.q}'`, 3500);
       }
       if (uris.length) { try { await post(uris); uris.forEach((u) => { gs[u] = g.by; }); added += uris.length; } catch (e) { if (e.status === 429) break; } }
       done.push(g.id);
@@ -783,16 +783,16 @@ async function pullGuests() {
     if (added) { J.lastFriend = Date.now(); bubbleGuest(Q.filter((g) => g.kind !== 'ctl').pop()); }
   } catch {} finally { J.pulling = false; }
 }
-function bubbleGuest(g) { if (g) C.toast(`${g.by} 님이 곡을 넣었습니다 — ${g.label}`, 3000); }
+function bubbleGuest(g) { if (g) C.toast(`${g.by} added a track — ${g.label}`, 3000); }
 const NOTES = [
-  ['J카드 빈 줄을 누르면 곡 적기. "앨범 통째로"도 됩니다', '6%', '58%', -3, 0],
-  ['친구 부르기 = 링크 보내기. 친구는 열어서 곡만 넣으면 돼요(로그인 필요 없음). 넣은 곡은 여기 손글씨로 적혀요', '34%', '62%', 2, 0.08],
-  ['PLAY 재생 · PAUSE 잠깐 · FF 다음 곡 · REW 이전 곡', '8%', '14%', 2.5, 0.16],
-  ['STOP/EJ로 멈춘 뒤 한 번 더 = 잼 끝. 테이프는 JAM 크레이트에 꽂혀요', '36%', '10%', -2, 0.24],
-  ['J카드의 곡을 누르면 그 곡부터 다시', '62%', '74%', 3, 0.32],
-  ['p는 펭귄이에요. 말은 안 하고 몸으로 다 해요. 혼자일 땐 곡을 넣고, 싫은 곡은 쪼아서 넘겨요. 눌러 보세요', '40%', '38%', -1.5, 0.4],
-  ['달을 누르면 흰 종이 · 검은 종이가 바뀌어요', '60%', '20%', 2, 0.48],
-  ['금지곡: 2020년 이후 발라드 · 아이브 · 에스파 · 아일릿이 나오면 잼이 바로 끝나요', '6%', '36%', -2, 0.56],
+  ['Tap an empty J-card line to write a track. "Whole album" works too', '6%', '58%', -3, 0],
+  ['Invite a friend = send a link. They open it and add tracks (no login needed). Their tracks are handwritten here', '34%', '62%', 2, 0.08],
+  ['PLAY · PAUSE · FF next track · REW previous track', '8%', '14%', 2.5, 0.16],
+  ['STOP/EJ, then press again = end jam. The tape is filed in the JAM crate', '36%', '10%', -2, 0.24],
+  ['Tap a track on the J-card to play from there', '62%', '74%', 3, 0.32],
+  ['p is a penguin. It never talks, it acts. When you\'re alone it adds tracks, and pecks past the ones it doesn\'t like. Tap it', '40%', '38%', -1.5, 0.4],
+  ['Tap the moon to switch between white and black paper', '60%', '20%', 2, 0.48],
+  ['Banned: post-2020 ballads, IVE, aespa, ILLIT. If one comes on, the jam ends at once', '6%', '36%', -2, 0.56],
 ];
 function toggleHelp(on) {
   const b = $('jamHelp'), box = $('jamNotes'); if (!b) return;
@@ -811,7 +811,7 @@ function wire() {
   $('jamList').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.target.click(); });
   $('jamAdd').onclick = openFind;
   $('jamShare').onclick = share;
-  $('jamEnd').onclick = () => { if (Date.now() - J.endArm < 4000) end(); else { J.endArm = Date.now(); note(J.cur && J.cur.guest ? '한 번 더 누르면 이 잼에서 나갑니다' : '한 번 더 누르면 잼을 끝내고 테이프를 꺼냅니다', 3000); } };
+  $('jamEnd').onclick = () => { if (Date.now() - J.endArm < 4000) end(); else { J.endArm = Date.now(); note(J.cur && J.cur.guest ? 'Press again to leave this jam' : 'Press again to end the jam and eject the tape', 3000); } };
   $('jamHelp').onclick = () => toggleHelp();
   $('jamNotes').addEventListener('click', () => toggleHelp(false));
   $('jamFindX').onclick = () => { $('jamFind').hidden = true; };

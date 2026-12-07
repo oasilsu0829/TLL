@@ -59,7 +59,7 @@ assert.equal((await call('POST', '/api/music/jam/add', { pid: 'abcdefghij12', q:
 assert.equal((await call('POST', '/api/music/jam/add', { pid: 'abcdefghij12', uris: ['spotify:track:4uLU6hMCjMI75M1A2tKUQC', 'evil'], label: 'L' })).status, 200);
 assert.equal((await call('POST', '/api/music/jam/add', { pid: 'abcdefghij12', uris: ['evil'] })).status, 400);
 g = (await call('GET', '/api/music/jam')).j.jam;
-assert.deepEqual(g.wait.map((x) => x.by), ['민수', '손님']);
+assert.deepEqual(g.wait.map((x) => x.by), ['민수', 'Guest']);
 // 대기열은 호스트만 가져간다
 assert.deepEqual((await call('GET', '/api/music/jam/q', null, 'tok-fr')).j.items, []);
 const q = (await call('GET', '/api/music/jam/q', null, 'tok-me')).j.items;

@@ -4,7 +4,7 @@
 // 버전은 /version.js 하나에서 정한다(그 파일이 바뀌면 브라우저가 서비스 워커를 새로 설치한다)
 importScripts('/version.js');
 const VERSION = 'tll-' + ((self.TLL_VERSION && self.TLL_VERSION.v) || '0');
-const FONTS = 'tll-fonts-1';
+const FONTS = 'tll-fonts-2';
 const KEEP = [VERSION, FONTS];
 const SHELL = [
   '/', '/deck/', '/version.js', '/shell.js', '/merge.js', '/sides.js', '/lyrics.js', '/pip.js', '/3d/deck3d.js', '/3d/phono.js', '/3d/label.js', '/3d/three.module.min.js', '/3d/geometries/RoundedBoxGeometry.js', '/glass/glass-engine.js', '/glass/lab.js', '/glass/skin.js', '/glass/skin.css',
@@ -83,6 +83,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/fonts/')) { e.respondWith(cacheFirst(req, FONTS)); return; } // 한글 글꼴 조각(Pretendard): 버전과 상관없이 한 번 받으면 끝
   if (url.pathname === '/version.js' && url.searchParams.has('check')) return; // 업데이트 확인은 항상 네트워크
 
   // 화면(HTML)은 ?code=… 같은 꼬리를 떼고 주소 하나로 저장한다

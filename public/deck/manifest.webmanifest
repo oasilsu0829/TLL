@@ -1,8 +1,8 @@
 {
   "name": "T/L/L Deck",
   "short_name": "Deck",
-  "description": "Spotify 턴테이블",
-  "lang": "ko",
+  "description": "Spotify turntable",
+  "lang": "en",
   "id": "/deck/",
   "start_url": "/deck/",
   "scope": "/deck/",

@@ -31,8 +31,8 @@
 
   // ---------- 버전 확인 · 업데이트 ----------
   // 지금 버전 = 이 화면과 함께 불러온 /version.js(캐시본). 서버 버전 = /version.js?check(네트워크).
-  // 다르면 아래에 띠를 띄우고, '업데이트'를 누르면 서비스 워커를 새로 받아 설치한 뒤 다시 연다.
-  // '나중에'는 그 버전만 넘긴다(tll.skip). 열 때 · 앱으로 돌아올 때(10분 간격) · 30분마다 확인
+  // 다르면 아래에 띠를 띄우고, 'Update'를 누르면 서비스 워커를 새로 받아 설치한 뒤 다시 연다.
+  // 'Later'는 그 버전만 넘긴다(tll.skip). 열 때 · 앱으로 돌아올 때(10분 간격) · 30분마다 확인
   const cur = self.TLL_VERSION || { v: '0', notes: [] };
   S.version = cur;
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -55,10 +55,10 @@
     const n = document.getElementById('verNote');
     if (!n) return;
     const newer = latest && cmp(latest.v, cur.v) > 0;
-    n.textContent = msg || ('버전 ' + cur.v + (cur.date ? ' (' + cur.date + ')' : '') +
-      (newer ? ' · 새 버전 ' + latest.v + ' 있음' : latest ? ' · 최신' : ''));
+    n.textContent = msg || ('Version ' + cur.v + (cur.date ? ' (' + cur.date + ')' : '') +
+      (newer ? ' · ' + latest.v + ' available' : latest ? ' · up to date' : ''));
     const b = document.getElementById('verBtn');
-    if (b) b.textContent = newer ? latest.v + '로 업데이트' : '업데이트 확인';
+    if (b) b.textContent = newer ? 'Update to ' + latest.v : 'Check for updates';
   }
 
   function showBar() {
@@ -72,14 +72,14 @@
     }
     bar = document.createElement('div');
     bar.className = 'tll-ver'; bar.setAttribute('role', 'status');
-    const b = document.createElement('b'); b.textContent = '새 버전 ' + latest.v + ' (지금 ' + cur.v + ')';
+    const b = document.createElement('b'); b.textContent = 'New version ' + latest.v + ' (now ' + cur.v + ')';
     const ul = document.createElement('ul');
     (latest.notes || []).slice(0, 3).forEach((x) => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
     const a = document.createElement('div'); a.className = 'a';
-    const later = document.createElement('button'); later.type = 'button'; later.textContent = '나중에';
-    const go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.textContent = '업데이트';
+    const later = document.createElement('button'); later.type = 'button'; later.textContent = 'Later';
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.textContent = 'Update';
     later.onclick = () => { ls.set('tll.skip', latest.v); hideBar(); };
-    go.onclick = () => { go.disabled = true; go.textContent = '받는 중…'; update(); };
+    go.onclick = () => { go.disabled = true; go.textContent = 'Downloading…'; update(); };
     a.append(later, go); bar.append(b, ul, a);
     // 모달 창이 열려 있으면 바깥은 눌리지 않으니 그 창 안에 넣고, 최상위 층(popover)에 올린다
     let host = document.body;
@@ -91,9 +91,9 @@
 
   async function check(manual) {
     lastCheck = Date.now();
-    if (manual) paintSettings('확인 중…');
+    if (manual) paintSettings('Checking…');
     try { latest = await fetchLatest(); } catch (e) {
-      paintSettings(manual ? '확인 못 함: ' + (navigator.onLine === false ? '오프라인' : e.message) : undefined);
+      paintSettings(manual ? 'Check failed: ' + (navigator.onLine === false ? 'offline' : e.message) : undefined);
       return null;
     }
     paintSettings();
@@ -119,9 +119,9 @@
   S.update = update;
   const vb = document.getElementById('verBtn');
   if (vb) vb.addEventListener('click', async () => {
-    if (latest && cmp(latest.v, cur.v) > 0) { vb.disabled = true; vb.textContent = '받는 중…'; update(); return; }
+    if (latest && cmp(latest.v, cur.v) > 0) { vb.disabled = true; vb.textContent = 'Downloading…'; update(); return; }
     const r = await check(true);
-    if (r === false) paintSettings('버전 ' + cur.v + ' · 최신입니다');
+    if (r === false) paintSettings('Version ' + cur.v + ' · up to date');
   });
   paintSettings();
   addEventListener('load', () => setTimeout(() => check(false), 3000));

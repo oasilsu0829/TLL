@@ -121,7 +121,7 @@ function start() {
   {
     const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const g = c.getContext('2d');
     const eng = (txt, x, align, size, sp) => {
-      g.font = `600 ${size}px "Space Grotesk", "JetBrains Mono", sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
+      g.font = `600 ${size}px "Roboto Flex", "JetBrains Mono", sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
       if ('letterSpacing' in g) g.letterSpacing = sp + 'px';
       g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(txt, x, 66);
       g.fillStyle = 'rgba(40,42,48,.78)'; g.fillText(txt, x, 63);
@@ -999,7 +999,7 @@ void main(){
     g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
     const rg = g.createRadialGradient(380, 330, 40, 512, 512, 560); rg.addColorStop(0, 'rgba(255,255,255,.22)'); rg.addColorStop(1, 'rgba(0,0,0,.25)');
     g.fillStyle = rg; g.fillRect(0, 0, 1024, 1024);
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '400 30px "Michroma", "Space Grotesk", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('T / L / L', 512, 300);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '400 30px "Michroma", "Roboto Flex", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('T / L / L', 512, 300);
     g.fillStyle = '#121214'; g.beginPath(); g.arc(512, 512, 37, 0, 7); g.fill();
     g.restore(); R.lab.t.needsUpdate = true;
   }
@@ -1332,9 +1332,9 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
     g.strokeStyle = '#d7e1ee'; g.lineWidth = 2; for (let y = 120; y < 480; y += 34) { g.beginPath(); g.moveTo(40, y); g.lineTo(472, y); g.stroke(); }
     g.strokeStyle = 'rgba(230,0,18,.35)'; g.beginPath(); g.moveTo(66, 36); g.lineTo(66, 486); g.stroke();
     if (img) { g.save(); g.translate(400, 120); g.rotate(0.05); g.drawImage(img, -50, -50, 100, 100); g.restore(); }
-    g.fillStyle = '#1f2430'; g.font = '700 38px "Space Grotesk", "Noto Sans KR", sans-serif'; g.textBaseline = 'top';
-    wrap(g, a.name || '플레이리스트', 290).slice(0, 2).forEach((s, i) => g.fillText(s, 80, 80 + i * 42));
-    g.fillStyle = '#6b7280'; g.font = '500 22px "JetBrains Mono", monospace'; g.fillText(clip(g, [a.artist, a.n ? a.n + '곡' : ''].filter(Boolean).join(' · '), 290), 80, 172);
+    g.fillStyle = '#1f2430'; g.font = '700 38px "Roboto Flex", "Pretendard Variable", sans-serif'; g.textBaseline = 'top';
+    wrap(g, a.name || 'Playlist', 290).slice(0, 2).forEach((s, i) => g.fillText(s, 80, 80 + i * 42));
+    g.fillStyle = '#6b7280'; g.font = '500 22px "JetBrains Mono", monospace'; g.fillText(clip(g, [a.artist, a.n ? a.n + ' tracks' : ''].filter(Boolean).join(' · '), 290), 80, 172);
     g.fillStyle = '#b9c0cb'; [0.78, 0.62, 0.84, 0.55, 0.7, 0.48, 0.66].forEach((w, i) => g.fillRect(80, 232 + i * 34, 360 * w, 9));
     const cg = g.createLinearGradient(0, 0, 0, 64); cg.addColorStop(0, '#fafafa'); cg.addColorStop(0.5, '#a1a1aa'); cg.addColorStop(1, '#e4e4e7');
     g.fillStyle = cg; g.beginPath(); g.roundRect(170, 0, 172, 62, 14); g.fill();
@@ -1523,12 +1523,12 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
   function labelTex(lines, w = 256, h = 96, size = 30) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
     g.fillStyle = '#26282d'; g.fillRect(0, 0, w, h); g.fillStyle = '#e4e6ea'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `700 ${size}px "Space Grotesk", "JetBrains Mono", sans-serif`; lines.forEach((t, i) => g.fillText(t, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.1));
+    g.font = `700 ${size}px "Roboto Flex", "JetBrains Mono", sans-serif`; lines.forEach((t, i) => g.fillText(t, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.1));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   function engrave(text, x, z, w, size = 34) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d');
-    g.font = `600 ${size}px "Space Grotesk", "JetBrains Mono", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `600 ${size}px "Roboto Flex", "JetBrains Mono", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(text, 256, 34); g.fillStyle = 'rgba(40,42,48,.75)'; g.fillText(text, 256, 31);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshStandardMaterial({ map: t, transparent: true, metalness: 0.5, roughness: 0.4, depthWrite: false }));
@@ -1632,7 +1632,7 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
       const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
       const bgd = g.createLinearGradient(0, 0, 512, 160); bgd.addColorStop(0, '#2a2c31'); bgd.addColorStop(1, '#1a1b1f'); g.fillStyle = bgd; g.fillRect(0, 0, 512, 160);
       g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 3; g.strokeRect(10, 10, 492, 140);
-      g.fillStyle = '#e8eaee'; g.textBaseline = 'middle'; g.font = '700 46px "Space Grotesk", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '10px'; g.fillText('T/L/L', 44, 66);
+      g.fillStyle = '#e8eaee'; g.textBaseline = 'middle'; g.font = '700 46px "Roboto Flex", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '10px'; g.fillText('T/L/L', 44, 66);
       g.font = '600 20px "JetBrains Mono", monospace'; if ('letterSpacing' in g) g.letterSpacing = '3px'; g.fillStyle = '#9ca3af'; g.fillText('SD-01 · DIRECT DRIVE · No. 0011', 46, 116);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       const plate = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.005, 0.082, 2, 0.006), [satinM, satinM, new THREE.MeshStandardMaterial({ map: t, metalness: 0.6, roughness: 0.35 }), satinM, satinM, satinM]);

@@ -29,8 +29,8 @@ async function cached(key, ttl, make) {
 
 export async function lastfmApi(req, env) {
   const sp = new URL(req.url).searchParams, m = (sp.get('m') || '').toLowerCase();
-  if (!METHODS[m]) return json({ error: '없는 메서드입니다' }, 400);
-  if (!env.LASTFM_KEY) return json({ nokey: 1, error: 'Last.fm 키(LASTFM_KEY)가 Worker에 없습니다' }, 501);
+  if (!METHODS[m]) return json({ error: 'Unknown method' }, 400);
+  if (!env.LASTFM_KEY) return json({ nokey: 1, error: 'No Last.fm key (LASTFM_KEY) on the Worker' }, 501);
   const q = new URLSearchParams({ method: m, format: 'json', autocorrect: '1' });
   for (const p of METHODS[m]) { const v = sp.get(p); if (v) q.set(p, v.slice(0, 200)); }
   const key = m + '?' + [...q].filter(([k]) => !['method', 'format', 'autocorrect'].includes(k)).map(([k, v]) => k + '=' + encodeURIComponent(v.toLowerCase())).join('&');
@@ -40,14 +40,14 @@ export async function lastfmApi(req, env) {
     try { r = await fetch('https://ws.audioscrobbler.com/2.0/?' + q, { headers: { 'User-Agent': UA } }); } catch (e) { return json({ error: String(e.message || e) }, 502); }
     const j = await r.json().catch(() => null);
     if (!j) return json({ error: 'Last.fm ' + r.status }, 502);
-    if (j.error) return json({ error: j.message || 'Last.fm 오류 ' + j.error, code: j.error }, j.error === 10 || j.error === 26 ? 501 : j.error === 29 ? 503 : 404);
+    if (j.error) return json({ error: j.message || 'Last.fm error ' + j.error, code: j.error }, j.error === 10 || j.error === 26 ? 501 : j.error === 29 ? 503 : 404);
     return json(j);
   });
 }
 
 export async function lbSimilarApi(req) {
   const mbid = (new URL(req.url).searchParams.get('mbid') || '').toLowerCase();
-  if (!/^[0-9a-f-]{36}$/.test(mbid)) return json({ error: 'MBID가 필요합니다' }, 400);
+  if (!/^[0-9a-f-]{36}$/.test(mbid)) return json({ error: 'MBID required' }, 400);
   return cached('lb/' + mbid, 604800, async () => {
     let r;
     try { r = await fetch(`https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids=${mbid}&algorithm=${LB_ALGO}`, { headers: { 'User-Agent': UA } }); } catch (e) { return json({ error: String(e.message || e) }, 502); }

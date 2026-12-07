@@ -12,29 +12,29 @@ const NS = 10;                       // max glass shapes
 const LAYERS = ['refraction', 'dispersion', 'fresnel', 'specular', 'scattering', 'tint', 'thickness', 'shadow'];
 const DEBUG = ['none', 'sdf', 'normal', 'refraction', 'fresnel', 'thickness'];
 const PARAMS = [ // [key, label, min, max, step]
-  ['ior', '굴절률', 1.0, 2.0, .01],
-  ['thickness', '유리 두께 (px)', 2, 60, 1],
-  ['curvature', '표면 곡률', 1.2, 6, .05],
-  ['refraction', '굴절 세기', 0, 2.5, .01],
-  ['falloff', '굴절 감쇠 (가운데로 갈수록)', 0, 3, .01],
-  ['edge', '가장자리 폭 (px)', 4, 60, 1],
-  ['transmission', '투과율', 0, 1, .01],
-  ['roughness', '거칠기', 0, 1, .01],
-  ['blur', '뒤 배경 흐림', 0, 1, .01],
-  ['saturation', '채도', 0, 2, .01],
-  ['fresnel', '프레넬 반사 세기', 0, 2, .01],
-  ['specular', '반사광 세기', 0, 2.5, .01],
-  ['specWidth', '반사광 폭', 0, 1, .01],
-  ['dispersion', '색수차', 0, 2, .01],
-  ['tintAmt', '재질 틴트', 0, 1, .01],
-  ['scatter', '내부 산란', 0, 1, .01],
-  ['shadow', '그림자 세기', 0, 1.5, .01]
+  ['ior', 'Refractive index', 1.0, 2.0, .01],
+  ['thickness', 'Glass thickness (px)', 2, 60, 1],
+  ['curvature', 'Surface curvature', 1.2, 6, .05],
+  ['refraction', 'Refraction strength', 0, 2.5, .01],
+  ['falloff', 'Refraction falloff (toward center)', 0, 3, .01],
+  ['edge', 'Edge width (px)', 4, 60, 1],
+  ['transmission', 'Transmission', 0, 1, .01],
+  ['roughness', 'Roughness', 0, 1, .01],
+  ['blur', 'Backdrop blur', 0, 1, .01],
+  ['saturation', 'Saturation', 0, 2, .01],
+  ['fresnel', 'Fresnel reflection', 0, 2, .01],
+  ['specular', 'Specular strength', 0, 2.5, .01],
+  ['specWidth', 'Specular width', 0, 1, .01],
+  ['dispersion', 'Chromatic aberration', 0, 2, .01],
+  ['tintAmt', 'Tint', 0, 1, .01],
+  ['scatter', 'Internal scattering', 0, 1, .01],
+  ['shadow', 'Shadow strength', 0, 1.5, .01]
 ];
 const GLOBALS = [
-  ['lightAz', '빛 방향 (방위각, 도)', -180, 180, 1],
-  ['lightEl', '빛 높이 (고도각, 도)', 5, 85, 1],
-  ['elasticity', '인터랙션 탄성', 50, 900, 1],
-  ['damping', '움직임 감쇠', 4, 60, .5]
+  ['lightAz', 'Light direction (azimuth, deg)', -180, 180, 1],
+  ['lightEl', 'Light height (elevation, deg)', 5, 85, 1],
+  ['elasticity', 'Interaction springiness', 50, 900, 1],
+  ['damping', 'Motion damping', 4, 60, .5]
 ];
 const PRESETS = {"crystal": {"ior": 1.52, "thickness": 2, "curvature": 1.6, "refraction": 1, "falloff": 0.2, "edge": 16, "transmission": 0.985, "roughness": 0.02, "blur": 0, "saturation": 1.1, "fresnel": 1, "specular": 1.15, "specWidth": 0.22, "dispersion": 0.7, "tintAmt": 0.02, "tintEnv": 0, "tint": "#ffffff", "scatter": 0.03, "shadow": 0.5}, "liquid": {"ior": 1.46, "thickness": 2, "curvature": 1.2, "refraction": 2.5, "falloff": 2.26, "edge": 40, "transmission": 0.93, "roughness": 0.16, "blur": 0.28, "saturation": 2, "fresnel": 0.75, "specular": 0.86, "specWidth": 0.42, "dispersion": 0.59, "tintAmt": 0.07, "tintEnv": 1, "tint": "#ffffff", "scatter": 0.8, "shadow": 0.6}, "satin": {"ior": 1.22, "thickness": 2, "curvature": 2.8, "refraction": 0.75, "falloff": 0.5, "edge": 16, "transmission": 0.79, "roughness": 0.38, "blur": 0.48, "saturation": 2, "fresnel": 0.42, "specular": 0.45, "specWidth": 0.6, "dispersion": 0.88, "tintAmt": 0.13, "tintEnv": 1, "tint": "#ffffff", "scatter": 0.42, "shadow": 0.55}};
 const GLOBAL_DEF = { lightAz: 20, lightEl: 5, elasticity: 380, damping: 31.5 };

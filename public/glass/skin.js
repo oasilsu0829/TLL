@@ -83,7 +83,7 @@ new MutationObserver(() => { const t = $('botT').textContent; if (t === lastT) r
 }
 
 /* ---------- sidebar ---------- */
-const sb = document.createElement('aside'); sb.className = 'gsb'; sb.setAttribute('aria-label', '메뉴'); sb.inert = true;
+const sb = document.createElement('aside'); sb.className = 'gsb'; sb.setAttribute('aria-label', 'Menu'); sb.inert = true;
 sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp; Listening Room</div>
  <nav aria-label="Navigation">
   <button class="tile" data-go="now" aria-current="true"><span class="tl2">Now Playing</span></button>
@@ -101,7 +101,7 @@ const edge = document.createElement('div'); edge.className = 'gedge'; edge.setAt
 const scrim = document.createElement('div'); scrim.className = 'gscrim'; scrim.setAttribute('aria-hidden', 'true');
 body.append(scrim, edge, sb);
 // 메뉴 단추(v1.34.0): 사이드바가 가장자리 두 번 누르기·끌기로만 열려 찾기 어려웠음(안드로이드는 가장자리 밀기가 뒤로 가기와 겹침)
-const menuBtn = document.createElement('button'); menuBtn.type = 'button'; menuBtn.className = 'gmenu'; menuBtn.setAttribute('aria-label', '메뉴'); menuBtn.title = '메뉴';
+const menuBtn = document.createElement('button'); menuBtn.type = 'button'; menuBtn.className = 'gmenu'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.title = 'Menu';
 menuBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><i class="d" hidden></i>';
 const mDot = menuBtn.querySelector('.d');
 (document.querySelector('.deckp .stage') || document.querySelector('.deckp')).append(menuBtn);
@@ -122,7 +122,7 @@ function syncSide() {
   mDot.hidden = $('gJamDot').hidden && $('gWkDot').hidden && $('gDlDot').hidden;
   $('gWkDot').hidden = !$('spW').classList.contains('new'); $('gDlDot').hidden = !$('spD').classList.contains('new');
   $('gCatT').textContent = $('labT').textContent || '-'; $('gCatA').textContent = ($('labA') && $('labA').textContent) || '';
-  $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^기기$/, '');
+  $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^Devices$/, '');
 }
 syncSide(); setInterval(syncSide, 1500);
 /* LP 전체화면(body.lpfull): 턴테이블이 화면을 덮는 동안 유리 배경은 안 보이니 그리지 않고, 열린 사이드바는 닫는다 */

@@ -24,12 +24,12 @@ async function spotifyUser(req) {
   const hit = who.get(tk);
   if (hit && hit.exp > Date.now()) return hit;
   const r = await fetch('https://api.spotify.com/v1/me', { headers: { Authorization: 'Bearer ' + tk } });
-  if (r.status === 401) throw httpError(401, 'Spotify 로그인이 만료되었습니다');
+  if (r.status === 401) throw httpError(401, 'Spotify login expired');
   // 개발 모드 앱의 User Management에 없는 계정
-  if (r.status === 403) throw httpError(403, '이 Spotify 계정은 아직 등록되지 않았습니다');
-  if (!r.ok) throw httpError(502, 'Spotify 확인 실패 ' + r.status);
+  if (r.status === 403) throw httpError(403, 'This Spotify account isn\'t registered yet');
+  if (!r.ok) throw httpError(502, 'Spotify check failed ' + r.status);
   const j = await r.json();
-  if (!j || !j.id) throw httpError(502, 'Spotify 계정을 읽지 못했습니다');
+  if (!j || !j.id) throw httpError(502, 'Couldn\'t read the Spotify account');
   const u = { id: String(j.id), name: String(j.display_name || j.id).slice(0, 40), exp: Date.now() + 600000 };
   if (who.size > 200) who.clear();
   who.set(tk, u);
@@ -37,7 +37,7 @@ async function spotifyUser(req) {
 }
 async function needUser(req) {
   const u = await spotifyUser(req);
-  if (!u) throw httpError(401, 'Spotify 로그인이 필요합니다');
+  if (!u) throw httpError(401, 'Spotify login required');
   return u;
 }
 
@@ -84,7 +84,7 @@ async function jamApi(req, env, path, m) {
   if (path === '/api/music/jam' && m === 'PUT') {
     const u = await needUser(req);
     const b = (await readBody(req)) || {};
-    if (!SP_ID.test(b.pid || '')) throw httpError(400, '플레이리스트 id가 필요합니다');
+    if (!SP_ID.test(b.pid || '')) throw httpError(400, 'Playlist id required');
     const old = await liveJam(env);
     const list = (Array.isArray(b.list) ? b.list : []).slice(0, 300).map((x) => {
       x = x || {};
@@ -114,16 +114,16 @@ async function jamApi(req, env, path, m) {
   if (path === '/api/music/jam/add' && m === 'POST') {
     const b = (await readBody(req)) || {};
     const j = await liveJam(env);
-    if (!j || j.pid !== b.pid) throw httpError(409, '이 잼은 끝났습니다');
+    if (!j || j.pid !== b.pid) throw httpError(409, 'This jam has ended');
     const uris = (Array.isArray(b.uris) ? b.uris : []).filter((x) => /^spotify:track:[A-Za-z0-9]{10,40}$/.test(x)).slice(0, 50);
     const q = s(b.q, 120);
-    if (!uris.length && !q) throw httpError(400, '곡을 골라 주세요');
+    if (!uris.length && !q) throw httpError(400, 'Pick a track');
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM jam_q WHERE pid = ?').bind(j.pid).first();
-    if (n && n.n >= MAX_Q) throw httpError(429, '대기 중인 곡이 많습니다. 잠시 뒤에 넣어 주세요');
+    if (n && n.n >= MAX_Q) throw httpError(429, 'Too many tracks waiting. Try again in a moment');
     const u = await spotifyUser(req).catch(() => null);
     const id = crypto.randomUUID();
     await env.DB.prepare("INSERT INTO jam_q (id, pid, uris, q, label, by, at, kind) VALUES (?, ?, ?, ?, ?, ?, ?, '')")
-      .bind(id, j.pid, JSON.stringify(uris), q, s(b.label, 120) || q, s(b.by, 24) || (u && u.name) || '손님', Date.now()).run();
+      .bind(id, j.pid, JSON.stringify(uris), q, s(b.label, 120) || q, s(b.by, 24) || (u && u.name) || 'Guest', Date.now()).run();
     return json({ ok: true, id });
   }
   // 참가자(로그인한 친구): 조작 요청. 호스트 화면이 실행하고, 모두의 기기가 호스트를 따라간다
@@ -131,9 +131,9 @@ async function jamApi(req, env, path, m) {
     const u = await needUser(req);
     const b = (await readBody(req)) || {};
     const j = await liveJam(env);
-    if (!j || j.pid !== b.pid) throw httpError(409, '이 잼은 끝났습니다');
+    if (!j || j.pid !== b.pid) throw httpError(409, 'This jam has ended');
     const k = ['play', 'pause', 'next', 'prev', 'from'].includes(b.k) ? b.k : '';
-    if (!k) throw httpError(400, '알 수 없는 조작입니다');
+    if (!k) throw httpError(400, 'Unknown control');
     const i = Number.isInteger(b.i) ? b.i : -1;
     await env.DB.prepare("DELETE FROM jam_q WHERE pid = ? AND kind = 'ctl' AND at < ?").bind(j.pid, Date.now() - 60000).run();
     await env.DB.prepare("INSERT INTO jam_q (id, pid, uris, q, label, by, at, kind) VALUES (?, ?, '[]', ?, '', ?, ?, 'ctl')")
@@ -196,11 +196,11 @@ export async function musicApi(req, env, path) {
         // 주인(music.owner) 계정만 바꾼다. 아직 주인이 없으면 처음 올린 계정이 주인
         const u = await needUser(req);
         const owner = await getV(env, 'music.owner');
-        if (owner && owner !== u.id) throw httpError(403, 'Client ID는 주인 계정만 바꿀 수 있습니다');
+        if (owner && owner !== u.id) throw httpError(403, 'Only the owner account can change the Client ID');
         if (!owner) await putV(env, 'music.owner', u.id);
         const body = await readBody(req);
         const cid = String((body && body.cid) || '').trim();
-        if (!/^[0-9a-f]{32}$/i.test(cid)) throw httpError(400, 'Client ID 모양이 아닙니다');
+        if (!/^[0-9a-f]{32}$/i.test(cid)) throw httpError(400, 'That doesn\'t look like a Client ID');
         await putV(env, 'music.cid', cid);
         return json({ ok: true });
       }
@@ -210,16 +210,16 @@ export async function musicApi(req, env, path) {
     if (path === '/api/music/sync' && m === 'POST') {
       const u = await needUser(req);
       const body = await readBody(req);
-      if (!body || typeof body.doc !== 'object' || !body.doc) throw httpError(400, 'doc이 필요합니다');
+      if (!body || typeof body.doc !== 'object' || !body.doc) throw httpError(400, 'doc required');
       const now = Date.now();
       const { doc: server, claimed } = await loadUser(env, u.id);
       const next = merge(clean(server, now), clean(body.doc, now));
       const text = JSON.stringify(next);
-      if (text.length > MAX_BYTES) throw httpError(413, '크레이트가 너무 큽니다. 안 쓰는 크레이트를 지워 주세요');
+      if (text.length > MAX_BYTES) throw httpError(413, 'Crates are too large. Delete crates you don\'t use');
       await putV(env, userKey(u.id), text);
       return json({ doc: next, claimed, user: u.id });
     }
-    throw httpError(404, '없는 주소입니다');
+    throw httpError(404, 'Not found');
   } catch (err) {
     return json({ error: err.message || String(err) }, err.status || 400);
   }

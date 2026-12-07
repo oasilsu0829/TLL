@@ -115,7 +115,7 @@ export async function releaseApi(req) {
   const u = new URL(req.url).searchParams;
   const a = (u.get('a') || '').trim().slice(0, 120), al = (u.get('al') || '').trim().slice(0, 200);
   const n = Math.max(0, Math.min(500, parseInt(u.get('n') || '0', 10) || 0)), single = u.get('s') === '1';
-  if (!al) return json({ error: '앨범 이름이 필요합니다' }, 400);
+  if (!al) return json({ error: 'Album name required' }, 400);
   const cache = typeof caches !== 'undefined' && caches.default;
   const key = new Request(`https://release.cache/${VER}?a=${encodeURIComponent(norm(a))}&al=${encodeURIComponent(norm(al))}&n=${n}&s=${single ? 1 : 0}`);
   if (cache) { const hit = await cache.match(key); if (hit) return hit; }

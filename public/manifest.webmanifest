@@ -1,8 +1,8 @@
 {
   "name": "T/L/L",
   "short_name": "T/L/L",
-  "description": "Spotify 턴테이블",
-  "lang": "ko",
+  "description": "Spotify turntable",
+  "lang": "en",
   "id": "/",
   "start_url": "/",
   "scope": "/",
