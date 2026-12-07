@@ -2167,10 +2167,12 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   const plOn = () => $('cpanel').dataset.pl != null;
   // 지금 재생 칸 ↔ 재생목록 칸: 곡을 찝어 듣는 중(문맥 없는 재생)이거나 사용자가 재생목록을 열었으면 재생목록
   function applyPl() {
-    const want = songMode() || !!S.plForce, was = plOn(), cp = $('cpanel');
+    // S.plCrate: 곡 모드인데 사용자가 '← 크레이트'로 크레이트를 고름(2026-12-06). 재생목록을 다시 열거나 곡·앨범을 새로 틀면 풀림
+    if (!songMode()) S.plCrate = false;
+    const want = (songMode() && !S.plCrate) || !!S.plForce, was = plOn(), cp = $('cpanel');
     if (want && !was) { cp.dataset.pl = ''; if (!S.plForce) setPlView('list'); renderPlList(); renderPlRes(); }
     else if (!want && was) { delete cp.dataset.pl; if (cp.dataset.tab === 'crate') { renderCrate(); renderCList(); } }
-    $('plsX').hidden = songMode();
+    $('plsX').hidden = false;
     const cb = document.querySelector('.tabs [data-tab="crate"]'); if (cb && cb.lastChild) cb.lastChild.textContent = want ? '재생목록' : '크레이트';
   }
   function plNow() {
@@ -2210,7 +2212,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   async function playUris(uris, at, shuf) {
     if (!loggedIn()) { connect(); return; }
     if (!uris.length) return;
-    S.userAct = Date.now(); wake(); sfx.unlock();
+    S.userAct = Date.now(); wake(); sfx.unlock(); S.plCrate = false;
     if (S.flip && !S.flip.busy) endFlip();
     if (uris.length > 100) { uris = uris.slice(at, at + 100); at = 0; }
     try {
@@ -2232,13 +2234,13 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     for (const b of document.querySelectorAll('.pls-tabs button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   }
   function openPls() {
-    S.plForce = true; applyPl(); setTab('crate', true);
+    S.plForce = true; S.plCrate = false; applyPl(); setTab('crate', true);
     const L = curList(false); setPlView(L && L.items.length ? 'list' : 'find');
     renderPlList(); renderPlRes();
     if (!MOBILE && $('plsBox').dataset.v === 'find') setTimeout(() => $('plQ').focus(), 30);
   }
   $('plsBtn').addEventListener('click', openPls);
-  $('plsX').addEventListener('click', () => { S.plForce = false; applyPl(); });
+  $('plsX').addEventListener('click', () => { S.plForce = false; S.plCrate = songMode(); applyPl(); setTab('crate'); });
   $('plForm').addEventListener('submit', (e) => { e.preventDefault(); $('plQ').blur(); searchSongs(false); });
   for (const b of document.querySelectorAll('.pls-tabs button')) b.addEventListener('click', () => setPlView(b.dataset.v));
   $('plSel').addEventListener('change', () => { LS.set('music.plSel', $('plSel').value); renderPlList(); renderPlRes(); });
@@ -2414,7 +2416,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   // 앨범(플레이리스트) 단위로 듣는다: 셔플을 끄고 처음(또는 고른 곡)부터. 판이 바뀌면 모션
   async function playAlbum(a, trackUri) {
     if (!loggedIn()) { connect(); return; }
-    S.userAct = Date.now(); S.plForce = false; // 앨범을 틀면 다시 지금 재생 칸
+    S.userAct = Date.now(); S.plForce = false; S.plCrate = false; // 앨범을 틀면 다시 지금 재생 칸
     if (S.flip && !S.flip.busy && uriOf(a) !== S.flip.key) endFlip(); // 다른 판을 고르면 뒤집기 대기 끝
     if (a && a.t && !trackUri) { jam().then((m) => m.replay(a)); return; } // JAM 크레이트 테이프 = 카세트로 다시 듣기
     wake(); sfx.unlock();
