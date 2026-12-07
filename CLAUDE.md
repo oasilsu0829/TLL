@@ -175,6 +175,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
 - v1.33.1(2026-12-05 사용자 'T/L/L 전체화면 버그 수정 및 버그 찾고 수리 후 배포'): skin.css 가로 화면 고정 칸(html.gl .deckp left·right·bottom·transform)이 index.html body.lpfull .deckp(inset 0)를 이겨 전체화면이 칸 크기로 남았음 → skin.css 끝 html.gl body.lpfull .deckp로 덮음, 전체화면에선 .gsb·.gedge·.gscrim·.magpop 숨김, .toast z 350. skin.js가 lpfull 동안 E.paused(엔진 frame 건너뜀) · 사이드바 닫음. 전체화면 요청은 webkit 접두어도
   - 키: 앱 keydown(스페이스·화살표·Enter·/·N·P)은 Ctrl/Cmd/Alt와 body.jamming·magon이면 무시(잼 스페이스가 jam.js와 둘 다 돌아 재생/정지가 서로 지웠음), 전체화면 F도 같음
   - 확인: 로컬 정적 서버 + Playwright(swiftshader, 로그인 없음) 1180×820 · 390×844 · 820×1180에서 전체화면 덮음·나가기·3초 뒤 lpidle·넘김, npm test. 실기기 미확인
+- v1.33.2(2026-12-06 사용자 '플레이리스트를 실행하면 크레이트로 다시 갈 수 없음'): 곡 모드면 data-pl이 늘 켜지고 #plsX가 숨어 크레이트로 갈 길이 없었음 → #plsX 늘 보임, 곡 모드에서 누르면 S.plCrate(크레이트 탭 = 크레이트, 곡은 계속). 사이드바 Playlist(openPls)·새 곡 재생(playUris)·곡 모드 끝·앨범 재생이면 풀림. 확인: 로컬 Playwright + 가짜 Spotify(곡 모드 → ← 크레이트 → 폴링 뒤에도 크레이트 → Playlist로 복귀)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기·잡지 기록, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 ## 구조
