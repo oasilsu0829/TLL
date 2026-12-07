@@ -89,7 +89,6 @@ sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp;
   <button class="tile" data-go="now" aria-current="true"><span class="tl2">Now Playing</span></button>
   <button class="tile" data-go="crate" aria-current="false"><span class="tl2">Crate</span><span class="n" id="gCrN"></span></button>
   <button class="tile" data-go="pl" aria-current="false"><span class="tl2">Playlist</span><span class="n" id="gPlN"></span></button>
-  <button class="tile" data-go="mag" aria-current="false"><span class="tl2">Magazine</span><span class="dot" id="gMagDot" hidden></span></button>
   <button class="tile" data-go="jam" aria-current="false"><span class="tl2">Jam</span><span class="dot" id="gJamDot" hidden></span></button>
   <button class="tile" data-go="wk" aria-current="false"><span class="tl2">Weekly</span><span class="dot" id="gWkDot" hidden></span></button>
   <button class="tile" data-go="dl" aria-current="false"><span class="tl2">Daylist</span><span class="dot" id="gDlDot" hidden></span></button>
@@ -106,7 +105,7 @@ sb.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
   if (g === 'now' || g === 'crate') { tabBtn(g) && tabBtn(g).click(); return; }
   setSB(false);
-  setTimeout(() => { ({ pl: () => $('plsBtn').click(), mag: () => $('magBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
+  setTimeout(() => { ({ pl: () => $('plsBtn').click(), jam: () => $('jamBtn').click(), dev: () => $('devBtn').click(), set: () => $('setBtn').click(), wk: () => $('spW').click(), dl: () => $('spD').click() })[g](); }, calm ? 0 : 220);
 });
 function syncSide() {
   const pl = cp.dataset.pl != null, t = pl && cp.dataset.tab === 'crate' ? 'pl' : cp.dataset.tab; // 재생목록 모드: 크레이트 자리 = 재생목록, Crate 타일은 숨김
@@ -114,7 +113,7 @@ function syncSide() {
   sb.querySelector('.tile[data-go=crate]').hidden = pl;
   $('gCrN').textContent = ($('clN') && $('clN').textContent) || '';
   const pn = $('plTabN'); $('gPlN').textContent = pn && pn.textContent !== '0' ? pn.textContent : '';
-  $('gMagDot').hidden = !$('magBtn').querySelector('.magdot'); $('gJamDot').hidden = !$('jamBtn').querySelector('.jamdot');
+  $('gJamDot').hidden = !$('jamBtn').querySelector('.jamdot');
   $('gWkDot').hidden = !$('spW').classList.contains('new'); $('gDlDot').hidden = !$('spD').classList.contains('new');
   $('gCatT').textContent = $('labT').textContent || '-'; $('gCatA').textContent = ($('labA') && $('labA').textContent) || '';
   $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^기기$/, '');
@@ -134,7 +133,7 @@ function eatClick() {
 }
 function setSB(open) { sbT = open ? 1 : 0; sb.inert = !open; sb.setAttribute('aria-hidden', String(!open)); body.classList.toggle('gsbo', open); if (open) syncSide(); }
 document.addEventListener('pointerdown', (e) => {
-  if (document.querySelector('dialog[open]') || body.classList.contains('jamming') || body.classList.contains('magon') || body.classList.contains('lpfull')) return;
+  if (document.querySelector('dialog[open]') || body.classList.contains('jamming') || body.classList.contains('lpfull')) return;
   const w = sb.offsetWidth || 248, now = performance.now(), zone = e.clientX < 44 + sbp * w;
   if (sbT > .5 && !drag && !e.target.closest('.gsb') && !e.target.closest('.lab') && !e.target.closest('.gpond')) { setSB(false); lastTap = null; return; }
   if (zone && !e.target.closest('button, input, .crate, .deck3d')) {
@@ -161,7 +160,7 @@ body.append(pond);
 let koi = null, koiLoad = false;
 const pondSeason = () => { try { return localStorage.getItem('tll.pond') || undefined; } catch { return undefined; } };
 function pondSync() {
-  const bc = body.classList, on = sbT > .5 && wide() && !bc.contains('lpfull') && !bc.contains('magon') && !bc.contains('jamming');
+  const bc = body.classList, on = sbT > .5 && wide() && !bc.contains('lpfull') && !bc.contains('jamming');
   pond.classList.toggle('on', on); pond.inert = !on; pond.setAttribute('aria-hidden', String(!on));
   if (on) { const pn = $('plTabN'), cn = $('clN'); $('gPoN').textContent = cp.dataset.pl != null ? (pn && pn.textContent !== '0' ? pn.textContent + '곡' : '') : ((cn && cn.textContent) || ''); }
   if (on && !koi && !koiLoad) {

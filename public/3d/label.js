@@ -1,5 +1,5 @@
 /* 판 라벨(2026-12-01, 사용자 요청 '앨범 표지를 판 가운데 박는 게 짜치다 → 진짜 판 라벨처럼, 현실성을 끝까지'): 표지 그림은 넣지 않고 표지 색으로 종이 라벨을 인쇄한다
-   - 양식 15개: 연대(50·60s split·stereo, 70s stripe·sun, 80s grad, 90s compact, 2000s~ indie) + 장르(classic·white·dub·ost·world·kold·ambient) + 바이닐판이 없는 앨범(test, TEST PRESSING) + 잡지 부록(mag, 잡지사 라벨 그림)
+   - 양식 15개: 연대(50·60s split·stereo, 70s stripe·sun, 80s grad, 90s compact, 2000s~ indie) + 장르(classic·white·dub·ost·world·kold·ambient) + 바이닐판이 없는 앨범(test, TEST PRESSING)
      같은 칸 안에서는 앨범 id로 고정(같은 앨범은 늘 같은 라벨)
    - 인쇄: 1970 전 활판(글자가 눌려 들어가고 잉크가 안 묻은 빈 점) · 2000 전 오프셋(색판 어긋남, 옅은 색·그라데이션은 망점) · 그 뒤 디지털(고르지 않은 진하기) · 덥은 실크스크린(크게 어긋나고 번짐)
    - 종이: 미색 + 섬유 결(범프), 은·금 잉크는 금속 맵, 열압착 기포·가장자리 들뜸, 라벨은 무광(판과 재질을 나눔)
@@ -112,7 +112,6 @@ export const isOasisMG = (I) => /oasis/i.test(String(I.artist || '')) && /mornin
 export function styleFor(I) {
   if (I.force && STYLES[I.force]) return I.force; // 화면 확인용(localStorage tll.lbl)
   if (isOasisMG(I)) return 'oasis'; // 네온 투명판 전용(검정 라벨 + 상자 로고)
-  if (I.m) return 'mag';
   if (I.test) return 'tll'; // MusicBrainz가 모르는 앨범 = T/L/L Records 하우스 라벨(표지 색 움직이는 그라데이션). 바이닐이 없어도 CD·디지털 발매판이 있으면 보통 양식. 프리셋 패턴·TEST PRESSING은 force로만
   const g = ' ' + [...(I.gen || []), I.st || '', I.name || ''].join(' ').toLowerCase() + ' ';
   const y = +I.year || 0, h = hash(I.id || I.name);
@@ -754,7 +753,7 @@ export function runoutOf(I, st) {
   return out;
 }
 
-/* 라벨 그리기. I = { id, name, artist, year, gen[], st, lab, cat, ctry, side, sideName, sideMs, big, tracks: [{ t, ms, wr, pub }], test, m, img(잡지 라벨 그림), pal }
+/* 라벨 그리기. I = { id, name, artist, year, gen[], st, lab, cat, ctry, side, sideName, sideMs, big, tracks: [{ t, ms, wr, pub }], test, pal }
    돌려줌: { style, era, runout, fonts: Promise|null(글꼴이 늦게 오면 다시 그릴 것) } */
 // defer: true면 { steps: [함수], finish() } — 한 단계씩 불러 찍고, 다 찍은 뒤 finish()가 글꼴 약속(fonts)을 돌려준다
 export function drawLabel(I, maps, opt = {}) {
@@ -762,9 +761,7 @@ export function drawLabel(I, maps, opt = {}) {
   const st = styleFor(I), y = +I.year || 0, rnd = rng((I.id || I.name || 'x') + '|' + (I.side || 0));
   const P = painter(maps, eraFor(st, y), rnd, !!opt.defer);
   P.paperBase(st === 'tll' ? null : st === 'oasis' ? '#0b0b0c' : st === 'white' || st === 'test' ? '#f6f4ee' : paperFor(y));
-  if (st === 'mag' && I.img) {
-    P.later(() => { const g = maps.c.getContext('2d'); g.save(); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip(); g.globalCompositeOperation = 'multiply'; g.drawImage(I.img, C - R, C - R, R * 2, R * 2); g.restore(); })();
-  } else if (STYLES[st]) {
+  if (STYLES[st]) {
     const T = themeOf(I.pal, I.id || I.name);
     STYLES[st](P, I, T, common(I), zone(I), rnd);
   }

@@ -1,13 +1,11 @@
 /* 음악 크레이트 합치기 — 서버(src/music.js)와 화면(public/index.html)이 같이 쓴다.
-   문서 하나: { v: 1, crates: { id: { id, name, o, u, albums: [{ id, uri, name, artist, img, year, n, k?, p?, t?, m? }] — k: 'pl' 이면 플레이리스트(앨범 한 장처럼 꽂힘), t는 잼 테이프 카세트 } } }
+   문서 하나: { v: 1, crates: { id: { id, name, o, u, albums: [{ id, uri, name, artist, img, year, n, k?, p?, t? }] — k: 'pl' 이면 플레이리스트(앨범 한 장처럼 꽂힘), t는 잼 테이프 카세트 } } }
    - 크레이트마다 고친 시각 u. 두 기기 것을 합칠 때 크레이트 id마다 u가 늦은 쪽이 이긴다
    - 지운 크레이트는 { id, del: 1, u } 로 남겨 다른 기기에서도 지워지게 한다(180일 뒤 치움)
    - 기본 크레이트(c-main)는 기기마다 같은 id에 u: 0 이라 겹치지 않는다
-   - 잡지(mag, 2026-11-13): { opened: { 호 id: 처음 뜯은 시각 }, pl: { 호 id: { id, name, n } } } — 뜯은 호와 부록 LP 플레이리스트.
-     기기마다 따로 두면 다른 기기에서 또 새 호로 뜨고 부록 플레이리스트가 또 만들어져서, 계정 문서에 같이 싣는다.
-     opened는 합집합(이른 시각), pl은 먼저 만든 것(a 쪽)이 이긴다
+   - 잡지(mag)는 2026-12-07에 기능째 지웠다. 예전 문서의 mag, 부록 LP(항목 m), 출판사 크레이트(c-pub-*)는 clean()이 버린다
    - 폴더(2026-11-24): folders: { id: { id, name, o, u } | { id, del: 1, u } } — 보관함에서 크레이트를 묶는 폴더. 크레이트처럼 u가 늦은 쪽이 이긴다.
-     크레이트의 f = 들어 있는 폴더 id, '' = 폴더 밖(일부러 꺼냄), 없으면 기본(화면이 정함: JAM·잡지 크레이트는 T/L/L 폴더)
+     크레이트의 f = 들어 있는 폴더 id, '' = 폴더 밖(일부러 꺼냄), 없으면 기본(화면이 정함: JAM 크레이트는 T/L/L 폴더)
    - 디깅(dig, 2026-11-26): { fb: { 장르: { v, u } }, seen: { 판 키: { t, g } } } — 좋아요·별로와 본 판. fb는 u 늦은 쪽, seen은 합집합
    - 좋아요(likes, 2026-11-30): { t: { 곡 id: L }, a: { 앨범·플레이리스트 id: L } }, L = { v: 1 | 0, u, a(판 위 마커 각), c(그은 색), n, ar, al?(곡의 앨범 id) }.
      v: 0 = 지움(다른 기기에서도 지워지게 90일 남김). 항목마다 u 늦은 쪽. 곡 800 · 앨범 400까지(최근 것)
@@ -30,35 +28,17 @@
     const img = str(a.img, 300), pl = a.k === 'pl';
     const y = {
       id: a.id, uri: (pl ? 'spotify:playlist:' : 'spotify:album:') + a.id, name: str(a.name, 200), artist: str(a.artist, 200),
-      img: /^https:\/\//.test(img) ? img : /^(\/music)?\/mag\/sleeves\/[a-z0-9-]+\.webp$/.test(img) ? img.replace(/^\/music\//, '/') : '',
-      // ↑ 예전 Sabathia 주소(/music/mag/…)는 /mag/…로 바꿔 둔다
+      img: /^https:\/\//.test(img) ? img : '',
       year: str(a.year, 10), n: Math.max(0, Math.floor(num(a.n))),
     };
     if (pl) y.k = 'pl';
-    if (pl && /^[a-z]{2,8}$/.test(a.m || '')) y.m = a.m; // 잡지 부록 LP: 잡지 키(drop·fb·cy·mo) → 투명 비닐 커버·라벨
     const p = Math.max(0, Math.floor(num(a.p)));
     if (p) y.p = Math.min(p, 99999); // 들은 횟수(슬리브 낡음)
     if (pl && /^[a-z0-9]{2,20}$/.test(a.t || '')) y.t = a.t; // 잼 테이프: 카세트 디자인(jam/doodle.js TAPES)
     return y;
   }
 
-  const MID = /^[a-z0-9-]{2,40}$/, MAX_MAG = 400;
-  function cleanMag(m) {
-    m = obj(m);
-    const opened = {}, pl = {};
-    for (const [id, t] of Object.entries(obj(m.opened)).slice(0, MAX_MAG)) if (MID.test(id) && num(t) > 0) opened[id] = Math.floor(num(t));
-    for (const [id, x0] of Object.entries(obj(m.pl)).slice(0, MAX_MAG)) {
-      const x = obj(x0);
-      if (MID.test(id) && AID.test(x.id || '')) pl[id] = { k: 'pl', id: x.id, name: str(x.name, 200), artist: str(x.artist, 200), n: Math.max(0, Math.floor(num(x.n))) };
-    }
-    return { opened, pl };
-  }
-  function mergeMag(a, b) {
-    const A = cleanMag(a), B = cleanMag(b), opened = { ...A.opened };
-    for (const [id, t] of Object.entries(B.opened)) opened[id] = opened[id] ? Math.min(opened[id], t) : t;
-    return { opened, pl: { ...B.pl, ...A.pl } };
-  }
-  const emptyMag = (m) => !Object.keys(m.opened).length && !Object.keys(m.pl).length;
+
 
   // 디깅(2026-11-26): { fb: { 장르 id: { v: 1 | 0 | -1, u } }, seen: { 판 키: { t, g, miss? } } }. fb는 u 늦은 쪽, seen은 합집합(이른 t), 최근 600개
   const GID = /^(?:[a-z0-9]{2,20}|t:[\p{L}\p{N} .&'+-]{1,40})$/u, SKEY = /^[^|]{1,80}\|[^|]{1,120}$/, MAX_SEEN = 600;
@@ -147,6 +127,7 @@
     let n = 0;
     for (const [id, x] of Object.entries(obj(obj(doc).crates))) {
       if (!ID.test(id) || !x || typeof x !== 'object' || Array.isArray(x)) continue;
+      if (id.startsWith('c-pub-')) continue; // 예전 잡지 출판사 크레이트
       let u = Math.max(0, Math.floor(num(x.u)));
       if (now) u = Math.min(u, now + 300000);
       if (x.del) {
@@ -157,11 +138,10 @@
       if (++n > MAX_CRATES) continue;
       const seen = new Set(), albums = [];
       for (const a of Array.isArray(x.albums) ? x.albums : []) {
+        if (a && a.m) continue; // 예전 잡지 부록 LP
         const y = album(a);
-        // 잡지 부록 LP는 같은 잡지·같은 이름이면 한 장만(예전에 기기마다 플레이리스트를 새로 만들어 겹쳐 꽂힌 것 정리). 앞(최근) 것이 남는다
-        const mk = y && y.m ? 'm|' + y.m + '|' + y.name : '';
-        if (!y || seen.has(y.id) || (mk && seen.has(mk)) || albums.length >= MAX_ALBUMS) continue;
-        seen.add(y.id); if (mk) seen.add(mk); albums.push(y);
+        if (!y || seen.has(y.id) || albums.length >= MAX_ALBUMS) continue;
+        seen.add(y.id); albums.push(y);
       }
       out.crates[id] = { id, name: str(x.name, 40) || '크레이트', o: num(x.o), u, albums };
       if (x.f === '' || (typeof x.f === 'string' && ID.test(x.f))) out.crates[id].f = x.f;
@@ -175,8 +155,6 @@
       if (++nf > MAX_FOLDERS) continue;
       (out.folders = out.folders || {})[id] = { id, name: str(x.name, 40) || '폴더', o: num(x.o), u };
     }
-    const mag = cleanMag(obj(doc).mag);
-    if (!emptyMag(mag)) out.mag = mag;
     const dg = cleanDig(obj(doc).dig);
     if (!emptyDig(dg)) out.dig = dg;
     const lk = cleanLikes(obj(doc).likes, now);
@@ -196,8 +174,6 @@
     const FA = obj(a && a.folders), FB = obj(b && b.folders), folders = { ...FA };
     for (const [id, x] of Object.entries(FB)) if (!(id in FA) || num(x.u) > num(FA[id].u)) folders[id] = x;
     if (Object.keys(folders).length) out.folders = folders;
-    const mag = mergeMag(a && a.mag, b && b.mag);
-    if (!emptyMag(mag)) out.mag = mag;
     const dg = mergeDig(a && a.dig, b && b.dig);
     if (!emptyDig(dg)) out.dig = dg;
     const lk = mergeLikes(a && a.likes, b && b.likes);
@@ -207,5 +183,5 @@
     return out;
   }
 
-  root.MusicMerge = { clean, merge, album, cleanMag, mergeMag, cleanDig, mergeDig, cleanLikes, mergeLikes, song, cleanLists, mergeLists };
+  root.MusicMerge = { clean, merge, album, cleanDig, mergeDig, cleanLikes, mergeLikes, song, cleanLists, mergeLists };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
