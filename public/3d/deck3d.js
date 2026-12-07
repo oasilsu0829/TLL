@@ -27,7 +27,7 @@ const HEAD = new THREE.Vector3(-0.165, 0, 0.92);        // 축에서 바늘까�
 let RPS = 33.333 / 60;                                 // 33⅓ rpm (45 버튼을 누르면 45/60)
 const PIV = new THREE.Vector3(0.645, 0, -0.4);         // 톤암 축
 const GO_PX = 491, GI_PX = 222;                        // 판 그림(1024px)에서 소리 홈 바깥·안쪽 반지름
-// 판 종류: LP(12인치)와 싱글(7인치, 잡지 부록). 싱글은 판을 7/12로 줄이고(두께 그대로, 그룹 scale) 라벨을 크게,
+// 판 종류: LP(12인치)와 싱글(7인치). 싱글은 판을 7/12로 줄이고(두께 그대로, 그룹 scale) 라벨을 크게,
 // 가운데 큰 구멍(지름 1.5인치)에 45 어댑터를 끼운다. 홈·라벨 px은 1024 그림 기준(512 = 판 반지름)
 // 라벨은 실제 크기(2026-12-01): LP 라벨 지름 100mm(판 302mm), 7인치 싱글 라벨 86mm(판 175mm). 구멍은 라벨 그림(label.js)이 그린다
 const LP = { r: REC_R, go: GO_PX, gi: GI_PX, lr: 170, s: 1 };
@@ -35,7 +35,7 @@ const SINGLE = { r: REC_R * 7 / 12, go: 493, gi: 292, lr: 252, hole: 112, s: 7 /
 const MM = REC_R / 151; // 1mm(12인치 판 반지름 151mm = REC_R)
 // 폰은 거칠기·라벨 범프 그림을 작게(메모리)
 const HQ = !matchMedia('(pointer: coarse)').matches; // 터치 기기(폰·아이패드)는 거칠기·범프·흐림 그림판을 작게(사파리 캔버스 메모리 한도)
-const kindOf = (L) => (L && (L.m || L.single) ? SINGLE : LP); // 잡지 부록 · Spotify 'single' 앨범
+const kindOf = (L) => (L && L.single ? SINGLE : LP); // Spotify 'single' 앨범
 
 let renderer;
 try {
@@ -970,10 +970,10 @@ void main(){
       gen: (L && L.gen) || [], st: rel.st || '', lab: rel.lab || (L && L.lab) || '', cat: rel.cat || '', ctry: rel.ctry || '',
       side: G.side, sideName: sd ? sd.n : 'A', sideMs: sd ? sd.ms : 0, big: !!K.big,
       tracks: tt.slice(i0, i1).map((t, k) => ({ t, ms: durs[i0 + k] || 0, wr: wrOf(i0 + k), pub: pubOf(i0 + k) })),
-      test: !!rel.none, m: L && L.m, img: L && L.m ? img : null, pal: img && !(L && L.m) ? paletteOf(img) : null, force,
+      test: !!rel.none, pal: img ? paletteOf(img) : null, force,
     };
   }
-  const labKey = (L, K, img) => (L ? [L.id, L.name, L.artist, L.year, L.m, L.side || 0, (L.durs || []).length, (L.tt || []).join('\u0001').length, L.rel ? (L.rel.cat || '') + (L.rel.none ? 'none' : '') + (L.rel.wr ? 'w' : '') : '-', (L.gen || []).join(), K.big ? 7 : 12, img ? 1 : 0].join('|') : '');
+  const labKey = (L, K, img) => (L ? [L.id, L.name, L.artist, L.year, L.side || 0, (L.durs || []).length, (L.tt || []).join('\u0001').length, L.rel ? (L.rel.cat || '') + (L.rel.none ? 'none' : '') + (L.rel.wr ? 'w' : '') : '-', (L.gen || []).join(), K.big ? 7 : 12, img ? 1 : 0].join('|') : '');
   // 라벨: 바뀔 때만 다시 인쇄(글꼴이 늦게 오면 한 번 더). 2026-12-01 아이패드 '소리가 늦게 나옴': 한 장을 한 번에 그리면 0.3~1초 멈춰
   // 효과음 타이머·3D가 밀렸다 → 대기열 LQ에 넣고 0.25초 모아(곡 목록·발매판·태그·표지가 연달아 와도 마지막 것만), 한 프레임에 6ms까지만 찍는다
   // 처음엔 종이 바탕만 바로 깔아 둠(검은 구멍처럼 보이지 않게). 지금 판이 먼저, 미리 만든 판(크레이트)은 그다음
@@ -985,7 +985,7 @@ void main(){
     R.lk = key;
     // 라벨을 다 찍기 전(하우스 표지): 앨범 표지 배색 그라데이션 + T/L/L 표시(2026-12-03 사용자 '제작 전 하우스 커버도 배색에 맞춘 그라데이션')
     if (R.painted !== 2) {
-      const im = img || imgReady.get(L && L.img), pal = isNeon(L) ? ['#111113', '#0b0b0c', '#050506'] : (im && !(L && L.m) && paletteOf(im)) || null, pk = pal ? pal.join() : '-';
+      const im = img || imgReady.get(L && L.img), pal = isNeon(L) ? ['#111113', '#0b0b0c', '#050506'] : (im && paletteOf(im)) || null, pk = pal ? pal.join() : '-';
       if (R.phk !== pk) { R.phk = pk; houseFill(R, pal); R.painted = 1; }
     }
     for (let i = LQ.length - 1; i >= 0; i--) if (LQ[i].R === R) LQ.splice(i, 1);
@@ -1312,8 +1312,7 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
     for (let i = 0; i < w * 40; i++) { const a = rnd() * W, b = rnd() * H, l = 10 + rnd() * 50, t = rnd() * 6.28; g.beginPath(); g.moveTo(a, b); g.lineTo(a + Math.cos(t) * l, b + Math.sin(t) * l); g.stroke(); }
     g.restore();
   }
-  // 판 라벨 그림: 잡지 부록 LP는 잡지사 라벨(sleeves/<m>-l.webp), 나머지는 표지
-  const lblSrc = (L) => (L && L.m ? `/mag/sleeves/${L.m}-l.webp` : L && L.img);
+  const lblSrc = (L) => L && L.img;
   const wearOf = (a) => Math.min(1, ((a && a.p) || 0) / 20);
   const seedOf = (a) => [...String((a && a.id) || 'x')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 2147483647, 7) || 7;
   function coverMat(img, a) {
@@ -1992,7 +1991,7 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
   let frameN = 0;
   function loop(now) {
     if (!parts) return;
-    // 잡지처럼 화면 전체를 덮는 것이 떠 있으면 그리지 않는다(아이폰 사파리 메모리)
+    // 화면 전체를 덮는 것이 떠 있으면 그리지 않는다(아이폰 사파리 메모리)
     if (D._off) { loop.last = now; setTimeout(() => requestAnimationFrame(loop), 500); return; }
     if (document.hidden || window.MusicJamOn || !onScreen) { loop.last = now; requestAnimationFrame(loop); return; }
     // 조용할 때(멈춤 · 움직이는 것 없음 · 2초 넘게 안 만짐)는 초당 10번, 덮개가 닫혔으면 초당 2번만 그린다
@@ -2245,10 +2244,9 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
   let pre = null; // { k, disc, sleeve, L }
   let lastDropV = -1;
   function build(a, slam, img) {
-    const L = { name: a.name, artist: a.artist, img: a.img, m: a.m, vc: a.vc || null, single: !!a.single, tracks: a.tracks || null, id: a.id, year: a.year, durs: a.durs || null, tt: a.tt || null, plan: a.plan || null, side: a.side || 0, rel: a.rel || null, gen: a.gen || null, lab: a.lab || '', marks: a.marks, tn: a.tn, mk: a.mk };
+    const L = { name: a.name, artist: a.artist, img: a.img, vc: a.vc || null, single: !!a.single, tracks: a.tracks || null, id: a.id, year: a.year, durs: a.durs || null, tt: a.tt || null, plan: a.plan || null, side: a.side || 0, rel: a.rel || null, gen: a.gen || null, lab: a.lab || '', marks: a.marks, tn: a.tn, mk: a.mk };
     const K = kindOf(L), disc = makeRecord(K);
-    if (a.m) { drawRecord(disc.userData.R, L, null); loadImg(lblSrc(L)).then((im) => im && drawRecord(disc.userData.R, L, im)); }
-    else { drawRecord(disc.userData.R, L, img); if (!img && a.img) loadImg(a.img).then((im) => im && drawRecord(disc.userData.R, L, im)); }
+    drawRecord(disc.userData.R, L, img); if (!img && a.img) loadImg(a.img).then((im) => im && drawRecord(disc.userData.R, L, im));
     const sleeve = new THREE.Mesh(new THREE.BoxGeometry(slam ? 1.24 : 1.26, slam ? 1.3 : 1.26, slam ? 0.03 : 0.012), slam ? [side, side, side, side, clipMat(a, img), side] : [side, side, side, side, coverMat(img, a), side]);
     if (K.big) sleeve.scale.set(K.s * 1.04, K.s * 1.04, 1); // 7인치 슬리브(7¼인치)
     // 미리 GPU에 올려 둔다(처음 그릴 때 멈칫하지 않게)
@@ -2276,7 +2274,7 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
     bar.newIce && bar.newIce(); // 판을 바꾸면 새 얼음
     if (deckMode === 'phono' && phono) { phonoDrop(a, slam); return; }
     ++preparing; idle = 0; coverT = 0;
-    // 판을 가는 도중에 또 갈면(잡지가 열려 3D가 멈춘 동안 등) 옛 판이 장면에 남아 새 판과 겹쳤다(2026-11-13) → 옛 판은 이어받아 사라지게
+    // 판을 가는 도중에 또 갈면(3D가 멈춘 동안 등) 옛 판이 장면에 남아 새 판과 겹쳤다(2026-11-13) → 옛 판은 이어받아 사라지게
     let carry = null;
     if (drop) { scene.remove(drop.sleeve); if (!drop.handed) { scene.remove(drop.disc); disposeRecord(drop.disc); } carry = drop.old; drop = null; }
     const k = preKey(a, slam);

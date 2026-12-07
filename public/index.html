@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+KR:wght@500;700&display=swap">
 <style>
 /* 음악 (MUS-09) · Stitch 시안 "White Deck - iPad Edition"(2026-11-11) 기준. 집중처럼 theme.css를 쓰지 않는 자체 화면
-   Layout: 윗줄(T/L/L · 상태 · 지금 곡 · MAG · JAM · 설정) → 왼쪽 턴테이블(3D · 오른쪽 위 전체화면 · 재생/정지 · 위치)
+   Layout: 윗줄(T/L/L · 상태 · 지금 곡 · JAM · 설정) → 왼쪽 턴테이블(3D · 오른쪽 위 전체화면 · 재생/정지 · 위치)
            오른쪽 크레이트(나무 상자에 꽂힌 앨범을 넘겨 고름 · 내 크레이트 여러 개 · 앨범 찾기/담기 · 앨범 트랙) → 아랫줄(셔플·이전·재생·다음·반복 · 기기 · 음량)
    전체화면(F)이면 턴테이블을 왼쪽으로 밀고 오른쪽(세로 화면은 아래)에 시간 맞춘 가사(public/lyrics.js)
    판이 바뀌면 dropLP(): 앨범은 3초 동안 슬리브에서 꺼내 올리고, 플레이리스트(클립보드)는 1.9초 동안 턴테이블에 쾅 꽂았다 걷어낸다(흔들림). 소리는 sfx(Web Audio 합성, music.sfx로 끔)
@@ -722,20 +722,6 @@ dialog::backdrop { background: rgba(17,24,39,.35); }
   .lp.shine .sheen { animation: none; }
 }
 .jamdot { background: #16a34a; box-shadow: 0 0 6px #16a34a; }
-.magdot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--main); }
-#magBtn { position: relative; }
-/* 신간 팝업: 오른쪽 위 MAG 버튼 밑에서 내려온다 */
-.magpop { position: fixed; z-index: 260; top: 70px; right: max(16px, env(safe-area-inset-right, 0px)); width: min(340px, calc(100vw - 32px)); padding: 16px 16px 14px 20px; border-radius: 14px; background: rgba(20,20,22,.94); color: #f4f4f5; box-shadow: 0 18px 50px rgba(0,0,0,.35); border-left: 6px solid var(--mc, #e60012); opacity: 0; transform: translateY(-14px) scale(.98); transition: opacity .35s, transform .45s cubic-bezier(.2,.9,.25,1.2); }
-.magpop.on { opacity: 1; transform: none; }
-.magpop .mp-k { display: flex; align-items: center; gap: 8px; font: 700 11px/1 var(--mono, monospace); letter-spacing: .14em; color: #a1a1aa; text-transform: uppercase; }
-.magpop b { display: block; margin-top: 10px; font-size: 20px; letter-spacing: -.01em; }
-.magpop p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #d4d4d8; }
-.magpop small { display: block; margin-top: 6px; font-size: 12px; color: #a1a1aa; }
-.magpop .mp-acts { display: flex; gap: 8px; margin-top: 14px; }
-.magpop .mp-acts .btn { flex: 1; min-height: 40px; justify-content: center; }
-.magpop #mpOpen { background: #fff; color: #111; border-color: #fff; }
-.magpop #mpLater { background: transparent; color: #e4e4e7; border-color: rgba(255,255,255,.25); }
-@media (prefers-reduced-motion: reduce) { .magpop { transition: none; } }
 /* LP 전체화면: 턴테이블 칸이 화면을 덮는다. 3초 손대지 않으면 위·아래 줄이 사라진다 */
 body.lpfull { overflow: hidden; }
 body.lpfull .deckp { position: fixed; inset: 0; z-index: 300; border-radius: 0; border: 0; padding: max(14px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
@@ -818,8 +804,6 @@ body.lpfull .lyr { display: flex; flex-direction: column; position: absolute; z-
 }
 @keyframes lyrUp { from { opacity: 0; transform: translateY(40px); } }
 @media (prefers-reduced-motion: reduce) { body.lpfull .deckp .strip { transition: none; } .deck3d, .ll { transition: none; } body.lpfull .lyr { animation: none; } .ll.dots.on i { animation: none; } }
-/* 잡지를 보는 동안 뒤 앱은 그리지 않는다(아이폰 사파리 메모리) */
-body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > footer { display: none !important; }
 </style>
 <link rel="stylesheet" href="/glass/skin.css">
 </head>
@@ -855,7 +839,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     <div class="t"><p class="t1" id="nowT">-</p><p class="t2" id="nowA">-</p></div>
     <div class="thumb" id="nowImg"></div>
     <button class="icon-btn jam-btn" id="plsBtn" type="button" aria-label="곡 재생목록" title="곡 재생목록: 곡만 찾아 모아 듣기"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h12M3 12h12M3 18h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 17.5V8l4-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15.5" cy="17.5" r="2" fill="currentColor"/></svg><span>LIST</span></button>
-    <button class="icon-btn jam-btn" id="magBtn" type="button" aria-label="잡지 책장" title="잡지 책장"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zm16 0h-4a3 3 0 0 0-2 1v15a2 2 0 0 1 2-2h4z"/></svg><span>MAG</span><i class="magdot" id="magDot" hidden></i></button>
     <button class="icon-btn jam-btn" id="jamBtn" type="button" aria-label="잼 시작" title="JAM: 친구와 곡을 하나씩 넣어 카세트에 녹음"><svg class="ico"><use href="#i-tape"/></svg><span>JAM</span><i class="magdot jamdot" id="jamDot" hidden></i></button>
     <button class="icon-btn" id="setBtn" type="button" aria-label="Spotify 연결 설정"><svg class="ico"><use href="#i-gear"/></svg></button>
   </div>
@@ -1140,11 +1123,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   </form>
 </dialog>
 <div class="amb" id="amb" aria-hidden="true"></div>
-<div class="magpop" id="magPop" role="dialog" aria-labelledby="mpName" hidden>
-  <div class="mp-k"><span class="led on"></span>신간 도착</div>
-  <b id="mpName">-</b><p id="mpTitle"></p><small id="mpMore"></small>
-  <div class="mp-acts"><button class="btn dark" type="button" id="mpOpen">지금 뜯기</button><button class="btn" type="button" id="mpLater">나중에</button></div>
-</div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="/version.js"></script>
@@ -1411,13 +1389,13 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   const docKey = () => 'music.crates.' + uid;
   let doc = MM.clean(uid ? LS.get(docKey()) || {} : {});
   const live = () => Object.values(doc.crates).filter((c) => !c.del).sort((a, b) => a.o - b.o || a.u - b.u);
-  // 폴더(2026-11-24 사용자 요청): 보관함에서 크레이트를 묶는다. 기본 폴더 T/L/L(f-tll) = 앱이 만든 크레이트(JAM 테이프·잡지 부록)
-  // 크레이트 f = 폴더 id, '' = 폴더 밖(일부러 꺼냄), 없으면 기본(JAM·잡지 크레이트는 T/L/L, 나머지는 밖)
+  // 폴더(2026-11-24 사용자 요청): 보관함에서 크레이트를 묶는다. 기본 폴더 T/L/L(f-tll) = 앱이 만든 크레이트(JAM 테이프)
+  // 크레이트 f = 폴더 id, '' = 폴더 밖(일부러 꺼냄), 없으면 기본(JAM 크레이트는 T/L/L, 나머지는 밖)
   const FTLL = 'f-tll';
   let clFolder = ''; // 보관함에서 열어 둔 폴더('' = 맨 위)
   function ensureFolder() { doc.folders = doc.folders || {}; if (!doc.folders[FTLL]) doc.folders[FTLL] = { id: FTLL, name: 'T/L/L', o: 0, u: 0 }; }
   const liveF = () => Object.values(doc.folders || {}).filter((f) => !f.del).sort((a, b) => a.o - b.o || a.u - b.u);
-  const sysCrate = (c) => c.id === 'c-jam' || c.id === 'c-dig' || /^c-pub-/.test(c.id);
+  const sysCrate = (c) => c.id === 'c-jam' || c.id === 'c-dig';
   function folderOf(c) { const f = c.f !== undefined ? c.f : sysCrate(c) ? FTLL : ''; return f && doc.folders && doc.folders[f] && !doc.folders[f].del ? f : ''; }
   function touchF(f) { f.u = Date.now(); doc.folders[f.id] = f; storeDoc(); syncSoon(); }
   function ensureCrate() {
@@ -1474,22 +1452,11 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     return j;
   }
   let syncing = false, again = false, syncT = 0, lastSync = 0;
-  // 잡지: 뜯은 호(mag.opened)·부록 플레이리스트(mag.pl)는 mag.js가 localStorage에 쓰고, 여기서 계정 문서(doc.mag)와 맞춘다
-  // (기기마다 따로 두었을 때: 다른 기기·홈 화면 앱에서 또 새 호로 뜨고, 부록을 누를 때마다 플레이리스트가 새로 생겨 크레이트에 또 꽂혔음)
-  function magFold() {
-    doc.mag = MM.mergeMag(doc.mag, { opened: LS.get('mag.opened') || {}, pl: LS.get('mag.pl') || {} });
-    // 디깅 기록(좋아요·별로, 본 판)도 계정 문서에 같이 싣는다(dig/table.js · data.js, LS dig.v1)
-    const dg = LS.get('dig.v1'); if (dg) doc.dig = MM.mergeDig(doc.dig, dg);
-  }
-  function magOut() {
+  // 디깅 기록(좋아요·별로, 본 판)도 계정 문서에 같이 싣는다(dig/table.js · data.js, LS dig.v1)
+  function digFold() { const dg = LS.get('dig.v1'); if (dg) doc.dig = MM.mergeDig(doc.dig, dg); }
+  function digOut() {
     if (doc.dig) { const dg = LS.get('dig.v1') || {}, m2 = MM.mergeDig(dg, doc.dig); LS.set('dig.v1', { ...dg, fb: m2.fb, seen: m2.seen, ...(m2.fu ? { filter: m2.filter, fu: m2.fu } : {}) }); }
-    const m = MM.cleanMag(doc.mag);
-    LS.set('mag.opened', { ...(LS.get('mag.opened') || {}), ...m.opened });
-    LS.set('mag.pl', { ...m.pl, ...(LS.get('mag.pl') || {}) });
-    magDot();
   }
-  let magList = null;
-  function magDot() { if (!magList) return; const seen = LS.get('mag.opened') || {}; $('magDot').hidden = !magList.some((x) => !seen[x.id]); }
   let syncedOk;
   const syncedOnce = new Promise((r) => { syncedOk = r; });
   function syncSoon() { clearTimeout(syncT); syncT = setTimeout(sync, 1500); }
@@ -1500,11 +1467,11 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     syncing = true;
     const note = $('syncNote'), forUid = uid;
     try {
-      magFold();
+      digFold();
       const j = await srv('/api/music/sync', { method: 'POST', body: { doc } });
       if (forUid !== uid) throw new Error('계정이 바뀜');
       if (j.user && j.user !== uid) { syncing = false; setUser(j.user); return; }
-      doc = MM.merge(MM.clean(j.doc), doc); magOut();
+      doc = MM.merge(MM.clean(j.doc), doc); digOut();
       // 계정 나누기 전에 이 기기에 있던 크레이트: 예전 문서를 가져간 계정(본인)이면 합치고, 아니면 버린다
       const legacy = LS.get('music.crates');
       if (legacy) { if (j.claimed) { doc = MM.merge(doc, MM.clean(legacy)); syncSoon(); } LS.del('music.crates'); }
@@ -1531,7 +1498,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     id: a.id, name: a.name, artist: (a.artists || []).map((x) => x.name).join(', '),
     img: pickImg(a.images, 300), year: (a.release_date || '').slice(0, 4), n: a.total_tracks,
   }));
-  // 싱글(7인치, 2026-11-13 사용자 요청): Spotify가 album_type 'single'로 분류한 앨범(EP 포함) + 잡지 부록.
+  // 싱글(7인치, 2026-11-13 사용자 요청): Spotify가 album_type 'single'로 분류한 앨범(EP 포함).
   // 종류는 이 기기에 기억(LS music.atype {id: 's'|'a'}): 찾기 결과·지금 곡에서 받고, 크레이트에 있는데 모르는 것은 fillTypes가 물어 둔다
   const AT = LS.get('music.atype') || {};
   let atSaveT = 0;
@@ -1541,7 +1508,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (AT[id] === v) return;
     AT[id] = v; clearTimeout(atSaveT); atSaveT = setTimeout(() => LS.set('music.atype', AT), 500);
   }
-  const isSingle = (a) => !!a && (!!a.m || (!isPl(a) && AT[a.id] === 's'));
+  const isSingle = (a) => !!a && !isPl(a) && AT[a.id] === 's';
   const atTried = new Set();
   let atBusy = false;
   async function fillTypes() {
@@ -1573,7 +1540,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     el.querySelector('.cb-img').style.backgroundImage = bg(a.img);
   }
   const uriOf = (a) => (isPl(a) ? 'spotify:playlist:' : 'spotify:album:') + a.id;
-  const metaLine = (a) => (isPl(a) ? [a.m ? '부록 싱글' : '플레이리스트', a.artist, a.n ? a.n + '곡' : ''] : [a.artist, a.year, a.n ? a.n + '곡' : '']).filter(Boolean).join(' · ');
+  const metaLine = (a) => (isPl(a) ? ['플레이리스트', a.artist, a.n ? a.n + '곡' : ''] : [a.artist, a.year, a.n ? a.n + '곡' : '']).filter(Boolean).join(' · ');
   // 지금 판 = 플레이리스트로 틀었으면 플레이리스트, 아니면 곡의 앨범
   const ctxKey = (st) => {
     const it = st && st.item; if (!it) return '';
@@ -1681,7 +1648,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       const ci = $('cinfo'); ci.innerHTML = '';
       const b = document.createElement('b'); b.textContent = a.name;
       ci.append(b);
-      for (const t of [[a.m ? '부록 싱글' : isPl(a) ? '플레이리스트' : isSingle(a) ? '7" 싱글' : 'LP', a.year, a.n ? a.n + '곡' : ''], [a.p ? a.p + '번 들음' : '']]) {
+      for (const t of [[isPl(a) ? '플레이리스트' : isSingle(a) ? '7" 싱글' : 'LP', a.year, a.n ? a.n + '곡' : ''], [a.p ? a.p + '번 들음' : '']]) {
         const line = t.filter(Boolean).join(' · ');
         if (line) { const s = document.createElement('span'); s.textContent = line; ci.append(s); }
       }
@@ -1727,8 +1694,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       want.add(a.id);
       let e = have.get(a.id);
       if (!e) {
-        e = document.createElement('div'); const clip = isPl(a) && !a.m; // 잡지 부록 LP는 플레이리스트여도 판(투명 비닐 커버)
-        e.className = 'lp' + (clip ? ' pl cb' : '') + (a.m ? ' mg' : ''); e.dataset.k = a.id;
+        e = document.createElement('div'); const clip = isPl(a);
+        e.className = 'lp' + (clip ? ' pl cb' : ''); e.dataset.k = a.id;
         if (clip) fillClip(e, a);
         else { e.style.backgroundImage = bg(a.img); e.innerHTML = '<span class="bk">T/L/L RECORDS</span><i class="sheen"></i>'; }
         recs.appendChild(e);
@@ -1746,7 +1713,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (loggedIn()) A.slice(i0, i0 + 2).forEach((x) => fetchTracks(uriOf(x)).catch(() => {}));
     // 지금 고른 판은 3D 새 판·슬리브까지 미리 만들어 둔다(누르는 순간 바로 모션)
     if (a && window.Deck3D && Deck3D.prebuild) {
-      const k2 = uriOf(a), mk = () => Deck3D.prebuild({ ...a, vc: vcFor(k2), single: isSingle(a), tracks: gapsOf(tkDone.get(k2)), ...recExtra(k2, tkDone.get(k2), a) }, isPl(a) && !a.sealed && !a.m);
+      const k2 = uriOf(a), mk = () => Deck3D.prebuild({ ...a, vc: vcFor(k2), single: isSingle(a), tracks: gapsOf(tkDone.get(k2)), ...recExtra(k2, tkDone.get(k2), a) }, isPl(a) && !a.sealed);
       clearTimeout(S.preT); S.preT = setTimeout(() => { mk(); if (loggedIn() && !tkDone.has(k2)) fetchTracks(k2).then(mk).catch(() => {}); }, 150);
     }
     clearTimeout(S.atT); S.atT = setTimeout(fillTypes, 1500);
@@ -1755,7 +1722,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     $('crateIdx').textContent = A.length ? `${i0 + 1}/${A.length}` : '0/0';
     $('prevLp').disabled = i0 <= 0; $('nextLp').disabled = i0 >= A.length - 1;
     $('playLp').disabled = $('pullLp').disabled = !a;
-    $('playLp').lastChild.textContent = a && a.m ? '이 부록 싱글 듣기' : isPl(a) ? '이 플레이리스트 듣기' : isSingle(a) ? '이 싱글 듣기' : '이 앨범 듣기';
+    $('playLp').lastChild.textContent = isPl(a) ? '이 플레이리스트 듣기' : isSingle(a) ? '이 싱글 듣기' : '이 앨범 듣기';
   }
   // 한 칸 넘기기(버튼·키·휠). 움직이는 중이면 목표에 이어서 더한다. 끝이면 상자가 덜컹
   function flip(d) {
@@ -2735,7 +2702,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     S.pending = { ...a, key, at: Date.now(), trackUri: opt.trackUri || '' }; S.animFor = key; S.lastKey = key;
     stopDrop();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { render(); return Promise.resolve(); }
-    const slam = isPl(a) && !a.sealed && !a.m; // 밀봉 신보·잡지 부록 LP는 플레이리스트여도 판(슬리브) 모션
+    const slam = isPl(a) && !a.sealed; // 밀봉 신보는 플레이리스트여도 판(슬리브) 모션
     const D = $('drop'), sl = $('dSleeve'), di = $('dDisc');
     // 3D 턴테이블이 떠 있으면 판 갈기는 3D가 하고(소리·흔들림 시각은 같다), 아니면 예전 CSS 모션
     const use3d = !!(window.Deck3D && Deck3D.ok);
@@ -2977,7 +2944,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
         const P = planFor(X.key);
         if (!playing() && ctxKey(S.st) === X.key && P && P.sides[X.to]) { showSide(X.key, X.to); toast(P.sides[X.to].n + '면은 소리 없는 에칭면입니다', 2400); }
       }, 1800);
-    }    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, m: L.m, vc: vcFor(lk), single: isSingle(L), tracks: lk && S.tracksFor === lk ? trackGaps() : null, ...recExtra(lk, ltr, L, true) } : null);
+    }    if (window.Deck3D && Deck3D.ok) Deck3D.setLabel(L ? { name: L.name, artist: L.artist, img: L.img, vc: vcFor(lk), single: isSingle(L), tracks: lk && S.tracksFor === lk ? trackGaps() : null, ...recExtra(lk, ltr, L, true) } : null);
     if (!on && !S.flip) sfx.surface(0);
     applyAmb((L && L.img) || '');
     renderNow(it, L, pend, on, key);
@@ -3087,7 +3054,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (!it || !S.tkOn) return; // 처음 열 때는 건너뜀
     if (prevKey !== key) { // 판이 바뀌면: 판이 내려앉은 뒤 첫 곡 이름을 찍는다(바늘을 내리며 이미 찍었으면 건너뜀)
       if (S.typedFor === key) return;
-      const slamP = key.startsWith('spotify:playlist:') && !(meta[key] && meta[key].sealed) && !live().some((c) => c.albums.some((x) => x.m && uriOf(x) === key));
+      const slamP = key.startsWith('spotify:playlist:') && !(meta[key] && meta[key].sealed);
       setTimeout(() => typeOut(`▸ ${String(Math.max(1, trackIndex(it) + 1)).padStart(2, '0')}  ${it.name}`), slamP ? 1500 : 2700);
       return;
     }
@@ -3161,7 +3128,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
   function relOf(id, E, tr, now) {
     const c = REL[id];
     if (c && Date.now() - c.t < (c.d && !c.d.partial ? 30 : 1) * 864e5) return c.d;
-    if (E && E.name && !E.m) enqueue({ k: 'rel', id, a: E.artist || '', al: E.name, n: tr && tr.length ? tr.length : E.n || 0, s: isSingle(E) ? 1 : 0 }, now);
+    if (E && E.name) enqueue({ k: 'rel', id, a: E.artist || '', al: E.name, n: tr && tr.length ? tr.length : E.n || 0, s: isSingle(E) ? 1 : 0 }, now);
     return c ? c.d : null;
   }
   const amPend = new Set();
@@ -3521,7 +3488,7 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     if (document.querySelector('dialog[open]') || e.target.matches('input, select')) return;
     if (window.Deck3D && Deck3D.digging && Deck3D.digging()) return; // 카드덱(디깅) 중엔 덱이 키를 씀
     if (e.ctrlKey || e.metaKey || e.altKey) return; // Cmd+P(인쇄)·Ctrl+N이 곡을 넘기던 것
-    if (/\b(jamming|magon)\b/.test(document.body.className)) return; // 잼·잡지가 키를 씀(스페이스가 두 번 눌린 셈이 돼 재생이 도로 멈췄음)
+    if (document.body.classList.contains('jamming')) return; // 잼이 키를 씀(스페이스가 두 번 눌린 셈이 돼 재생이 도로 멈췄음)
     if (e.key === ' ') { e.preventDefault(); toggle(); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); flip(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); flip(-1); }
@@ -3758,8 +3725,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     const entry = spxEntry(pnd.kind, R), title = entry.name, img = R.img;
     meta['spotify:playlist:' + pnd.id] = entry; // 판 라벨·트랙 머리에 이 이름·그림을 쓴다
     sealCur = { kind: pnd.kind, key: K.key(), entry, path: [], open: false, span: [1e9, -1e9] };
-    // 잡지 신간 팝업이 비닐을 가리지 않게 잠깐 내린다(다음에 열 때 다시 뜸)
-    const mp = $('magPop'); if (mp && !mp.hidden) { mp.classList.remove('on'); mp.hidden = true; }
     $('sealH').textContent = pnd.kind === 'weekly' ? 'NEW ARRIVAL · 이번 주 위클리' : 'NEW ARRIVAL · ' + sub + ' 데이리스트';
     $('sealT').textContent = title; $('sealS').textContent = '비닐을 손가락으로 죽 그어 뜯으세요';
     sealList(R);
@@ -3904,8 +3869,8 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
       if (e.target.closest && e.target.closest('input,textarea,dialog')) return;
       if (window.Deck3D && Deck3D.digging && Deck3D.digging()) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl/Cmd+F(찾기)가 전체화면을 켜던 것
-      // 잼·잡지가 화면을 덮고 있을 땐 F가 그 밑 턴테이블을 전체화면으로 만들지 않게
-      if (!on() && /\b(jamming|magon)\b/.test(document.body.className)) return;
+      // 잼이 화면을 덮고 있을 땐 F가 그 밑 턴테이블을 전체화면으로 만들지 않게
+      if (!on() && document.body.classList.contains('jamming')) return;
       if (e.key === 'f' || e.key === 'F') set(!on());
       else if (e.key === 'Escape' && on()) set(false);
     });
@@ -3920,27 +3885,17 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     hasScope: (x) => ((LS.get('music.tok') || {}).s || '').split(' ').includes(x),
     relogin() { login(); },
     playAlbum: (a, trackUri) => playAlbum(a, trackUri), toAlbum: (raw) => toAlbum(raw), sfx,
-    // 잡지 부록 싱글: 출판사 크레이트에 그 곡의 앨범을 꽂는다
+    // 디깅: DIG 크레이트에 앨범을 꽂는다
     addToCrate(cid, name, o, a) {
       let c = doc.crates[cid];
       if (!c || c.del) c = { id: cid, name, o, u: 0, albums: [] };
       const y = MM.album(a); if (!y) return;
-      // 같은 잡지의 같은 부록(이름이 같음)은 한 장만: 예전에 겹쳐 꽂힌 것도 같이 치운다
-      c.albums = [y, ...c.albums.filter((x) => x.id !== y.id && !(y.m && x.m === y.m && x.name === y.name))];
+      c.albums = [y, ...c.albums.filter((x) => x.id !== y.id)];
       touch(c); renderCrates(); renderCrate();
     },
-    // 잡지: 크레이트에 이미 꽂힌 같은 부록 LP(잡지 키 + 이름) → 플레이리스트를 새로 만들지 않고 그대로 쓴다
-    findMagLp(m, name) {
-      for (const c of live()) { const a = c.albums.find((x) => x.k === 'pl' && x.m === m && x.name === name); if (a) return a; }
-      return null;
-    },
-    // mag.js가 뜯은 기록·부록 플레이리스트를 쓴 뒤 부른다 → 계정 문서에 싣고 서버와 맞춤
-    magSaved() { magFold(); storeDoc(); syncSoon(); },
     // 디깅: 기록을 바꾼 뒤 · 크레이트에 꽂힌 앨범(취향 재료)
-    digSaved() { magFold(); storeDoc(); syncSoon(); },
+    digSaved() { digFold(); storeDoc(); syncSoon(); },
     crateAlbums: () => live().flatMap((c) => c.albums || []),
-    // 잡지를 열 때: 서버에서 다른 기기의 기록을 받아 온다(최대 3초)
-    magPull: () => Promise.race([sync(), new Promise((r) => setTimeout(r, 3000))]),
     saveJam(e) {
       let c = doc.crates['c-jam'];
       if (!c || c.del) c = { id: 'c-jam', name: 'JAM', o: 999, u: 0, albums: [] };
@@ -3979,37 +3934,6 @@ body.magon > header.top, body.magon > main, body.magon > .amb, body.magon > foot
     jam().then((m) => m.start());
   });
   setInterval(() => { if (document.visibilityState === 'visible' && !window.MusicJamOn) checkJam(); }, 45000);
-  // ---------- 잡지 (mag/mag.js, 처음 누를 때 불러옴) ----------
-  let magMod = null;
-  const mag = () => (magMod = magMod || import('/mag/mag.js').catch((e) => { magMod = null; toast('잡지를 불러오지 못했습니다'); throw e; }));
-  $('magBtn').addEventListener('click', () => { sfx.unlock(); mag().then((m) => m.open()); });
-  // 신간 팝업(2026-11-13 사용자 요청: 우편함 대신). 안 연 호가 있으면 앱을 열 때 띄우고, '나중에'는 12시간 동안 다시 안 띄움
-  // 다른 기기에서 뜯은 호도 새 호로 띄우지 않게, 첫 동기화(최대 6초)를 기다린 뒤 고른다
-  fetch('/mag/issues/index.json', { cache: 'no-cache' }).then((r) => r.json()).then(async (j) => {
-    const kst = new Date(Date.now() + 9 * 3600e3), ym = kst.toISOString().slice(0, 7);
-    const L = (j.issues || []).map((x) => (x.dynamic ? { ...x, id: `${x.mag}-${ym}`, vol: `${ym.replace('-', '.')}`, title: `나의 ${kst.getUTCMonth() + 1}월 — 내 청취 기록으로 짠 호` } : x));
-    await Promise.race([syncedOnce, new Promise((r) => setTimeout(r, 6000))]);
-    const seen = LS.get('mag.opened') || {}, later = LS.get('mag.later') || {};
-    magList = L;
-    const fresh = L.filter((x) => !seen[x.id]);
-    $('magDot').hidden = !fresh.length;
-    const show = fresh.filter((x) => !(later[x.id] > Date.now() - 12 * 3600e3));
-    if (show.length) setTimeout(() => newIssuePop(show), 1400);
-  }).catch(() => {});
-  function newIssuePop(L) {
-    const it = L[0], el = $('magPop');
-    el.style.setProperty('--mc', it.color || '#e60012');
-    $('mpName').textContent = `${it.name} ${it.vol}`;
-    $('mpTitle').textContent = it.title || '';
-    $('mpMore').textContent = L.length > 1 ? `외 ${L.length - 1}권 더 도착` : `${it.publisher} · ${it.date || ''}`;
-    el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
-    sfx.flip && sfx.flip();
-    const hide = () => { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 350); };
-    $('mpOpen').onclick = () => { hide(); sfx.unlock(); mag().then((m) => m.openIssue(it.id)); };
-    $('mpLater').onclick = () => { const l = LS.get('mag.later') || {}; for (const x of L) l[x.id] = Date.now(); LS.set('mag.later', l); hide(); };
-  }
-  $('magBtn').addEventListener('click', () => { const p = $('magPop'); p.classList.remove('on'); p.hidden = true; });
-
   // ---------- 시작 ----------
   (async () => {
     paintVol(LS.get('music.vol') ?? 50);
