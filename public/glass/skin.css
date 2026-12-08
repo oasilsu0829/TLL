@@ -6,11 +6,11 @@
 @property --sbBg2{syntax:'<color>';inherits:true;initial-value:#16232b}
 @property --sbFg{syntax:'<color>';inherits:true;initial-value:#eef1f2}
 @property --sbAcc{syntax:'<color>';inherits:true;initial-value:#8fd0e0}
-html.gl{--g:22px;--pw:clamp(380px,36vw,480px);--dh:86px;--sbw:248px;--sbp:0;--sb:calc(var(--sbw)*var(--sbp));background:#0b0d10;
+html.gl{--g:22px;--pw:clamp(380px,36vw,480px);--dh:86px;--sbw:248px;--sbp:0;--sb:calc(var(--sbw)*var(--sbp));background:#fff;
  transition:--sbBg 1s ease,--sbBg2 1s ease,--sbFg 1s ease,--sbAcc 1s ease}
-html.gl body{background:transparent;color-scheme:dark}
+html.gl body{background:transparent;color-scheme:light}
 html.gl .amb{display:none}
-html.gl.glass-fallback .amb{display:block}
+html.gl.glass-fallback .amb{display:none}
 #glbg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none}
 html.gl .top{display:none}
 

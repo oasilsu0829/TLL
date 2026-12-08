@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id), root = document.documentElement, 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wide = () => matchMedia('(min-width: 900px) and (min-height: 600px) and (orientation: landscape)').matches;
 if (!window.TLLGlass) return;
-root.classList.add('gl'); root.dataset.tone = 'dark';
+root.classList.add('gl'); root.dataset.tone = 'light';
 
 /* ---------- engine ---------- */
 const cv = document.createElement('canvas'); cv.id = 'glbg'; cv.setAttribute('aria-hidden', 'true'); body.prepend(cv);
@@ -25,10 +25,9 @@ Object.assign(E.materials.satin, { transmission: .58, tintAmt: .34, scatter: .5 
 Object.assign(E.materials.liquid, { transmission: .7, tintAmt: .22 });
 addEventListener('scroll', () => E.invalidate(), { passive: true });
 
-/* default room before any record: Bahama blue */
+/* room: plain white (2026-12-08 user request). Album covers no longer feed the background */
 (async () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#0b3d5c'); gr.addColorStop(.55, '#026395'); gr.addColorStop(1, '#0a1a24');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.fillStyle = '#2f9fd8'; g.beginPath(); g.arc(44, 20, 14, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
   await E.putArtwork(0, c.toDataURL()); E.setArtwork(0, true); E.start(); })();
 
 /* cover → artwork slot (3 slots round-robin; WebGL1 needs a power-of-two picture for mipmaps) */
@@ -44,8 +43,9 @@ async function setArt() {
   slot = slot % 3 + 1; await E.putArtwork(slot, d); if (url !== curImg) return;
   E.setArtwork(slot, firstArt); firstArt = false;
 }
-new MutationObserver(setArt).observe($('nowImg'), { attributes: true, attributeFilter: ['style'] });
-if ($('npSleeve')) new MutationObserver(setArt).observe($('npSleeve'), { attributes: true, attributeFilter: ['style'] });
+const WHITE = true; // white room: keep the cover out of the background
+if (!WHITE) { new MutationObserver(setArt).observe($('nowImg'), { attributes: true, attributeFilter: ['style'] });
+  if ($('npSleeve')) new MutationObserver(setArt).observe($('npSleeve'), { attributes: true, attributeFilter: ['style'] }); }
 
 /* album colours (applyAmb writes --a1..--a3 and --main-glow on <html>) → glass tint, ink tone, sidebar plate */
 const ctx = document.createElement('canvas').getContext('2d');
@@ -59,7 +59,7 @@ let lastTheme = '';
 function theme() {
   const cs = getComputedStyle(root), a1 = hex(cs.getPropertyValue('--a1')), a2 = hex(cs.getPropertyValue('--a2')), a3 = hex(cs.getPropertyValue('--a3')), ac = hex(cs.getPropertyValue('--main-glow'));
   const key = a1 + a2 + a3 + ac; if (key === lastTheme) return; lastTheme = key;
-  const light = (lum(a1) + lum(a2) + lum(a3)) / 3 > .64 && cs.getPropertyValue('--a1').trim() !== '';
+  const light = WHITE || ((lum(a1) + lum(a2) + lum(a3)) / 3 > .64 && cs.getPropertyValue('--a1').trim() !== '');
   root.dataset.tone = light ? 'light' : 'dark';
   E.setTheme({ light, primary: a1, secondary: a2, accent: ac });
   const [h, s] = hsl(a1), [ha, sa, la] = hsl(ac), S = root.style;

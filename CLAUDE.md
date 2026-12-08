@@ -182,6 +182,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     계절은 날짜(3~5 · 6~8 · 9~11 · 12~2), 미리보기 localStorage tll.pond = spring|summer|autumn|winter
   - skin.js pondSync: 가로 화면(wide)에서 사이드바가 열린 동안만 .gpond(오른쪽 칸과 같은 고정 자리, z 305, 사이드바 320 밑)가 칸을 덮음. koi.js는 처음 열 때 불러옴, 닫히면 setActive(false). 연못을 눌러도 사이드바가 안 닫힘(바깥 누르기 예외), 아래 '목록 열기'가 사이드바를 닫음. 재생 중(body.playing)이면 물고기가 활발. 전체화면·잡지·잼 중엔 숨김. 폰·세로 화면은 사이드바가 위에 덮으니 연못 없음
   - 확인: 로컬 정적 서버 + Playwright 1180×820(가장자리 끌어 열기 → 연못, 연못 누름 → 그대로, 목록 열기 → 닫힘), 390×844(연못 없음), npm test. 실제 아이패드 성능(글로우 = shadowBlur가 가장 무거움)은 미확인
+- 흰 배경(2026-12-08, v1.35.1, 사용자 '배경을 하얀색으로'): skin.js WHITE = true → 유리 엔진 배경(#glbg)은 흰 그림 한 장, 표지를 배경에 넣지 않음(setArt 관찰 끔), data-tone 늘 light. skin.css html.gl 바탕 #fff·color-scheme light. 턴테이블 칸(3D 무대)은 어두운 그대로. 되돌리려면 WHITE = false
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 - 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄
