@@ -72,7 +72,7 @@ html.gl .cpanel .spx button.new{color:var(--ink);background:var(--z200)}
 html.gl .cpanel #findBtn,html.gl .cpanel .btn.dark{background:var(--ink);color:var(--inv);border-color:transparent}
 html.gl .cpanel .ct .tools button{background:var(--z200);border-color:transparent;color:var(--ink)}
 html.gl .cpanel .ct.on{border-color:color-mix(in srgb,var(--main-glow) 70%,transparent)}
-html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--muted:rgba(255,255,255,.62)}
+html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--muted:rgba(255,255,255,.7)}
 
 /* ---------- iPad landscape / desktop: fixed room ---------- */
 @media (min-width:900px) and (min-height:600px) and (orientation:landscape){
@@ -199,3 +199,106 @@ body.lpfull .toast{z-index:350}
 .gpond .gpo:hover{background:rgba(255,255,255,.3)}.gpond .gpo:focus-visible{outline:2px solid #fff;outline-offset:2px}
 html.gl body.lpfull .gpond{display:none}
 @media (prefers-reduced-motion:reduce){html.gl .gpond{transition:none}}
+
+/* ======================================================================================
+   디자인 정리 (v1.36, 2026-12-12 사용자 지시서 P0~P3): 스위스 모노 · 세리프 제목 · 포인트 색은 '지금 · 켜짐'에만
+   ====================================================================================== */
+html.gl{--radius-card:22px;--serif:'Libre Caslon Display','Noto Serif KR',Georgia,'Times New Roman',serif}
+html.gl .deckp,html.gl .cpanel,html.gl .bot,html.gl .gslot,html.gl .gpond{border-radius:var(--radius-card)}
+html.gl.glass-fallback .amb{opacity:.14}
+/* P1-9 머리줄(기기 이름): 작게, 구분선 없이 */
+html.gl .cpanel .strip.tabs{border-bottom:0;padding-bottom:0;min-height:0}
+html.gl .cpanel #npDev{font-size:8.5px;letter-spacing:.12em;opacity:.7}
+/* P1-7·8 제목 세리프, 메타는 모노, 한글 아티스트는 한 단계 가볍게 */
+html.gl .np-t{font-family:var(--serif);font-weight:400;font-size:clamp(26px,8cqw,36px);line-height:1.08;letter-spacing:-.005em}
+html.gl .np-t:lang(ko),html.gl .np-t.ko{font-weight:600;font-size:clamp(23px,7cqw,31px)}
+html.gl .np-a{font-weight:500;font-size:14px;color:var(--ink-2);margin-top:4px}
+html.gl .np-m{margin-top:2px}
+/* P0-4 정렬: 곡 정보 블록 왼쪽 정렬 */
+html.gl .np-txt{text-align:left;gap:2px}
+/* P4-24 앨범아트 위 원형 링(슬리브 낡음 자국) 없앰: 뒤로 나온 LP만 */
+html.gl .np-sleeve::after{display:none}
+/* P1-10 사이드 합계는 회색(포인트 색은 지금 면 이름에만) */
+html.gl .tkside.on span:last-child{color:var(--muted)}
+/* P0-4 트랙 행이 패널 기준선에 맞게: 글자는 안쪽 선에, 누름 배경만 밖으로 */
+html.gl .cpanel .tracks{margin-left:-8px;margin-right:-8px}
+html.gl .cpanel .strip.b{border-top:0}
+/* P3-16 지금 곡: 번호 자리에 이퀄라이저 막대(멈추면 멈춤) */
+.tk .no .eq{display:inline-flex;align-items:flex-end;gap:2px;width:12px;height:11px}
+.tk .no .eq i{flex:1;height:100%;background:var(--main-glow,var(--main));border-radius:1px;transform-origin:bottom;transform:scaleY(.35);animation:tkEq .9s ease-in-out infinite;animation-play-state:paused}
+.tk .no .eq i:nth-child(2){animation-delay:-.3s;animation-duration:.75s}
+.tk .no .eq i:nth-child(3){animation-delay:-.55s;animation-duration:1.05s}
+body.playing .tk .no .eq i{animation-play-state:running}
+@keyframes tkEq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.tk .no .eq i{animation:none;transform:scaleY(.7)}}
+/* P3-18 비활성 하트가 보이게, P3-17 앨범 저장은 북마크(.bm) */
+html.gl .lk{opacity:.72;color:var(--ink-2)}
+html.gl .lk:hover{opacity:1}
+html.gl .lk.on{color:var(--main-glow);opacity:1}
+.lk.bm svg{stroke-linejoin:round}
+/* P2-11 셔플·반복: 켜지면 포인트 색 + 아래 점, 꺼지면 회색 */
+html.gl .bot .sq.ghost{color:var(--muted);opacity:1}
+html.gl .bot .sq.ghost[aria-pressed=true]{color:var(--main-glow)}
+/* P2-14 재생 바에 진행바가 있을 때: 경과는 왼쪽 끝, 전체는 오른쪽 끝 */
+html.gl .grow2{gap:10px;height:16px}
+html.gl .grow2 .gt{flex:none;font:500 11px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;min-width:30px}
+html.gl .grow2 .gt:last-child{text-align:right}
+html.gl .gtms{display:none}
+/* P2-13 진행바: 보이는 선은 얇게, 누를 자리는 24px, 끄는 동안만 손잡이 */
+html.gl #seek{height:24px;touch-action:none}
+html.gl #seek::-webkit-slider-runnable-track{height:3px;box-shadow:none;border-radius:99px;background:linear-gradient(var(--ink),var(--ink)) 0/var(--p,0%) 100% no-repeat,var(--z200)}
+html.gl #seek::-moz-range-track{height:3px;background:var(--z200);border:0}
+html.gl #seek::-moz-range-progress{height:3px;background:var(--ink)}
+html.gl #seek::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5.5px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 1px 4px rgba(0,0,0,.4);opacity:0;transform:scale(.5);transition:opacity .15s,transform .15s}
+html.gl #seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:0;opacity:0}
+html.gl #seek.drag::-webkit-slider-thumb,html.gl #seek:active::-webkit-slider-thumb,html.gl #seek:focus-visible::-webkit-slider-thumb{opacity:1;transform:none}
+html.gl #seek.drag::-moz-range-thumb,html.gl #seek:active::-moz-range-thumb{opacity:1}
+html.gl .grow2 #seek:hover::-webkit-slider-thumb{opacity:0}
+html.gl .grow2 #seek.drag::-webkit-slider-thumb{opacity:1}
+/* 지금 재생 칸 안의 진행바(넓은 가로 화면, skin.js placeSeek) */
+html.gl .np-txt #seek{display:block;width:100%;margin:12px 0 -2px}
+html.gl .np-txt.gseek .np-bar{display:none}
+/* P2-15 PiP · 전체화면: 평소 숨김, 포인터를 올리거나 누르면 나타났다 3초 뒤 사라짐 */
+html.gl .stage .fsb{opacity:0;pointer-events:none;transition:opacity .35s ease}
+html.gl .stage.gui .fsb,html.gl .stage .fsb:focus-visible{opacity:1;pointer-events:auto}
+html.gl body.lpfull .stage .fsb{opacity:1;pointer-events:auto}
+html.gl body.lpfull.lpidle .stage .fsb{opacity:0}
+/* 기타 25: 사이드바 손잡이를 크게, 화살표를 붙여 기능이 보이게 */
+.gedge::after{left:4px;width:4px;height:56px;margin-top:-28px;border-radius:3px;opacity:.5;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.gedge::before{content:"";position:absolute;left:11px;top:50%;width:6px;height:6px;margin-top:-4px;border:solid #fff;border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.55;transition:opacity .3s}
+.gedge:hover::after,.gedge:hover::before{opacity:.85}
+.gsbo .gedge::before{opacity:0}
+
+/* ---------- 넓은 가로 화면: P0-3 재생 바를 오른쪽 칸 아래로(끝선 맞춤), 턴테이블 칸은 위아래 끝까지 ---------- */
+@media (min-width:900px) and (min-height:600px) and (orientation:landscape){
+ html.gl{--dh:78px}
+ html.gl .deckp{bottom:var(--g)}
+ html.gl .cpanel,html.gl .gslot{bottom:calc(var(--g) + var(--dh) + 12px)}
+ html.gl .gpond{bottom:calc(var(--g) + var(--dh) + 12px)}
+ html.gl .bot{left:auto;right:var(--g);width:calc(var(--pw) - var(--sb));transform:none;padding:14px 16px;gap:6px}
+ /* P0-2 지금 재생: 앨범아트를 위로, 여백을 줄이고 남은 높이는 트랙 목록에(목록은 칸 안에서 스크롤) */
+ html.gl .np{flex:none;container-type:inline-size;justify-content:flex-start;align-items:flex-start;gap:16px;padding:6px 0 0;overflow:visible;
+  --s:min(250px,58cqw,max(150px,calc(100dvh - 590px)))}
+ html.gl .np.idle .np-float{left:0}
+ html.gl .np-stage{-webkit-box-reflect:none}
+ html.gl .np-sleeve{-webkit-box-reflect:none}
+ html.gl .cpanel[data-tab=now]>.strip.b{flex:1 1 0;min-height:96px;display:flex}
+ html.gl .cpanel[data-tab=now]>.strip.b .tracks{flex:1 1 0;max-height:none;min-height:0}
+ /* P0-1 지금 재생 칸이 보일 땐 재생 바는 조작 버튼만: [이전 · 재생 · 다음]  [셔플 · 반복]  ……  [기기] */
+ html.gl .bot.gmin .gcol{display:none}
+ html.gl .bot.gmin .ggrp{display:contents}
+ html.gl .bot.gmin #prevBtn{order:1}html.gl .bot.gmin .gplay{order:2;margin:0 4px}html.gl .bot.gmin #nextBtn{order:3}
+ html.gl .bot.gmin #shufBtn{order:4;margin-left:22px}html.gl .bot.gmin #repBtn{order:5}
+ html.gl .bot .dev-wrap{order:9;margin-left:auto}
+ html.gl .bot:not(.gmin) #shufBtn,html.gl .bot:not(.gmin) #repBtn{display:none}
+ html.gl .bot .gplay{width:46px;height:46px}
+ html.gl .gcol{height:46px}
+}
+/* 폰·세로 화면: 재생 바가 늘 보이므로 칸 안 진행바·시간은 뺀다(진행바 하나) */
+@media not all and (min-width:900px) and (min-height:600px) and (orientation:landscape){html.gl .np-bar,html.gl .np-time{display:none}}
+/* P1-5: 칸 안 표지 번짐도 10~15%만(보조 글자 대비 AA) */
+html.gl .np-glow{opacity:.13}
+html.gl .cpanel.cpanel[data-pl][data-tab=crate] .np-glow[style*=url]{opacity:.1}
+/* P0-4: 세로 화면·폰에서도 앨범아트를 글자와 같은 왼쪽 기준선에 */
+html.gl .np{align-items:flex-start}
+html.gl .np.idle .np-float{left:0}

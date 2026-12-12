@@ -63,18 +63,20 @@ void main(){vec2 uv=gl_FragCoord.xy*O;vec2 d=(o+.5)*px;
  gl_FragColor=(texture2D(S,uv+vec2(-d.x,-d.y))+texture2D(S,uv+vec2(d.x,-d.y))+texture2D(S,uv+vec2(-d.x,d.y))+texture2D(S,uv+d))*.25;}`;
 // 1b scene backdrop: env (saturated) + black stage + sprite crossfade
 const SCENE = `precision highp float;
-uniform sampler2D EV,T0,T1;uniform vec2 R;uniform float D,LT,TM,SRR,SAT;uniform vec4 SR,TR;uniform vec3 AC;
+uniform sampler2D EV,T0,T1;uniform vec2 R;uniform float D,LT,TM,SRR,SAT,BG;uniform vec4 SR,TR;uniform vec3 AC;
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec2 p=gl_FragCoord.xy;
- vec3 c=texture2D(EV,p/R).rgb;float bl=dot(c,vec3(.2126,.7152,.0722));c=clamp(mix(vec3(bl),c,SAT),0.,1.);c*=mix(1.08,1.04,LT);c*=c;
+ vec3 c=texture2D(EV,p/R).rgb;float bl=dot(c,vec3(.2126,.7152,.0722));c=clamp(mix(vec3(bl),c,SAT),0.,1.);c*=mix(1.08,1.04,LT);
+ // room: near-black, the album colour only as a faint blurred wash (BG = its opacity; 1 = the old vivid room)
+ c=mix(vec3(.034,.036,.042)+c*BG,c,step(.999,BG));c*=c;
  if(SR.z>0.){
   float ds=sdRB(p-SR.xy,SR.zw,SRR);
   c*=1.-.32*exp(-max(sdRB(p-SR.xy+vec2(0.,14.*D),SR.zw,SRR),0.)/(34.*D))*(1.-LT*.4);
   if(ds<1.*D){
    vec2 q=vec2((p.x-SR.x)/SR.z,(p.y-(SR.y-SR.w))/(2.*SR.w));
    vec3 st=vec3(.010,.010,.013)+AC*.012;float wdt=.22+.62*(1.-q.y);
-   st+=vec3(1.,.96,.9)*smoothstep(wdt,wdt*.35,abs(q.x-.02))*(.012+.05*(1.-q.y))*smoothstep(0.,.25,q.y);
+   st+=mix(vec3(1.,.96,.9),AC/max(max(AC.r,AC.g),max(AC.b,.02)),.55)*smoothstep(wdt,wdt*.35,abs(q.x-.02))*(.012+.05*(1.-q.y))*smoothstep(0.,.25,q.y);
    st+=AC*.09*exp(-pow(q.x/.75,2.)-pow((q.y-.2)/.2,2.));
    st*=1.-.5*smoothstep(.55,1.,length(q*vec2(.9,1.3)-vec2(0.,.62)));
    vec2 u=(p-TR.xy)/TR.zw;
@@ -303,6 +305,7 @@ function create(canvas, opt = {}) {
   /* ---- environment state ---- */
   const env = { a: 0, b: 0, m: 1, mt: -1e9, s: 0, sb: 0, sm: 1, smt: -1e9, t: 20, spd: 1, kick: 0, kickT: 0, playing: true, calm: false,
     c1: [1, 1, 1], c2: [1, 1, 1], c1t: [1, 1, 1], c2t: [1, 1, 1], acc: [.5, .7, .9], acct: [.5, .7, .9], lt: 0, ltt: 0, stage: null, spriteRect: null, sat: 1.75 };
+  E.bg = .14; // room wash opacity (design 2026-12-12: near-black + 10-15% album colour); 1 = vivid
   E.addArtwork = async (src) => { const i = art.length; art.push(gl ? tex(true) : null); const im = await load(src); if (im && gl) upload(art[i], im, true); return i; };
   E.addSprite = async (src) => { const i = spr.length; spr.push({ t: gl ? tex(false) : null, ar: 1 }); const im = await load(src); if (im) { spr[i].ar = im.naturalHeight / im.naturalWidth; if (gl) upload(spr[i].t, im, false, true); } return i; };
   // replace the picture in an existing artwork slot (the app reuses a few slots instead of growing forever)
@@ -449,7 +452,7 @@ function create(canvas, opt = {}) {
     const sTex = spr[env.sm < 1 ? env.s : env.sb], sTex2 = spr[env.sb];
     bind(1, sTex ? sTex.t : null, ps.u.T0); bind(2, sTex2 ? sTex2.t : null, ps.u.T1);
     const target = toScreen ? { f: null, w: cw, h: ch } : bd, sx = target.w / W, sy = target.h / H;
-    gl.uniform2f(ps.u.R, target.w, target.h); gl.uniform1f(ps.u.D, sx); gl.uniform1f(ps.u.LT, env.lt); gl.uniform1f(ps.u.TM, ease(env.sm)); gl.uniform1f(ps.u.SAT, env.sat);
+    gl.uniform2f(ps.u.R, target.w, target.h); gl.uniform1f(ps.u.D, sx); gl.uniform1f(ps.u.LT, env.lt); gl.uniform1f(ps.u.TM, ease(env.sm)); gl.uniform1f(ps.u.SAT, env.sat); gl.uniform1f(ps.u.BG, E.bg);
     gl.uniform3f(ps.u.AC, ...env.acc);
     const st = stageRect();
     if (st) {

@@ -1663,12 +1663,13 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
     }
     // 먼지 덮개(투명 아크릴, 뒤 힌지). 오래 멈춰 두면 닫히고 만지면 열린다
     const cover = new THREE.Group(); cover.position.set(0, PLATE + 0.004, -0.722); deck.add(cover);
-    const acr = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide });
+    const acr = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.13, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8, specularIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
     const CW = 1.75, CH = 0.26, CD = 1.43;
     const face = (w, h, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), acr); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); cover.add(m); };
     face(CW, CD, 0, CH, CD / 2, -Math.PI / 2, 0); face(CW, CH, 0, CH / 2, CD, 0, 0); face(CW, CH, 0, CH / 2, 0, 0, 0);
     face(CD, CH, -CW / 2, CH / 2, CD / 2, 0, Math.PI / 2); face(CD, CH, CW / 2, CH / 2, CD / 2, 0, Math.PI / 2);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CW, CH, CD)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
+    // 테두리: 선(와이어프레임) 대신 유리 모서리에 맺힌 빛처럼 아주 옅게(더하기 섞기). 2026-12-12 디자인 지시 P4-19
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CW, CH, CD)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false }));
     edges.position.set(0, CH / 2, CD / 2); cover.add(edges);
     for (const hx of [-0.6, 0.6]) { const hg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.03), darkM); hg.position.set(hx, PLATE + 0.012, -0.727); deck.add(hg); }
     ctl.cover = cover;
@@ -1782,10 +1783,14 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
     // 잔·시가가 오른쪽 뒤에 있어 폭·높이를 넓히고 중심을 오른쪽으로 옮김(2026-11-17)
     const fitW = 2.6 / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * cam.aspect), fitH = 1.78 / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
     const dist = Math.max(fitW, fitH) * (deckMode === 'phono' && phono ? phono.cam.fit : 1); // 전축은 나팔 모양마다 화면에 맞게
-    const el = THREE.MathUtils.degToRad(48);
+    // 세로로 긴 칸(재생 바를 오른쪽 칸 밑으로 옮긴 뒤의 턴테이블 칸)에선 조금 더 위에서 내려다봐 아래 빈 바닥을 줄인다(P4-21)
+    const el = THREE.MathUtils.degToRad(48 + 12 * THREE.MathUtils.clamp((1.3 - cam.aspect) / 0.5, 0, 1));
     camBase.set(camLook.x, Math.sin(el) * dist + camLook.y + 0.02, Math.cos(el) * dist + camLook.z);
     cam.position.copy(camBase);
     cam.lookAt(camLook);
+    // 장면을 화면 아래쪽으로 조금 내려 위아래 여백을 고르게(세로로 긴 칸일수록)
+    const tallK = THREE.MathUtils.clamp((1.3 - cam.aspect) / 0.5, 0, 1);
+    if (tallK > 0 && deckMode !== 'phono') cam.setViewOffset(w, h, 0, -Math.round(h * 0.085 * tallK), w, h); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     try { dig.resize(); } catch {}
   }
@@ -2098,7 +2103,7 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
     scene.environmentIntensity = lerp(1, 0.1, night);
     key.intensity = lerp(1.1, 0.06, night);
     rim.intensity = lerp(0.5, 1.4, night);
-    spot.intensity = lerp(0, 3.2, night); spot.color.lerp(tintC, Math.min(1, dt * 1.5));
+    spot.intensity = lerp(0, 3.2, night); spot.color.lerp(tintC, Math.min(1, dt * 4)); // 곡이 바뀌면 약 0.8초에 걸쳐 앨범 색으로
     armLamp.intensity = phOn ? 0 : lerp(0, 0.5, night);
     if (D._glow) { D._glow.intensity = phOn ? 0 : lerp(0.35, 1.6, night); D._glow.distance = lerp(0.5, 1.1, night); }
     if (!phOn) phLights.lamp.intensity = phLights.bell.intensity = 0;
@@ -2317,7 +2322,7 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
   D.setNight = (on) => { nightT = on ? 1 : 0; };
   // 앨범 대표색: 밤 조명이 그 색을 조금 머금는다
   const warm = new THREE.Color(0xffd8a8), tintC = new THREE.Color(0xffd8a8);
-  D.setTint = (hex) => { const h = hex || '#ffd8a8'; if (h === D.setTint.last) return; D.setTint.last = h; poke = performance.now(); tintC.copy(warm).lerp(new THREE.Color(h), 0.45); };
+  D.setTint = (hex) => { const h = hex || '#ffd8a8'; if (h === D.setTint.last) return; D.setTint.last = h; poke = performance.now(); tintC.copy(warm).lerp(new THREE.Color(h), 0.6); };
   // 포인트 색(앨범 표지에서 뽑은 색, 없으면 바하마 블루): 카트리지·노브 표시·램프 렌즈·불빛·후광
   D.setAccent = (main, glow) => {
     const k = main + glow; if (k === D.setAccent.last) return; D.setAccent.last = k; poke = performance.now();

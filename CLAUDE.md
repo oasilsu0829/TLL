@@ -182,6 +182,14 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     계절은 날짜(3~5 · 6~8 · 9~11 · 12~2), 미리보기 localStorage tll.pond = spring|summer|autumn|winter
   - skin.js pondSync: 가로 화면(wide)에서 사이드바가 열린 동안만 .gpond(오른쪽 칸과 같은 고정 자리, z 305, 사이드바 320 밑)가 칸을 덮음. koi.js는 처음 열 때 불러옴, 닫히면 setActive(false). 연못을 눌러도 사이드바가 안 닫힘(바깥 누르기 예외), 아래 '목록 열기'가 사이드바를 닫음. 재생 중(body.playing)이면 물고기가 활발. 전체화면·잡지·잼 중엔 숨김. 폰·세로 화면은 사이드바가 위에 덮으니 연못 없음
   - 확인: 로컬 정적 서버 + Playwright 1180×820(가장자리 끌어 열기 → 연못, 연못 누름 → 그대로, 목록 열기 → 닫힘), 390×844(연못 없음), npm test. 실제 아이패드 성능(글로우 = shadowBlur가 가장 무거움)은 미확인
+- 디자인 지시서 반영(2026-12-12, v1.36.0, 사용자 'T/L/L 플레이어 디자인 수정 지시서' P0~P4 · 기준: 스위스 모노 / 세리프 제목 / 포인트 색은 지금·켜짐에만). 거의 다 glass/skin.css 끝 '디자인 정리' 블록 + skin.js 'v1.36 design pass'
+  - 가로 화면: 재생 바(footer.bot)를 오른쪽 칸 밑으로(같은 폭·끝선), 턴테이블 칸은 위아래 끝까지. 지금 재생 칸이 보이면 바는 .gmin = 조작만([이전·재생·다음] [셔플·반복] … [기기], ggrp display:contents + order) · #seek를 .np-txt 안(.np-bar 자리)으로 옮김(placeSeek). 크레이트·재생목록 쪽이면 #seek가 바로 돌아오고 바에 제목·진행바(경과 왼쪽, 전체 오른쪽). 폰·세로는 바가 늘 보이므로 칸 안 .np-bar·.np-time을 숨김
+  - 지금 재생 칸: .np flex none, 아트 --s ≤ 250px 위쪽·왼쪽, 트랙 목록(strip.b)이 남은 높이 + 칸 안 스크롤, .tracks 좌우 -8px(글자가 기준선에). 제목 --serif(Libre Caslon Display · Noto Serif KR 600, index.html 글꼴 링크), 한글 제목 .ko, 아티스트 500. 머리줄(기기 이름) 작게·선 없음. 슬리브 낡음 원(.np-sleeve::after)은 숨김
+  - 배경: 엔진 SCENE 셰이더 BG(E.bg = .14) = 거의 검은 바탕 + 앨범 색 14%. E.bg < 1이면 글자 톤은 늘 dark, 칸 안 .np-glow .13 → 보조 글자 대비 6.7:1 이상(가짜 표지로 잼). 무대 위 원뿔 빛도 앨범 포인트 색 55% 섞음
+  - --radius-card 22px, 사이드 합계 회색, 지금 곡 = 이퀄라이저 막대(.eq, body.playing일 때만 움직임), 앨범 하트 → 북마크(#i-bm, '앨범 저장'), 비활성 하트 .72, 셔플·반복 꺼짐 회색·켜짐 포인트 색+점(한 곡 반복은 원래 i-rep1), #seek 높이 24px·선 3px·끄는 동안만 손잡이(.drag), PiP·전체화면 단추는 .stage.gui(포인터·탭 후 3초), 사이드바 손잡이 크게 + 화살표
+  - 3D(deck3d.js): 먼지 덮개 테두리 선을 옅은 더하기 빛(.09)으로, 아크릴을 조금 더 반사 · spot이 약 0.8초에 앨범 색(tint 0.6)으로 · 세로로 긴 칸이면 내려다보는 각 48→60도 + setViewOffset으로 장면을 내림(아래 빈 바닥 줄임, 전축 모드 제외)
+  - 안 한 것(사용자에게 물음): P4-20 소품 줄이기(잔 = 관찰 모드, 시가 = 전축 전환, 카드덱 = 디깅이라 기능이 걸림), P4-22 라벨에 앨범아트(2026-12-01 사용자가 '커버를 LP 가운데 박는 게 짜치다'로 종이 라벨로 바꾼 것과 충돌), 강조색을 바하마 블루로 고정할지(지금은 앨범 색 따라가기)
+  - 확인: 로컬 정적 서버 + Playwright + 가짜 Spotify(1180×820 지금 재생·크레이트, 820×1180, 390×844), npm test. 실기기 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 - 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄
