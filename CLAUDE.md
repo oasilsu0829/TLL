@@ -182,6 +182,12 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     계절은 날짜(3~5 · 6~8 · 9~11 · 12~2), 미리보기 localStorage tll.pond = spring|summer|autumn|winter
   - skin.js pondSync: 가로 화면(wide)에서 사이드바가 열린 동안만 .gpond(오른쪽 칸과 같은 고정 자리, z 305, 사이드바 320 밑)가 칸을 덮음. koi.js는 처음 열 때 불러옴, 닫히면 setActive(false). 연못을 눌러도 사이드바가 안 닫힘(바깥 누르기 예외), 아래 '목록 열기'가 사이드바를 닫음. 재생 중(body.playing)이면 물고기가 활발. 전체화면·잡지·잼 중엔 숨김. 폰·세로 화면은 사이드바가 위에 덮으니 연못 없음
   - 확인: 로컬 정적 서버 + Playwright 1180×820(가장자리 끌어 열기 → 연못, 연못 누름 → 그대로, 목록 열기 → 닫힘), 390×844(연못 없음), npm test. 실제 아이패드 성능(글로우 = shadowBlur가 가장 무거움)은 미확인
+- 연못 차분하게(2026-12-13, v1.35.1, 사용자 'TLL 연못 더 미감적으로, 랙 없게, 주변 디자인에 비해 너무 튀어'): koi.js를 새로 씀
+  - 물빛 = 계절 색상과 앨범 색(skin.js theme()가 themeHooks로 setTint({colors, light}))을 반씩, 채도 .12~.3, 어두운 톤 L .2 · 밝은 톤 L .5(채도 더 낮춤). 바닥 얼룩·돌은 1/4, 나무 그늘(봄 꽃 · 여름·가을 잎 · 겨울 빈 가지)은 1/6 그림판에 그려 키운 흐림. 빛·비네팅·낟알까지 배경에 구움
+  - 물고기: 빛남 없는 매트(무늬 = 미리 그린 부드러운 점 그림, 등줄 광택 + 가장자리 그늘), 그 위에 물 한 겹(veil)을 덮어 가라앉힘. 그림자 = 1/4 그림판에 실루엣 → 키워 그림. 무늬 LOOK: kohaku·kohaku2·yamabuki·sanke·asagi
+  - 계절 STY: 봄 꽃잎 9 · 여름 연잎 5(하나에 옅은 연꽃) · 가을 단풍 7 · 겨울 위 13% 살얼음 띠 + 눈 14. 물 위 것들은 그림자째 미리 그린 그림(floatSprite)을 돌려 찍음. 반딧불·벚나무 가지·리소 판화·얼음 위 눈 더미는 없앰
+  - 랙: 매 프레임 shadowBlur·그라데이션 생성 없음, 커스틱 1/6 해상도 두 프레임에 한 번, 30fps, 그리기가 18ms 넘는 프레임이 45 중 15를 넘으면 해상도 1.5 → 1배. skin.css .gpond의 --main-glow 테두리 빛·흰 광택 줄임, '목록 열기'는 어두운 서리 유리
+  - 확인: 로컬 정적 서버 + Playwright 1180×820(사이드바 끌어 열기 → 연못), 네 계절 × 어두운/밝은 톤 단독 렌더, 오류 0. 실제 아이패드 성능은 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 - 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄

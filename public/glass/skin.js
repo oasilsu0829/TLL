@@ -55,12 +55,13 @@ const lum = (h) => { const [r, g, b] = rgb(h); return .2126 * r + .7152 * g + .0
 const hsl = (h) => { const [r, g, b] = rgb(h), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let H = 0, S = 0;
   if (mx !== mn) { const d = mx - mn; S = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); H = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; H *= 60; } return [H, S, l]; };
 const css = (h, s, l) => `hsl(${h.toFixed(1)} ${(s * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%)`;
-let lastTheme = '';
+let lastTheme = '', themeTint = null; const themeHooks = [];
 function theme() {
   const cs = getComputedStyle(root), a1 = hex(cs.getPropertyValue('--a1')), a2 = hex(cs.getPropertyValue('--a2')), a3 = hex(cs.getPropertyValue('--a3')), ac = hex(cs.getPropertyValue('--main-glow'));
   const key = a1 + a2 + a3 + ac; if (key === lastTheme) return; lastTheme = key;
   const light = (lum(a1) + lum(a2) + lum(a3)) / 3 > .64 && cs.getPropertyValue('--a1').trim() !== '';
   root.dataset.tone = light ? 'light' : 'dark';
+  themeTint = { colors: [a1, a2, a3], light }; themeHooks.forEach((f) => f(themeTint));
   E.setTheme({ light, primary: a1, secondary: a2, accent: ac });
   const [h, s] = hsl(a1), [ha, sa, la] = hsl(ac), S = root.style;
   if (light) { S.setProperty('--sbBg', css(h, Math.min(.28, s * .45), .9)); S.setProperty('--sbBg2', css(h, Math.min(.26, s * .4), .86)); S.setProperty('--sbFg', css(h, .25, .13)); S.setProperty('--sbAcc', css(ha, Math.max(.45, sa), Math.min(.38, la))); }
@@ -165,12 +166,13 @@ function pondSync() {
   if (on) { const pn = $('plTabN'), cn = $('clN'); $('gPoN').textContent = cp.dataset.pl != null ? (pn && pn.textContent !== '0' ? pn.textContent + '곡' : '') : ((cn && cn.textContent) || ''); }
   if (on && !koi && !koiLoad) {
     koiLoad = true; const sc = document.createElement('script'); sc.src = '/glass/koi.js';
-    sc.onload = () => { if (window.KoiPond) koi = KoiPond.mount(pond.querySelector('canvas'), { season: pondSeason(), playing: bc.contains('playing'), active: false }); pondSync(); };
+    sc.onload = () => { if (window.KoiPond) koi = KoiPond.mount(pond.querySelector('canvas'), { season: pondSeason(), playing: bc.contains('playing'), active: false, tint: themeTint }); pondSync(); };
     sc.onerror = () => { koiLoad = false; }; document.head.append(sc);
   }
   if (koi) { koi.setActive(on); koi.setPlaying(bc.contains('playing')); }
 }
 pond.querySelector('.gpo').addEventListener('click', () => setSB(false));
+themeHooks.push((t) => { if (koi) koi.setTint(t); });
 const _set2 = setSB; setSB = function (open) { _set2(open); pondSync(); };
 new MutationObserver(pondSync).observe(body, { attributes: true, attributeFilter: ['class'] });
 addEventListener('resize', pondSync);
