@@ -188,6 +188,9 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 계절 STY: 봄 꽃잎 9 · 여름 연잎 5(하나에 옅은 연꽃) · 가을 단풍 7 · 겨울 위 13% 살얼음 띠 + 눈 14. 물 위 것들은 그림자째 미리 그린 그림(floatSprite)을 돌려 찍음. 반딧불·벚나무 가지·리소 판화·얼음 위 눈 더미는 없앰
   - 랙: 매 프레임 shadowBlur·그라데이션 생성 없음, 커스틱 1/6 해상도 두 프레임에 한 번, 30fps, 그리기가 18ms 넘는 프레임이 45 중 15를 넘으면 해상도 1.5 → 1배. skin.css .gpond의 --main-glow 테두리 빛·흰 광택 줄임, '목록 열기'는 어두운 서리 유리
   - 확인: 로컬 정적 서버 + Playwright 1180×820(사이드바 끌어 열기 → 연못), 네 계절 × 어두운/밝은 톤 단독 렌더, 오류 0. 실제 아이패드 성능은 미확인
+- 펭귄 연못(2026-12-13, v1.35.2, 사용자 '펭귄으로 바꿔봐'): 연못의 잉어를 펭귄으로. koi.js Fish에 peng 모드(look.peng): 굵은 몸(wMax len×.2, 폭 표 PW: 둥근 머리·가슴이 가장 넓음), 몸 흔들림 거의 없음, 저음(burst 0.8~1.6초) ↔ 미끄러짐(1.4~3.4초) 번갈아 flapK·stroke, 누르면 저음
+  - 그림 drawPeng(위에서 본 모습): 흰 배가 옆으로 비치는 몸(rim) 안에 0.8배 폭 검은 등(body(c, k)), 날개 flippers(저을 땐 펴서 앞뒤로 쓸고 미끄러질 땐 붙임) · 발 feet · 부리. 황제펭귄 emperor = 머리 옆 길쭉한 노란 무늬, 젠투 gentoo = 정수리 흰 띠 + 주황 부리. 무리 = 황제 둘 + 젠투 하나(0.74배)
+  - 저을 때 날개 끝·발에서 공기 방울(Pond.bub, 최대 48). 그림자 실루엣은 몸·날개·발. 예전 잉어는 localStorage tll.pondAnimal = 'koi'(skin.js가 animal로 넘김)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 - 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄

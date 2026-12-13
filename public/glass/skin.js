@@ -155,18 +155,19 @@ const _set = setSB; setSB = function (open) { _set(open); const now = performanc
    so while the sidebar is open the panel is covered by a pond of two koi. Season by date (3-5 / 6-8 / 9-11 / 12-2),
    preview with localStorage tll.pond = spring|summer|autumn|winter. Tap the water: ripple, the fish come. '목록 열기' closes the sidebar. ---------- */
 const pond = document.createElement('div'); pond.className = 'gpond'; pond.inert = true; pond.setAttribute('aria-hidden', 'true');
-pond.innerHTML = '<canvas role="img" aria-label="금붕어 연못. 누르면 물결이 일고 물고기가 다가옵니다"></canvas><i class="gsheen"></i>'
+pond.innerHTML = '<canvas role="img" aria-label="펭귄 연못. 누르면 물결이 일고 펭귄이 다가옵니다"></canvas><i class="gsheen"></i>'
   + '<button class="gpo" type="button"><span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>목록 열기</span><b id="gPoN"></b></button>';
 body.append(pond);
 let koi = null, koiLoad = false;
 const pondSeason = () => { try { return localStorage.getItem('tll.pond') || undefined; } catch { return undefined; } };
+const pondAnimal = () => { try { return localStorage.getItem('tll.pondAnimal') || 'peng'; } catch { return 'peng'; } };
 function pondSync() {
   const bc = body.classList, on = sbT > .5 && wide() && !bc.contains('lpfull') && !bc.contains('jamming');
   pond.classList.toggle('on', on); pond.inert = !on; pond.setAttribute('aria-hidden', String(!on));
   if (on) { const pn = $('plTabN'), cn = $('clN'); $('gPoN').textContent = cp.dataset.pl != null ? (pn && pn.textContent !== '0' ? pn.textContent + '곡' : '') : ((cn && cn.textContent) || ''); }
   if (on && !koi && !koiLoad) {
     koiLoad = true; const sc = document.createElement('script'); sc.src = '/glass/koi.js';
-    sc.onload = () => { if (window.KoiPond) koi = KoiPond.mount(pond.querySelector('canvas'), { season: pondSeason(), playing: bc.contains('playing'), active: false, tint: themeTint }); pondSync(); };
+    sc.onload = () => { if (window.KoiPond) koi = KoiPond.mount(pond.querySelector('canvas'), { season: pondSeason(), animal: pondAnimal(), playing: bc.contains('playing'), active: false, tint: themeTint }); pondSync(); };
     sc.onerror = () => { koiLoad = false; }; document.head.append(sc);
   }
   if (koi) { koi.setActive(on); koi.setPlaying(bc.contains('playing')); }
