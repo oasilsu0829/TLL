@@ -190,6 +190,8 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 확인: 로컬 정적 서버 + Playwright 1180×820(사이드바 끌어 열기 → 연못), 네 계절 × 어두운/밝은 톤 단독 렌더, 오류 0. 실제 아이패드 성능은 미확인
 - 펭귄 연못(2026-12-13, v1.35.2, 사용자 '펭귄으로 바꿔봐'): 연못의 잉어를 펭귄으로. koi.js Fish에 peng 모드(look.peng): 굵은 몸(wMax len×.2, 폭 표 PW: 둥근 머리·가슴이 가장 넓음), 몸 흔들림 거의 없음, 저음(burst 0.8~1.6초) ↔ 미끄러짐(1.4~3.4초) 번갈아 flapK·stroke, 누르면 저음
   - 그림 drawPeng(위에서 본 모습): 흰 배가 옆으로 비치는 몸(rim) 안에 0.8배 폭 검은 등(body(c, k)), 날개 flippers(저을 땐 펴서 앞뒤로 쓸고 미끄러질 땐 붙임) · 발 feet · 부리. 황제펭귄 emperor = 머리 옆 길쭉한 노란 무늬, 젠투 gentoo = 정수리 흰 띠 + 주황 부리. 무리 = 황제 둘 + 젠투 하나(0.74배)
+  - v1.35.3 실제 비율(사용자 '펭귄이여 물고기여'): wMax len×.18(젠투 .2, look.wk), 폭 곡선 look.pw(머리 .5 · 목 잘록 · 가슴 최대 · 엉덩이 둥글게 .22로 끝), 검은 등 폭 look.kb(머리 다 검음, 황제는 목에서 좁아져 노란 귀 무늬·옅은 가슴 노랑이 보임). 사슬 굽힘 한 마디 .07(물고기 .3)·몸 흔들림 거의 없음
+    날개 = 어깨 t .25에 붙은 노(.29 len, 앞 가장자리 볼록), 미끄러질 땐 뒤로 비스듬히, 저을 땐 펴서 위아래로 쳐 길이가 줄었다 늘었다. 발 = 꼬리 양옆 뒤로 세 발가락 물갈퀴(황제 검정·젠투 주황), 꼬리깃 ptail. 부리 look.bill(황제 .1 검정 + 주황 줄, 젠투 .075 주황 + 검은 등). 돌면 roll로 검은 등을 안쪽으로 밀어 바깥 흰 배가 보임(body(c, k(t), off))
   - 저을 때 날개 끝·발에서 공기 방울(Pond.bub, 최대 48). 그림자 실루엣은 몸·날개·발. 예전 잉어는 localStorage tll.pondAnimal = 'koi'(skin.js가 animal로 넘김)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 

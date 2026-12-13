@@ -43,9 +43,10 @@
     this.len = o.len; this.N = 16; this.seg = o.len / (this.N - 1); this.wMax = o.len * 0.12;
     this.h = o.h; this.wander = o.h; this.phase = R(0, TAU); this.speed = o.len * 0.18;
     this.look = o.look; this.boost = 0; this.target = null; this.wakeT = R(0, .5); this.orbit = o.orbit || 1; this.top = o.top || 0;
-    /* 펭귄: 통통한 어뢰 몸, 몸은 거의 안 흔들고 날개로 몇 번 저은 뒤 미끄러짐(burst ↔ glide) */
+    /* 펭귄: 실제 비율(부리 밑~꼬리 = len, 몸 폭 .34 len, 머리 폭은 몸의 절반, 날개 .29 len, 부리 .07~.1 len).
+       몸은 굽지 않는 어뢰, 날개로 몇 번 저은 뒤 미끄러짐(burst ↔ glide), 돌 땐 몸을 기울여 바깥쪽 흰 배가 보임(roll) */
     this.peng = !!o.look.peng;
-    if (this.peng) { this.wMax = o.len * 0.2; this.stroke = R(0, TAU); this.flapK = 0; this.burst = false; this.bt = R(.5, 2); this.bubT = 0; }
+    if (this.peng) { this.wMax = o.len * (o.look.wk || .18); this.stroke = R(0, TAU); this.flapK = 0; this.burst = false; this.bt = R(.5, 2); this.bubT = 0; this.roll = 0; }
     this.pts = [];
     for (var i = 0; i < this.N; i++) this.pts.push({ x: o.x - Math.cos(o.h) * this.seg * i, y: o.y - Math.sin(o.h) * this.seg * i });
     this.blobs = [];
@@ -55,12 +56,12 @@
       for (var k = 0; k < n; k++) this.blobs.push({ t: P.t + (rnd() - .5) * P.r * .1, s: P.s, b: (rnd() - .5) * P.r * .9, r: P.r * (.55 + rnd() * .35), c: P.c || 0 });
     }
   }
-  var PW = [[0, .4], [.05, .66], [.11, .74], [.18, .72], [.34, 1], [.58, .9], [.82, .5], [1, .16]];
+  function lerpT(T, t) {
+    for (var k = 1; k < T.length; k++) if (t <= T[k][0]) { var A = T[k - 1], B = T[k], u = (t - A[0]) / (B[0] - A[0]); u = u * u * (3 - 2 * u); return A[1] + (B[1] - A[1]) * u; }
+    return T[T.length - 1][1];
+  }
   Fish.prototype.width = function (t) {
-    if (this.peng) {
-      for (var k = 1; k < PW.length; k++) if (t <= PW[k][0]) { var A = PW[k - 1], B = PW[k], u = (t - A[0]) / (B[0] - A[0]); u = u * u * (3 - 2 * u); return this.wMax * (A[1] + (B[1] - A[1]) * u); }
-      return this.wMax * .16;
-    }
+    if (this.peng) return this.wMax * lerpT(this.look.pw, t);
     var p = t < 0.27 ? 0.6 + 0.4 * Math.sin(t / 0.27 * PI / 2) : 1 - Math.pow((t - 0.27) / 0.73, 1.2) * 0.9;
     return this.wMax * p;
   };
@@ -83,8 +84,9 @@
       if (td < this.wMax * 1.5 || this.target.life <= 0) this.target = null;
       else { vx += tx / td * 2.8; vy += ty / td * 2.8; }
     }
-    var want = Math.atan2(vy, vx), turn = (1.1 + this.boost * 1.8) * dt;
+    var want = Math.atan2(vy, vx), turn = (1.1 + this.boost * 1.8) * dt, h0 = this.h;
     this.h += clamp(adiff(this.h, want), -turn, turn);
+    if (this.peng && dt > 0) this.roll += (clamp(adiff(h0, this.h) / dt * .9, -1, 1) - this.roll) * Math.min(1, dt * 3);
     this.wander += adiff(this.wander, this.h) * dt * 0.35;
     var pk = 1;
     if (this.peng) {
@@ -99,14 +101,14 @@
     this.speed += (tgt - this.speed) * Math.min(1, dt * 1.2);
     this.boost = Math.max(0, this.boost - dt * 0.4);
     this.phase += dt * (1.8 + this.speed / this.len * 8);
-    var mh = this.h + Math.sin(this.phase) * (this.peng ? .025 : 0.1);
+    var mh = this.h + Math.sin(this.phase) * (this.peng ? .008 : 0.1), lim = this.peng ? .07 : .3;
     p.x += Math.cos(mh) * this.speed * dt; p.y += Math.sin(mh) * this.speed * dt;
     var P = this.pts;
     for (var i = 1; i < this.N; i++) {
       var a = P[i - 1], b = P[i], ang = Math.atan2(b.y - a.y, b.x - a.x);
       var back = i > 1 ? Math.atan2(a.y - P[i - 2].y, a.x - P[i - 2].x) : mh + PI;
       var dd = adiff(back, ang);
-      if (Math.abs(dd) > .3) ang = back + (dd > 0 ? .3 : -.3);
+      if (Math.abs(dd) > lim) ang = back + (dd > 0 ? lim : -lim);
       b.x = a.x + Math.cos(ang) * this.seg; b.y = a.y + Math.sin(ang) * this.seg;
     }
   };
@@ -115,7 +117,7 @@
     for (var i = 0; i < N; i++) {
       var t = i / (N - 1), a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)];
       var dx = a.x - b.x, dy = a.y - b.y, l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-      var nx = -dy, ny = dx, sw = Math.sin(this.phase - t * 4.2) * this.wMax * (this.peng ? .1 : .5) * t * t;
+      var nx = -dy, ny = dx, sw = Math.sin(this.phase - t * 4.2) * this.wMax * (this.peng ? .015 : .5) * t * t;
       var x = P[i].x + nx * sw, y = P[i].y + ny * sw, w = this.width(t);
       S.push({ x: x, y: y, dx: dx, dy: dy, nx: nx, ny: ny, w: w });
       L.push({ x: x + nx * w, y: y + ny * w }); Rr.push({ x: x - nx * w, y: y - ny * w });
@@ -128,12 +130,15 @@
     var off = s * w + (b || 0) * this.wMax;
     return { x: x + nx * off, y: y + ny * off, w: w, nx: nx, ny: ny, dx: A.dx, dy: A.dy };
   };
-  Fish.prototype.body = function (c, k) {
-    var g = this.g, S = g.S, L = g.L, Rr = g.R, h = S[0], nl = h.w * (this.peng ? .72 : 1.2), N = this.N, i;
-    if (k && k !== 1) {
+  /* k = 폭 배율(숫자 또는 t → 배율), off = 옆으로 민 정도(폭 비율) */
+  Fish.prototype.body = function (c, k, off) {
+    var g = this.g, S = g.S, L = g.L, Rr = g.R, h = S[0], nl = h.w * (this.peng ? .95 : 1.2), N = this.N, i;
+    if ((k && k !== 1) || off) {
+      var kf = typeof k === 'function' ? k : function () { return k || 1; };
       L = []; Rr = [];
-      for (i = 0; i < N; i++) { var q = S[i], w = q.w * k; L.push({ x: q.x + q.nx * w, y: q.y + q.ny * w }); Rr.push({ x: q.x - q.nx * w, y: q.y - q.ny * w }); }
-      h = { x: S[0].x, y: S[0].y, dx: S[0].dx, dy: S[0].dy, nx: S[0].nx, ny: S[0].ny, w: S[0].w * k }; nl = h.w * (this.peng ? .72 : 1.2);
+      for (i = 0; i < N; i++) { var q = S[i], w = q.w * kf(i / (N - 1)), o = (off || 0) * q.w; L.push({ x: q.x + q.nx * (o + w), y: q.y + q.ny * (o + w) }); Rr.push({ x: q.x + q.nx * (o - w), y: q.y + q.ny * (o - w) }); }
+      var o0 = (off || 0) * S[0].w;
+      h = { x: S[0].x + S[0].nx * o0, y: S[0].y + S[0].ny * o0, dx: S[0].dx, dy: S[0].dy, nx: S[0].nx, ny: S[0].ny, w: S[0].w * kf(0) }; nl = S[0].w * (this.peng ? .95 : 1.2);
     }
     var tx = h.x + h.dx * nl, ty = h.y + h.dy * nl;
     c.moveTo(Rr[0].x, Rr[0].y);
@@ -172,40 +177,67 @@
       }
     }
   };
-  Fish.prototype.silhouette = function (c) { c.beginPath(); this.body(c); if (this.peng) { this.flippers(c); this.feet(c); } else { this.tail(c); this.fins(c); } };
-  /* 펭귄 날개: 저을 땐 옆으로 펴서 앞뒤로 쓸고, 미끄러질 땐 몸에 붙임. 끝이 가는 노 모양 */
+  Fish.prototype.silhouette = function (c) { c.beginPath(); this.body(c); if (this.peng) { this.flippers(c); this.feet(c); this.ptail(c); } else { this.tail(c); this.fins(c); } };
+  /* 펭귄 날개: 어깨(t .25)에 붙은 납작한 노(길이 .29 len). 미끄러질 땐 뒤로 비스듬히 붙이고,
+     저을 땐 옆으로 펴서 위아래로 치므로 위에서 보면 길이가 줄었다 늘었다 하며 조금 앞뒤로 쓸림 */
   Fish.prototype.flipTips = function () {
-    var out = [], sw = Math.sin(this.stroke);
+    var out = [], sw = Math.sin(this.stroke), cw = Math.cos(this.stroke), fl = this.look.fl || .29;
     for (var side = -1; side <= 1; side += 2) {
-      var q = this.at(.27, side * .78), back = Math.atan2(-q.dy, -q.dx);
-      var open = .5 + this.flapK * (.9 + sw * .55), ang = back - side * open, L = this.len * .36;
-      out.push({ bx: q.x, by: q.y, ang: ang, L: L, W: this.len * .07, side: side });
+      var q = this.at(.25, side * .86), back = Math.atan2(-q.dy, -q.dx);
+      var open = .58 + this.flapK * (.7 + sw * .28), ang = back - side * open;
+      var L = this.len * fl * (1 - this.flapK * .3 * (.5 + .5 * cw));
+      out.push({ bx: q.x, by: q.y, ang: ang, L: L, W: this.len * .05, side: side });
     }
     return out;
   };
   Fish.prototype.flippers = function (c) {
     var F = this.flipTips();
     for (var i = 0; i < F.length; i++) {
-      var f = F[i], ca = Math.cos(f.ang), sa = Math.sin(f.ang), nx = -sa, ny = ca, tx = f.bx + ca * f.L, ty = f.by + sa * f.L;
-      c.moveTo(f.bx - nx * f.W, f.by - ny * f.W);
-      c.quadraticCurveTo(f.bx + ca * f.L * .45 - nx * f.W * 1.1, f.by + sa * f.L * .45 - ny * f.W * 1.1, tx, ty);
-      c.quadraticCurveTo(f.bx + ca * f.L * .5 + nx * f.W * .7, f.by + sa * f.L * .5 + ny * f.W * .7, f.bx + nx * f.W, f.by + ny * f.W);
+      var f = F[i], ca = Math.cos(f.ang), sa = Math.sin(f.ang), nx = -sa * f.side, ny = ca * f.side, L = f.L, W = f.W;
+      /* nx,ny = 앞쪽 가장자리 방향. 앞 가장자리는 볼록, 뒤는 곧고, 끝은 둥글게 살짝 뒤로 */
+      var tx = f.bx + ca * L - nx * W * .35, ty = f.by + sa * L - ny * W * .35;
+      c.moveTo(f.bx + nx * W, f.by + ny * W);
+      c.bezierCurveTo(f.bx + ca * L * .35 + nx * W * 1.35, f.by + sa * L * .35 + ny * W * 1.35, f.bx + ca * L * .85 + nx * W * .7, f.by + sa * L * .85 + ny * W * .7, tx, ty);
+      c.quadraticCurveTo(f.bx + ca * L * .9 - nx * W * .9, f.by + sa * L * .9 - ny * W * .9, f.bx + ca * L * .6 - nx * W * .75, f.by + sa * L * .6 - ny * W * .75);
+      c.lineTo(f.bx - nx * W, f.by - ny * W);
       c.closePath();
     }
   };
+  /* 발: 꼬리 양옆으로 뒤로 뻗은 물갈퀴(세 발가락), 길이 .09 len */
   Fish.prototype.feet = function (c) {
-    var T = this.g.S[this.N - 1], back = Math.atan2(-T.dy, -T.dx);
     for (var side = -1; side <= 1; side += 2) {
-      var a = back + side * (.22 + Math.sin(this.stroke * .5 + side) * .08), L = this.len * .055, x = T.x + T.nx * side * this.wMax * .12, y = T.y + T.ny * side * this.wMax * .12;
-      c.moveTo(x + Math.cos(a) * L * 1.6, y + Math.sin(a) * L * 1.6); c.ellipse(x + Math.cos(a) * L * .8, y + Math.sin(a) * L * .8, L * .8, L * .38, a, 0, TAU);
+      var q = this.at(.95, side * .5), back = Math.atan2(-q.dy, -q.dx), a = back + side * (.3 + Math.sin(this.stroke * .5 + side) * .05 * this.flapK);
+      var L = this.len * .11, ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, W = this.len * .032;
+      var x = q.x, y = q.y;
+      c.moveTo(x - nx * W * .35, y - ny * W * .35);
+      c.lineTo(x + ca * L - nx * W, y + sa * L - ny * W);
+      c.lineTo(x + ca * L * .86, y + sa * L * .86);
+      c.lineTo(x + ca * L * 1.04, y + sa * L * 1.04);
+      c.lineTo(x + ca * L * .86 + nx * W * .5, y + sa * L * .86 + ny * W * .5);
+      c.lineTo(x + ca * L + nx * W, y + sa * L + ny * W);
+      c.lineTo(x + nx * W * .35, y + ny * W * .35);
+      c.closePath();
     }
+  };
+  /* 짧고 뻣뻣한 꼬리깃 */
+  Fish.prototype.ptail = function (c) {
+    var T = this.g.S[this.N - 1], bx = -T.dx, by = -T.dy, W = this.len * .03, L = this.len * .07, b = this.at(.93, 0);
+    c.moveTo(b.x + T.nx * W, b.y + T.ny * W);
+    c.quadraticCurveTo(T.x + bx * L * .5 + T.nx * W * .7, T.y + by * L * .5 + T.ny * W * .7, T.x + bx * L, T.y + by * L);
+    c.quadraticCurveTo(T.x + bx * L * .5 - T.nx * W * .7, T.y + by * L * .5 - T.ny * W * .7, b.x - T.nx * W, b.y - T.ny * W);
+    c.closePath();
   };
 
   /* 물고기 무늬: 낮은 채도의 실제 비단잉어 색 */
   var LOOK = {
     /* 위에서 본 모습: 검은 등, 옆으로 비치는 흰 배. 황제펭귄 = 머리 옆 노란 무늬, 젠투펭귄 = 정수리를 가로지르는 흰 띠 + 주황 부리 */
-    emperor: { peng: true, back: ['#0f1316', '#26303a', '#1b2229'], rim: '#dde1dd', ear: '#e3a43f', beak: '#d48a3a' },
-    gentoo: { peng: true, back: ['#14191d', '#2c343b', '#20272d'], rim: '#dfe2de', band: '#eef0ec', beak: '#e0603a' },
+    /* pw = 몸 폭 곡선(t: 0 부리 밑 → 1 꼬리), kb = 검은 등이 덮는 폭(1 = 다 검음: 머리) */
+    emperor: { peng: true, back: ['#0f1316', '#26303a', '#1b2229'], rim: '#dde1dd', ear: '#e9a23b', earP: '#efd98f', beak: '#d4845e', bill: .1, foot: '#1d1f21', fl: .29,
+      pw: [[0, .36], [.04, .46], [.09, .5], [.15, .45], [.23, .66], [.33, .92], [.46, 1], [.62, .97], [.78, .82], [.9, .6], [.97, .38], [1, .22]],
+      kb: [[0, 1], [.06, 1], [.12, .58], [.2, .66], [.3, .8], [.85, .8], [1, .95]] },
+    gentoo: { peng: true, back: ['#14191d', '#2c343b', '#20272d'], rim: '#dfe2de', band: '#eef0ec', beak: '#e2643a', bill: .075, wk: .2, foot: '#d97a5e', fl: .3,
+      pw: [[0, .42], [.04, .52], [.09, .56], [.15, .52], [.23, .72], [.33, .94], [.46, 1], [.62, .96], [.78, .8], [.9, .58], [.97, .36], [1, .2]],
+      kb: [[0, 1], [.16, 1], [.24, .82], [.85, .8], [1, .95]] },
     kohaku: { base: ['#f2ece3', '#e3d9cb'], fin: 'rgba(238,230,220,.34)', spots: ['#c4472f'],
       patches: [{ t: .07, s: 0, r: .8 }, { t: .3, s: .3, r: .85 }, { t: .45, s: -.35, r: .7 }, { t: .63, s: .2, r: .55 }] },
     kohaku2: { base: ['#f0e9df', '#e0d5c6'], fin: 'rgba(236,228,218,.34)', spots: ['#bf4430'],
@@ -257,44 +289,49 @@
   }
 
   function drawPeng(c, f) {
-    var L = f.look, S = f.g.S, h = S[0], T = S[f.N - 1], i;
-    /* 발 · 날개 (몸 밑) */
-    c.beginPath(); f.feet(c); c.fillStyle = 'rgba(40,34,32,.85)'; c.fill();
+    var L = f.look, S = f.g.S, h = S[0], T = S[f.N - 1], i, ang = Math.atan2(S[2].dy, S[2].dx), sd, q;
+    /* 발 · 꼬리 · 날개 (몸 밑) */
+    c.beginPath(); f.feet(c); c.fillStyle = L.foot; c.globalAlpha = .9; c.fill(); c.globalAlpha = 1;
+    c.beginPath(); f.ptail(c); c.fillStyle = L.back[2]; c.fill();
     c.beginPath(); f.flippers(c); c.fillStyle = L.back[1]; c.fill();
-    c.strokeStyle = 'rgba(225,230,226,.4)'; c.lineWidth = .9; c.stroke();
-    /* 흰 배가 옆으로 비치는 몸 → 그 안에 좁은 검은 등 */
+    c.strokeStyle = 'rgba(225,230,226,.35)'; c.lineWidth = .8; c.stroke();
+    /* 흰 배가 옆으로 비치는 몸 */
     c.save();
     c.beginPath(); f.body(c); c.fillStyle = L.rim; c.fill(); c.clip();
-    c.beginPath(); f.body(c, .8);
-    var g = c.createLinearGradient(h.x, h.y, T.x, T.y); g.addColorStop(0, L.back[0]); g.addColorStop(.45, L.back[1]); g.addColorStop(1, L.back[2]);
-    c.fillStyle = g; c.fill();
-    var ang = Math.atan2(S[2].dy, S[2].dx), sd, q;
     if (L.ear) {
-      /* 머리 옆에서 목으로 흘러내리는 길쭉한 노란 무늬 */
-      var spr = spotSprite(L.ear);
+      /* 황제: 머리 옆 진한 노랑 귀 무늬가 목 옆으로 흘러 가슴 쪽에서 옅어짐 */
+      var sp = spotSprite(L.earP), se = spotSprite(L.ear);
       for (sd = -1; sd <= 1; sd += 2) {
-        q = f.at(.14, sd * .8); c.save(); c.translate(q.x, q.y); c.rotate(ang); c.globalAlpha = .9;
-        c.drawImage(spr, -f.wMax * .5, -f.wMax * .17, f.wMax, f.wMax * .34); c.restore();
+        q = f.at(.2, sd * .78); c.save(); c.translate(q.x, q.y); c.rotate(ang); c.globalAlpha = .75;
+        c.drawImage(sp, -f.len * .1, -f.len * .04, f.len * .2, f.len * .08); c.restore();
+        q = f.at(.1, sd * .72); c.save(); c.translate(q.x, q.y); c.rotate(ang); c.globalAlpha = .95;
+        c.drawImage(se, -f.len * .065, -f.len * .03, f.len * .13, f.len * .06); c.restore();
       }
     }
+    /* 검은 등: 머리는 다 검고 목에서 좁아짐. 돌 때 안쪽으로 밀려 바깥 흰 배가 넓게 보임 */
+    c.beginPath(); f.body(c, function (t) { return lerpT(L.kb, t); }, f.roll * .3);
+    var g = c.createLinearGradient(h.x, h.y, T.x, T.y); g.addColorStop(0, L.back[0]); g.addColorStop(.45, L.back[1]); g.addColorStop(1, L.back[2]);
+    c.fillStyle = g; c.fill();
     if (L.band) {
-      /* 젠투: 눈 위에서 정수리를 가로지르는 흰 띠 */
-      var a1 = f.at(.08, .62), a2 = f.at(.08, -.62), m = f.at(.1, 0);
-      c.beginPath(); c.moveTo(a1.x, a1.y); c.quadraticCurveTo(m.x - m.dx * f.wMax * .25, m.y - m.dy * f.wMax * .25, a2.x, a2.y);
-      c.strokeStyle = L.band; c.lineWidth = f.wMax * .16; c.lineCap = 'round'; c.stroke();
+      /* 젠투: 한쪽 눈 위에서 정수리를 넘어 다른 눈으로 이어지는 흰 띠 */
+      var a1 = f.at(.05, .78), a2 = f.at(.05, -.78), m = f.at(.08, 0);
+      c.beginPath(); c.moveTo(a1.x, a1.y); c.quadraticCurveTo(m.x, m.y, a2.x, a2.y);
+      c.strokeStyle = L.band; c.lineWidth = f.len * .022; c.lineCap = 'round'; c.stroke();
     }
     /* 젖은 등 광택 + 가장자리 그늘 */
     c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(S[1].x, S[1].y); for (i = 2; i < 10; i++) c.lineTo(S[i].x, S[i].y);
-    c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = f.wMax * .5; c.stroke();
+    c.beginPath(); c.moveTo(S[4].x, S[4].y); for (i = 5; i < 10; i++) c.lineTo(S[i].x, S[i].y);
+    c.strokeStyle = 'rgba(255,255,255,.04)'; c.lineWidth = f.wMax * .7; c.stroke();
     c.beginPath(); f.body(c); c.strokeStyle = 'rgba(10,20,30,.28)'; c.lineWidth = f.wMax * .12; c.stroke();
     c.restore();
-    /* 부리 */
-    var nl = h.w * .72, bx = h.x + h.dx * nl * .82, by = h.y + h.dy * nl * .82, bl = f.wMax * .62, bw = f.wMax * .13;
-    c.beginPath(); c.moveTo(bx + h.nx * bw, by + h.ny * bw); c.lineTo(bx + h.dx * bl, by + h.dy * bl); c.lineTo(bx - h.nx * bw, by - h.ny * bw); c.closePath();
-    c.fillStyle = '#1a1c1e'; c.fill();
-    c.beginPath(); c.moveTo(bx + h.nx * bw * .9, by + h.ny * bw * .9); c.lineTo(bx + h.dx * bl * .55, by + h.dy * bl * .55);
-    c.strokeStyle = L.beak; c.lineWidth = bw * .7; c.lineCap = 'round'; c.stroke();
+    /* 부리: 머리 끝에서 가늘게. 황제 = 검은 부리 + 옆의 분홍 주황 아랫부리 줄, 젠투 = 짧고 주황, 등만 검음 */
+    var nl = h.w * .95, bx = h.x + h.dx * nl * .8, by = h.y + h.dy * nl * .8, bl = f.len * L.bill, bw = f.len * .02;
+    var tx = bx + h.dx * bl + h.nx * bl * .06, ty = by + h.dy * bl + h.ny * bl * .06;
+    c.beginPath(); c.moveTo(bx + h.nx * bw, by + h.ny * bw); c.quadraticCurveTo(bx + h.dx * bl * .6 + h.nx * bw * .6, by + h.dy * bl * .6 + h.ny * bw * .6, tx, ty);
+    c.quadraticCurveTo(bx + h.dx * bl * .6 - h.nx * bw * .6, by + h.dy * bl * .6 - h.ny * bw * .6, bx - h.nx * bw, by - h.ny * bw); c.closePath();
+    c.fillStyle = L.band ? L.beak : '#17191b'; c.fill();
+    c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + h.dx * bl * .7, by + h.dy * bl * .7);
+    c.strokeStyle = L.band ? 'rgba(20,20,22,.8)' : L.beak; c.lineWidth = bw * (L.band ? .45 : .55); c.lineCap = 'round'; c.stroke();
   }
 
   /* ---------- 미리 그리는 것 ---------- */
