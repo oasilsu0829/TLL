@@ -1235,21 +1235,12 @@ void main() {
   function neonParts(K) {
     const over = new THREE.Mesh(new THREE.CircleGeometry(REC_R, 128), new THREE.ShaderMaterial({ ...NEON_ADD, uniforms: { uT: NEON_T, uLit: NEON_LIT, uIn: { value: (K.lr + 6) / 512 } }, vertexShader: NEON_VERT, fragmentShader: NEON_FRAG }));
     over.rotation.x = -Math.PI / 2; over.position.y = 0.0043; over.renderOrder = 2; over.visible = false; over.userData.ns = true;
-    const glow = new THREE.Mesh(new THREE.RingGeometry(REC_R * 0.9, REC_R * 1.22, 96), new THREE.ShaderMaterial({ ...NEON_ADD, side: THREE.DoubleSide, uniforms: { uT: NEON_T, uLit: NEON_LIT },
-      vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float uT; uniform float uLit; varying vec2 vP;
-void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, vP.x);
-  float k = smoothstep(0.9, 1.0, r) * (1.0 - smoothstep(1.0, 1.22, r)); k *= k;
-  float m = 0.5 + 0.5 * sin(a * 2.0 + uT * 0.9);
-  vec3 c = mix(vec3(0.95, 0.12, 0.3), vec3(0.15, 0.3, 1.0), m);
-  gl_FragColor = vec4(c * k * 0.55 * uLit, 1.0); }` }));
-    glow.rotation.x = -Math.PI / 2; glow.position.y = -0.0035; glow.renderOrder = 1; glow.visible = false; glow.userData.ns = true;
-    return { over, glow };
+    return { over };
   }
   // 판 하나를 네온 투명판으로(또는 되돌림). 윗면 그림은 drawRecord가 옅은 남색 연기 유리로 칠한다
   function setNeon(R, on) {
     if (!R.np || R.neon === on) return;
-    R.neon = on; R.np.over.visible = R.np.glow.visible = on;
+    R.neon = on; R.np.over.visible = on;
     const top = R.topM, body = R.body;
     top.transparent = on; top.opacity = 1; top.depthWrite = !on; top.needsUpdate = true;
     body.transparent = on; body.opacity = on ? 0.38 : 1; body.depthWrite = !on; body.needsUpdate = true;
@@ -1280,9 +1271,9 @@ void main() { float r = length(vP) / ${REC_R.toFixed(3)}; float a = atan(vP.y, v
     g.add(vin, lg);
     g.rotation.x = 0.004; // 판 휨: 살짝 기운 채로 돌아 출렁여 보인다
     g.scale.set(K.s, 1, K.s); // 싱글은 지름만 줄인다(두께 그대로)
-    const np = neonParts(K); vin.add(np.over); g.add(np.glow);
+    const np = neonParts(K); vin.add(np.over);
     R.body = black; R.rec = g; R.topM = top.material; R.np = np; R.neon = false;
-    g.userData.R = R; g.userData.K = K; g.userData.mats = [black, top.material, labM, blurM, np.over.material, np.glow.material];
+    g.userData.R = R; g.userData.K = K; g.userData.mats = [black, top.material, labM, blurM, np.over.material];
     g.userData.lab = lg; g.userData.blur = labB; g.userData.ecc = { a: ea, d: ed * K.s };
     return g;
   }
