@@ -43,7 +43,7 @@ assert.equal(r.j.claimed, false); assert.ok(!r.j.doc.crates['c-main']); assert.o
 r = await call('POST', '/api/music/sync', { doc: doc({}) }, 'tok-me');
 assert.ok(!r.j.doc.crates['c-f']); assert.equal(r.j.claimed, false);
 assert.equal((await call('POST', '/api/music/sync', { doc: doc({}) }, 'bad')).status, 401);
-// 잡지는 지웠다: 예전 기기가 mag 칸을 보내도 저장하지 않는다
+// 잡지는 지운 기능: 서버도 mag를 남기지 않는다
 r = await call('POST', '/api/music/sync', { doc: { ...doc({}), mag: { opened: { 'drop-01': 111 } } } }, 'tok-me');
 assert.ok(!r.j.doc.mag);
 

@@ -82,6 +82,11 @@ html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--muted:rgba(255
  html.gl .cpanel{position:fixed;right:var(--g);top:var(--g);bottom:var(--g);width:calc(var(--pw) - var(--sb));border-radius:22px;padding:22px calc(24px - 8px*var(--sbp)) 20px;container:cpanel/inline-size}
  html.gl .bot{position:fixed;left:var(--g);right:calc(var(--g)*2 + var(--pw));bottom:var(--g);height:var(--dh);transform:translateX(var(--sb))}
  /* sidebar open: the panel gives up exactly the sidebar width; extras fold away */
+ /* koi pond over the narrowed panel while the sidebar is open (skin.js pondSync) */
+ html.gl .gpond{display:block;position:fixed;z-index:305;right:var(--g);top:var(--g);bottom:var(--g);width:calc(var(--pw) - var(--sb));border-radius:22px;overflow:hidden;
+  opacity:0;pointer-events:none;transform:scale(.985);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.9,.25,1);
+  box-shadow:0 0 38px color-mix(in srgb,var(--main-glow) 55%,transparent),0 0 0 1px rgba(255,255,255,.3),0 24px 60px rgba(0,0,0,.28)}
+ html.gl .gpond.on{opacity:1;pointer-events:auto;transform:none}
  @container cpanel (max-width:330px){.cpanel .spx,.cpanel #npDev,.cpanel .flip #pullLp,.cpanel .np-m{display:none}.cpanel .np-t{font-size:22px}}
 }
 /* portrait / phone: the app's stacked layout, on the room background */
@@ -277,3 +282,16 @@ html.gl dialog h2 .icon-btn,html.gl dialog .find-head .icon-btn,html.gl dialog #
 html.gl dialog .icon-btn:focus-visible{outline:none;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 20%,transparent)}
 /* 빈 폴더 카드: 색 띠 자리가 검은 상자로 보였음 → 점선 빈칸 */
 .cc-bars i.none{background:transparent!important;border:1px dashed color-mix(in srgb,currentColor 22%,transparent);border-radius:3px}
+/* ---------- koi pond (v1.34) ---------- */
+.gpond{display:none}
+.gpond canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+.gpond .gsheen{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(155deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.06) 18%,rgba(255,255,255,0) 34%),linear-gradient(0deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,0) 22%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -30px 60px rgba(0,0,0,.12)}
+.gpond .gpo{position:absolute;left:14px;right:14px;bottom:14px;height:52px;border-radius:26px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.2);
+ -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 24px rgba(0,0,0,.18);
+ color:#fff;font:600 15px var(--sans);display:flex;align-items:center;justify-content:space-between;padding:0 18px;cursor:pointer}
+.gpond .gpo span{display:flex;align-items:center;gap:10px}.gpond .gpo b{font-weight:500;opacity:.85}
+.gpond .gpo:hover{background:rgba(255,255,255,.3)}.gpond .gpo:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.gl body.lpfull .gpond{display:none}
+@media (prefers-reduced-motion:reduce){html.gl .gpond{transition:none}}

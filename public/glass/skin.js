@@ -141,7 +141,7 @@ function setSB(open) { sbT = open ? 1 : 0; sb.inert = !open; sb.setAttribute('ar
 document.addEventListener('pointerdown', (e) => {
   if (document.querySelector('dialog[open]') || body.classList.contains('jamming') || body.classList.contains('lpfull')) return;
   const w = sb.offsetWidth || 248, now = performance.now(), zone = e.clientX < 44 + sbp * w;
-  if (sbT > .5 && !drag && !e.target.closest('.gsb') && !e.target.closest('.lab')) { setSB(false); lastTap = null; return; }
+  if (sbT > .5 && !drag && !e.target.closest('.gsb') && !e.target.closest('.lab') && !e.target.closest('.gpond')) { setSB(false); lastTap = null; return; }
   if (zone && !e.target.closest('button, input, .crate, .deck3d')) {
     if (lastTap && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; setSB(sbT < .5); eatClick(); return; }
     lastTap = { t: now, x: e.clientX, y: e.clientY };
@@ -158,6 +158,31 @@ let sbClosedAt = 0;
 const _set = setSB; setSB = function (open) { if (!open && sbT) sbClosedAt = performance.now(); _set(open); const now = performance.now(), n = IS.length; IS.forEach((it, i) => { it.tg = open ? 1 : 0; it.at = now + (calm ? 0 : open ? 60 + i * 35 : (n - 1 - i) * 15); }); };
 // 열려 있을 때 메뉴 단추를 누르면 바깥 누르기(pointerdown)가 먼저 닫으니, 그 click으로 도로 열지 않게
 menuBtn.addEventListener('click', () => { if (performance.now() - sbClosedAt < 400) return; setSB(true); });
+
+/* ---------- koi pond (v1.34): in the wide room an open sidebar narrows the right panel until its rows break,
+   so while the sidebar is open the panel is covered by a pond of two koi. Season by date (3-5 / 6-8 / 9-11 / 12-2),
+   preview with localStorage tll.pond = spring|summer|autumn|winter. Tap the water: ripple, the fish come. '목록 열기' closes the sidebar. ---------- */
+const pond = document.createElement('div'); pond.className = 'gpond'; pond.inert = true; pond.setAttribute('aria-hidden', 'true');
+pond.innerHTML = '<canvas role="img" aria-label="Koi pond. Tap to make ripples and the fish swim over"></canvas><i class="gsheen"></i>'
+  + '<button class="gpo" type="button"><span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Open list</span><b id="gPoN"></b></button>';
+body.append(pond);
+let koi = null, koiLoad = false;
+const pondSeason = () => { try { return localStorage.getItem('tll.pond') || undefined; } catch { return undefined; } };
+function pondSync() {
+  const bc = body.classList, on = sbT > .5 && wide() && !bc.contains('lpfull') && !bc.contains('jamming');
+  pond.classList.toggle('on', on); pond.inert = !on; pond.setAttribute('aria-hidden', String(!on));
+  if (on) { const pn = $('plTabN'), cn = $('clN'); $('gPoN').textContent = cp.dataset.pl != null ? (pn && pn.textContent !== '0' ? pn.textContent + ' tracks' : '') : ((cn && cn.textContent) || ''); }
+  if (on && !koi && !koiLoad) {
+    koiLoad = true; const sc = document.createElement('script'); sc.src = '/glass/koi.js';
+    sc.onload = () => { if (window.KoiPond) koi = KoiPond.mount(pond.querySelector('canvas'), { season: pondSeason(), playing: bc.contains('playing'), active: false }); pondSync(); };
+    sc.onerror = () => { koiLoad = false; }; document.head.append(sc);
+  }
+  if (koi) { koi.setActive(on); koi.setPlaying(bc.contains('playing')); }
+}
+pond.querySelector('.gpo').addEventListener('click', () => setSB(false));
+const _set2 = setSB; setSB = function (open) { _set2(open); pondSync(); };
+new MutationObserver(pondSync).observe(body, { attributes: true, attributeFilter: ['class'] });
+addEventListener('resize', pondSync);
 
 /* ---------- Now ↔ Crate: the panel turns on a vertical axis behind it ---------- */
 let turnDir = 1, lastTab = cp.dataset.tab, sw = null;

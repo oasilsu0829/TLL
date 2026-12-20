@@ -9,7 +9,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 2026-11-13 Sabathia `jarvis-db`에서 음악 데이터(music · music.cid · music.owner · music.u.*)를 한 번 복사했고(settings `tll.copied`), 사용자가 크레이트 확인 후 연결(OLD binding·copyOld)을 지웠다. 이제 Sabathia와 공유하는 것 없음
 - 인증: Sabathia의 API_TOKEN은 쓰지 않는다. 서버는 X-Spotify(액세스 토큰)로 /me를 확인한다. Client ID 바꾸기(PUT /api/music/cid)는 주인 계정만
 - Spotify 대시보드 Redirect URIs: `https://tll.oasilsu0829.workers.dev/` 와 `https://tll.oasilsu0829.workers.dev/deck/`
-- 옮기기: Sabathia `/music/`이 처음 한 번 그 기기의 `music.*`·`mag.*`(로그인 토큰 제외)를 `#from=<base64url JSON>`에 담아 보낸다 → `public/shell.js`가 여기 없는 키만 채우고 주소에서 지운다(v1.34.0부터 `music.*`만 받음). Sabathia `/deck/…`·`/music/<파일>`은 이쪽으로 301
+- 옮기기: Sabathia `/music/`이 처음 한 번 그 기기의 `music.*`(로그인 토큰 제외)를 `#from=<base64url JSON>`에 담아 보낸다 → `public/shell.js`가 여기 없는 키만 채우고 주소에서 지운다. Sabathia `/deck/…`·`/music/<파일>`은 이쪽으로 301
 - 로고 T/L/L(2026-11-13): 앱 아이콘은 `scripts/tll-icon.html`의 4안(A 명판 · B 판 라벨 · C 계단 · D 각인) 중 D(각인, 2026-11-13 사용자 선택). 바꾸기 `node scripts/tll-icon.cjs <안>`. 화면 글자·3D 각인·명판·라벨·붐박스 상표·Spotify 기기 이름(DEV)도 T/L/L
 - 포인트 색(2026-11-13): 처음엔 바하마 블루 #026395로 통일했다가 같은 날 사용자 요청으로 '앨범 표지 색 따라가기'로 되돌림. 앨범이 바뀌면 applyAmb()가 배경(.amb)과 함께 accentOf(표지 대표색 중 채도 가장 높은 색)로 `--main`(L 34%, 흰 바탕 글자) · `--main-glow`(L 60%, 불빛)를 바꾸고 Deck3D.setAccent로 3D 카트리지·노브 표시·램프·후광도 바꾼다. 흑백 표지·색 못 뽑음·앨범 없음이면 바하마 블루. `--red`는 지우기·경고에만. 그대로 둔 빨강: 잼 REC, RCA 케이블, 클립보드 여백 줄, 잡지 자체 색
 - 친구용 버그 수정(2026-11-17, v1.12.1, 로컬 Playwright + 가짜 Spotify로 확인): 폰에서 기기 목록(.devs)이 오른쪽 화면 밖으로 나가 화면이 흔들림 → 760px 이하는 오른쪽 맞춤, Esc로 닫힘 · 개발 모드 User Management에 없는 계정은 Spotify가 403(글자 본문)을 줘서 '재생할 기기가 없습니다'로 보였음 → api()가 알아보고 ERR.UNREG(설정 창에도), 서버 /me 확인도 403 · 친구는 로그인할 때마다 서버 Client ID(fetchCid(true), 주인이 바꾸면 예전 값으로 계속 실패하던 것) · 잼 링크(#jam)로 와서 로그인하면 돌아올 때 #jam 유지(music.pkce.h) → 바로 참가 · 손님 창 '내 잼 새로 시작'은 서버 잼(하나뿐)을 덮어써 주인 잼을 끊었음 → 'Spotify로 로그인하고 같이 듣기'로 바꿈 · 동기화 오류 문구의 Sabathia '일정 앱 토큰' 안내 지움
@@ -176,18 +176,32 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 키: 앱 keydown(스페이스·화살표·Enter·/·N·P)은 Ctrl/Cmd/Alt와 body.jamming·magon이면 무시(잼 스페이스가 jam.js와 둘 다 돌아 재생/정지가 서로 지웠음), 전체화면 F도 같음
   - 확인: 로컬 정적 서버 + Playwright(swiftshader, 로그인 없음) 1180×820 · 390×844 · 820×1180에서 전체화면 덮음·나가기·3초 뒤 lpidle·넘김, npm test. 실기기 미확인
 - v1.33.2(2026-12-06 사용자 '플레이리스트를 실행하면 크레이트로 다시 갈 수 없음'): 곡 모드면 data-pl이 늘 켜지고 #plsX가 숨어 크레이트로 갈 길이 없었음 → #plsX 늘 보임, 곡 모드에서 누르면 S.plCrate(크레이트 탭 = 크레이트, 곡은 계속). 사이드바 Playlist(openPls)·새 곡 재생(playUris)·곡 모드 끝·앨범 재생이면 풀림. 확인: 로컬 Playwright + 가짜 Spotify(곡 모드 → ← 크레이트 → 폴링 뒤에도 크레이트 → Playlist로 복귀)
-- v1.34.0(2026-12-05 사용자 '매거진 기능 지워줘, 그리고 베젤 디자인처럼 세부적인 디테일들 하나하나 전부 잡아줘')
+- 사이드바 연못(2026-12-07, v1.34.0, 사용자 '사이드바를 열면 오른쪽 칸이 깨져 보임 → 그동안만 금붕어 연못, 날짜별 4계절, 글라스모피즘·글로우'): 시안 https://claude.ai/artifact/DpnfRHxMR8tKCM9iLnXDjv (봄·겨울은 같은 날 '현실과 너무 다름' → 실제 연못 풍경으로 고침)
+  - public/glass/koi.js(KoiPond, 의존성 없음, Canvas 2D): 물고기 = 마디 16개 사슬(머리를 따라옴, 굽힘 제한) + 몸 폭 곡선 + 꼬리·지느러미, 떠돌기·벽 피하기·서로 맴돌기·누른 곳으로 오기. 바탕(bg)·앞 장식(fg)은 크기가 바뀔 때만 그림판에 미리 그리고 매 프레임은 물고기·물결·떠다니는 것만, 30fps 상한, 숨으면 멈춤, 움직임 줄이기면 정지 화면
+    계절 STY: 봄 = 맑은 청록 물·자갈 바닥·이끼 돌·벚나무 가지(fg)·꽃잎이 떨어져 떠다님 · 여름 = 밤 물빛 그물(커스틱, 낮은 해상도 ImageData)·연잎·연꽃·반딧불 · 가을 = 리소 판화(망점·주황 판 어긋남·점묘 돌·단풍 가지) · 겨울 = 위 1/3 눈 덮인 얼음(fg, 살얼음 기포·금·얼어붙은 낙엽)·파란 깊은 물(v1.34.1 사용자 '투명 말고 색깔 있는 물고기, 파란색 강하게')·불투명 홍백과 아사기(푸른 비늘 그물 + 주황 옆구리)가 느리게(top 벽으로 얼음 밑을 피함)·눈이 물에 닿으면 파문
+    계절은 날짜(3~5 · 6~8 · 9~11 · 12~2), 미리보기 localStorage tll.pond = spring|summer|autumn|winter
+  - skin.js pondSync: 가로 화면(wide)에서 사이드바가 열린 동안만 .gpond(오른쪽 칸과 같은 고정 자리, z 305, 사이드바 320 밑)가 칸을 덮음. koi.js는 처음 열 때 불러옴, 닫히면 setActive(false). 연못을 눌러도 사이드바가 안 닫힘(바깥 누르기 예외), 아래 '목록 열기'가 사이드바를 닫음. 재생 중(body.playing)이면 물고기가 활발. 전체화면·잡지·잼 중엔 숨김. 폰·세로 화면은 사이드바가 위에 덮으니 연못 없음
+  - 확인: 로컬 정적 서버 + Playwright 1180×820(가장자리 끌어 열기 → 연못, 연못 누름 → 그대로, 목록 열기 → 닫힘), 390×844(연못 없음), npm test. 실제 아이패드 성능(글로우 = shadowBlur가 가장 무거움)은 미확인
+- v1.36.0 아크릴 먼지 덮개(2026-12-02 작업, 12-20 병합. 사용자 'LP 플레이어 더 실제처럼, 위 유리를 진짜 아크릴커버처럼, 누르면 내려오게'): deck3d.js 덮개 = 두께 0.012(약 3mm) RoundedBox 판 5장(윗·앞·뒤·옆 둘) + 앞 손잡이 턱
+  - 판마다 두 겹: tintM(스모크 #2a2724, opacity .17, onBeforeCompile 프레넬로 비스듬할수록 진해짐, cacheKey tllAcrTint) + specM(검은 바탕 반사만 더하기, roughnessMap smudge = 닦은 자국·잔흠집·지문·먼지 점). 모서리 띠 = 옅은 녹색 빛(glow) + 반사. 윗판 앞 왼쪽 실크 인쇄 T/L/L. 경첩 = 본체 뒤 검은 받이 + 덮개 쪽 크롬 팔·나사
+  - 조작: 열린 덮개(clickables act 'cover')를 누르면 닫힘(coverMan = 손으로 닫음 → 재생해도 닫힌 채), 닫혀 있으면 아무 곳이나 눌러 엶. 판 갈기·뒤집기·큐·관찰·전축은 coverT = 0으로 열고 coverMan 풀림. 25초 멈춤 자동 닫힘은 그대로
+  - 움직임 cvA: 열기 0.8초(끝에서 살짝 넘침) · 닫기 1.3초(경첩 마찰로 천천히, 0.8 지점 닿음 + 두 번 작게 튐). 소리 sfx.coverUp · coverDown · coverShut(index.html)
+- 디테일 다듬기(2026-12-05 작업, 이 브랜치에선 v1.34.0. 12-20 병합 때 기본 브랜치 v1.34~1.36과 합쳐 v1.37.0으로 배포. 잡지는 기본 브랜치 v1.35.0에서 public/mag까지 다 지움. 사용자 '매거진 기능 지워줘, 그리고 베젤 디자인처럼 세부적인 디테일들 하나하나 전부 잡아줘')
   - 잡지 삭제: index.html #magBtn·#magPop·신간 팝업·magList/magDot·logPlay(music.plays)·MusicCore findMagLp/magSaved/magPull, magFold/magOut → docFold/docOut(디깅만), skin.js Magazine 타일, merge.js cleanMag/mergeMag(이제 mag 칸은 버림), shell.js #from=은 music.*만 + mag.*·music.plays 한 번 지움. JAM 점 CSS(.jamdot)는 잡지 점 규칙과 같이 있다가 순서 탓에 포인트 색이었음 → 초록
   - 다듬기(skin.css 끝 '디테일 다듬기 v1.34.0' 묶음): 턴테이블 칸 베젤(1px 빛 테·안쪽 하이라이트·깊은 그림자, 모서리 --rad 22px), 가로 화면 칸 사이 간격 통일, 지금 재생 칸(.np는 container-type inline-size + 자기 --s, 표지 최대 320px, 빈 공간 없이 트랙 목록이 칸 끝까지 + 아래 흐림 mask), .strip.b nowrap(목록이 둘째 열로 새던 것), SIDE 머리 대비, 재생 중 곡 번호 자리 막대(.eq, 움직임 줄이기면 멈춤), #npDev 기기 칩(초록 점), 기기 목록 .devs 오른쪽 맞춤, 폴더 카드 머리 오른쪽 28px(✎ 자리)·좁으면 레이블 숨김·빈 폴더 점선 띠, 대화상자 닫기 단추 36px 하나로·포커스 테 옅게, 체크박스 accent
   - 메뉴 단추 .gmenu(skin.js, .deckp .stage 왼쪽 위, 전체화면 단추와 짝): 사이드바 열기, JAM·Weekly·Daylist 새 소식 점. 가장자리 흰 손잡이(.gedge::after)는 숨김(끌기·두 번 누르기는 그대로). 사이드바가 막 닫힌 400ms 안 클릭은 무시(sbClosedAt). 사이드바 JAM 점은 #jamDot을 따라감(전엔 늘 켜짐)
   - 폰·세로: 재생 바를 서리 유리(backdrop blur 26px)로(뒤 트랙 목록 글자가 비쳐 겹쳤음), 트랙 목록은 안쪽 스크롤 없이 다 펼침, 칸 모서리 20px. 사이드바를 열어 오른쪽 칸이 330px 이하면 하트를 접음(@container cpanel)
   - 확인: 로컬 정적 서버 + Playwright + 가짜 Spotify(1180×820 · 390×844 · 820×1180, 로그인/로그아웃, 설정·찾기·기기·크레이트·사이드바·전체화면), npm test. 실기기 미확인. 남은 것: 전체화면에서 먼지 덮개 위쪽이 잘림, 로그아웃 상태 'Spotify 연결 안 됨'이 칸과 재생 바에 두 번
-- v1.35.0(2026-12-07 사용자 '싹다 영어로 통일' · '플렉시블 폰트' · '타이포그래픽 모션' → 시안 캔버스 https://claude.ai/artifact/4J5qnUZC8hfsAnETQ1qtxH 에서 A안 Roboto Flex + Pretendard, 'tll에 적용 해줘')
+- v1.37.0(2026-12-07 작업, 12-20 병합. 이 브랜치에선 v1.35.0이었음. 사용자 '싹다 영어로 통일' · '플렉시블 폰트' · '타이포그래픽 모션' → 시안 캔버스 https://claude.ai/artifact/4J5qnUZC8hfsAnETQ1qtxH 에서 A안 Roboto Flex + Pretendard, 'tll에 적용 해줘')
   - 글꼴: --sans = 'Roboto Flex'(Google css2, opsz·wdth·wght·GRAD 가변) + 'Pretendard Variable'(public/fonts/pretendard/ 동적 부분집합 92조각, OFL). --mono = var(--sans) + tabular-nums(예전 고정폭 자리). JetBrains Mono는 3D 각인용만. sw.js FONTS 캐시 tll-fonts-2가 /fonts/도 맡음. 캔버스 글꼴(dig/table.js, 3d/deck3d.js, jam.js, glass/lab.js)도 같은 이름. 바꾸려면 index.html --sans 한 줄
   - 타이포 모션(index.html TY = set · fit · flap): 곡 제목(#npT, #botT)은 TY.set — 옛 제목 wght 250으로 가늘어지며 위로 사라지고(0.16초), 새 제목은 wdth 70·wght 300에서 제 폭·굵기로(0.42초). 바뀌는 중에 또 오면 마지막 것만. 지금 곡 줄 .tk.on b = GRAD 150(굵기 대신이라 폭이 안 변함, 곡이 바뀔 때만 .arr로 0→150). 멈춤 #np.idle .np-t = wght 380·opacity .62. 긴 제목 TY.fit = 말줄임 전에 font-stretch(wdth)를 최소 60까지(ResizeObserver로 #npT·#botT·#tracks 다시 맞춤, 한글은 폭 축이 없어 그대로 말줄임). 상태 글자 TY.flap = 한 글자씩 rotateX 뒤집기(#topState, #npK, 면 끝에 트랙 목록 SIDE 머리줄 → RUN-OUT, endFlip 때 되돌림). prefers-reduced-motion이면 전부 바로 바뀜
-  - 영어 UI: index.html(lang en)·shell.js·lyrics.js·skin.js·jam.js·guest.js·dig(table·data·engine why 문장·atlas 장르 이름과 설명·묶음·성질)·glass(lab·engine 파라미터 이름)·merge.js 기본 이름·src/*.js 오류 문구·매니페스트(lang en, description). 그대로 둔 것: 주석, 데이리스트 제목 정규식의 한글(한국어 제목도 읽게), 금지곡 가수 목록(이름 대조용), 3D 라벨 kold 양식의 한글(옛 한국 판 디자인)·LEGAL_KO, 저장된 기존 크레이트 이름. version.js notes는 1.34.0·1.33.2까지 영어로 고침(업데이트 띠가 3줄 보여 줌), 그 전은 한글 그대로
+  - 영어 UI: index.html(lang en)·shell.js·lyrics.js·skin.js·jam.js·guest.js·dig(table·data·engine why 문장·atlas 장르 이름과 설명·묶음·성질)·glass(lab·engine 파라미터 이름)·merge.js 기본 이름·src/*.js 오류 문구·매니페스트(lang en, description). 그대로 둔 것: 주석, 데이리스트 제목 정규식의 한글(한국어 제목도 읽게), 금지곡 가수 목록(이름 대조용), 3D 라벨 kold 양식의 한글(옛 한국 판 디자인)·LEGAL_KO, 저장된 기존 크레이트 이름. version.js notes는 앞쪽(1.37.0·먼지 덮개·디테일·연못·1.33.2)을 영어로 고침, 연못 글자(koi pond aria·Open list·tracks)도 영어(업데이트 띠가 3줄 보여 줌), 그 전은 한글 그대로
   - 확인: npm test, Playwright(가짜 Spotify) 곡 바뀜·긴 제목 폭 줄임(60%)·멈춤(380, .62)·flap 결과. 면 끝 RUN-OUT 플랩과 실기기(아이패드 사파리 성능)는 미확인
-- 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기(mag 칸 버림), test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
+- 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
+
+- 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄
+  - merge.js clean()이 예전 문서의 mag, 부록 LP(항목 m), 출판사 크레이트(c-pub-*)를 버린다(서버도 같은 파일이라 다음 동기화 때 모든 기기에서 사라짐). 예전 코드·잡지 호는 git cb5e832에 있음
+  - 아래 기록 중 잡지(MAG·부록·신간 팝업·출판사 크레이트) 이야기는 지금 코드엔 없음
 
 ## 구조
 ```
@@ -198,7 +212,7 @@ public/sw.js        캐시 먼저 + 뒤에서 갱신. /version.js?check 는 항�
                     업데이트 확인(shell.js, 2026-11-16): 열 때 3초 뒤·돌아올 때(10분 간격)·30분마다 /version.js?check 와 비교. 새 버전이면 위쪽 띠(notes 3줄, 나중에 = tll.skip에 그 버전 저장). '업데이트' = reg.update() → 새 워커 설치·활성화(controllerchange) → 다시 열기, 8초 넘으면 새로고침. 열린 모달이 있으면 그 안에 popover로 띄운다. 설정 창 '버전 … · 최신 / 새 버전 있음' + 업데이트 확인 버튼. Shell.version · Shell.checkUpdate · Shell.update
 public/lyrics.js    전체화면 가사(LRC 읽기·지금 줄 따라가기). 처음 전체화면 켤 때 import
 public/merge.js     크레이트 합치기(화면·서버 공용). 예전 /music/mag/sleeves/ 그림 경로는 /mag/sleeves/로 바꾼다
-public/3d · jam · deck   턴테이블 3D(deck3d.js) + 황동 실린더 전축(phono.js) · 잼 · 친구용 매니페스트·아이콘 (mag/sleeves는 예전 부록 그림만)
+public/3d · jam · deck   턴테이블 3D(deck3d.js) + 황동 실린더 전축(phono.js) · 잼 · 친구용 매니페스트·아이콘
 src/index.js        라우터(/deck/, 예전 /music/… → 새 경로 301, /api/music/*)
 public/dig/          디깅(table.js 턴테이블 장면 안 카드덱·화면 · data.js 취향·판 찾기·Last.fm/ListenBrainz · tagx.js 태그·씨앗 고르기 · engine.js·atlas.js 장르 지도(키 없을 때)) · src/lastfm.js 프록시 · src/tags.js 아티스트 태그(MusicBrainz, /api/music/tags)
 src/music.js        음악 API · src/util.js 테이블 준비(settings, jam_q) · src/lyrics.js 가사(LRCLIB · NetEase 프록시, /api/music/lyrics)
@@ -284,21 +298,7 @@ public/       음악 (MUS-09, 2026-11-11). Spotify 플레이어. Stitch 시안 "
                       p(황제펭귄, 사용자 요청: Penguin Lifter처럼 실제 같은 모습·눈 안 보임, 이름 p, 성격 '지 맘대로', 행동 과장): 회전체 몸 + 정점 색(검은 등·흰 배·노란 가슴·주황 귀 무늬), 긴 부리, 납작한 날개. sea.js 상태 기계 — dance(크게 까딱)·wander(뒤뚱)·slide(배로 미끄럼)·stare(바다 보기)·preen·sleep(Z, 음악에 깸)·sulk(등 돌림), 무작위로 바뀜
                       혼자(5분 넘게 친구 곡 없음)이고 지금 곡이 마지막이면 잼 안 아티스트(없으면 cur.seed)로 곡을 찾아 넣음(곡마다 한 번, 공중제비 'add'). 남이 넣은 곡은 25초 지나면 1/7 확률로 라디오까지 걸어가 쪼아서 FF(penguinSkip, 곡마다 한 번, 마지막 곡·p 곡은 안 넘김). p를 누르면 무시·꽥·벌러덩 중 하나(poke). 말풍선(penguinAt) + 꽥 소리. J카드에 'p'(music.jam.peng에 uri)
                       index.html이 window.MusicCore(api·toast·LS·targetDevice·state·poll·saveJam·relogin)를 넘겨준다. 효과음은 jam.js 안 합성(music.sfx 따름): 스위치·핀 조명·문·꽂힘·건반·감기·펜
-public/mag/   잡지 MAG(2026-11-13~12-05)는 v1.34.0에서 지움(사용자 요청). 남은 것: mag/sleeves/*.webp(크레이트에 이미 꽂힌 부록 싱글의 커버·라벨 그림) · 크레이트 항목 m(잡지 키)·img(/mag/sleeves/…)과 deck3d kindOf(L.m) 7인치 싱글 · merge.js의 같은 잡지 LP 한 장만 남기기.
-                    지운 코드·지면·발행 시스템(docs/magazine, scripts/mag-*, .claude/skills/mag-issue, mag.js·m33.js·issues·serials.json)은 git 69eae4d에 있음. 계정 문서의 mag 칸은 clean()이 버림, 이 기기 mag.*·music.plays는 shell.js가 한 번 지움
-                    - 친구 접속 손봄(2026-11-13): 크레이트는 Spotify 계정마다 따로(LS music.crates.<id>, 서버 k='music.u.<id>', 요청에 X-Spotify 토큰 → 서버가 /me로 확인). 로그인 전엔 동기화 안 함
-                      예전 공유 문서 k='music'은 처음 동기화한 계정이 가져감(k='music.owner'). 그 계정 기기의 예전 LS music.crates는 합치고, 다른 계정 기기는 버림
-                      잼 손님: 친구는 /music/#jam(또는 JAM 버튼, 초록 점 = 열린 잼)에서 jam/guest.js 창으로 곡을 보냄(로그인 없으면 '곡 이름 · 가수' 글자나 Spotify 링크). 서버 대기열 jam_q → 호스트 jam.js pullGuests()가 4초마다 가져가 자기 토큰으로 넣고 done. 셋리스트·지금 곡은 publish()로 k='music.jam'(8시간 지나면 끝난 것). 넣은 사람 이름은 music.jam.guests[uri]. 검증 test/music-api.mjs
-                      잼 참가(같은 날, 사용자 요청): 로그인한 친구는 손님 창 대신 같은 잼에 들어온다(jam.js join, music.jam.guest). 셋리스트는 서버에서(호스트 publish가 uri·ms·img·지금 곡·재생 여부·위치 ps를 올림, 서버가 pu=서버 시각, 읽을 때 now를 줘서 시계 차이 보정)
-                      친구 기기는 follow(): 호스트 지금 곡부터 uris로 자기 Spotify에 틀고, 곡이 다르거나 4초 넘게 어긋나면 다시(6초에 한 번까지), 호스트가 멈추면 멈춤. Premium 아니면 듣기만 빠짐
-                      친구 건반·J카드 누르기 = /api/music/jam/ctl(jam_q kind 'ctl') → 호스트 runCtl이 실행 → 모두 따라감. 곡 넣기도 서버 대기열. 참가자 표시 /api/music/jam/hello(2초, 서버는 10초에 한 번만 씀) → J카드 '함께:'. 친구의 STOP/EJ 두 번·'나가기' = leave(잼은 계속), 호스트가 끝내면 친구 화면도 닫힘
-                      로그인 안 한 친구는 예전처럼 guest.js 창(곡만 보냄)
-                    - 친구용 링크 /deck/(2026-11-13 사용자 요청: 친구는 새 링크, 내 /music/은 그대로, 친구 관리는 사용자가 Spotify User Management로): Worker가 /deck/에 /music/index.html을 그대로 내줌(src/index.js). 화면 맨 위 스크립트 window.FRIEND = /deck 경로 → 제목 Deck, 매니페스트 public/deck/manifest.webmanifest(scope /deck/, 따로 설치), html.friend
-                      친구 모드: Client ID 입력·안내·바꾸기 없음(GET /api/music/cid는 토큰 없이 열림, 값 없으면 '준비 안 됨'), Client ID 올리지 않음, Redirect URI = <주소>/deck/(사용자가 Spotify 대시보드 Redirect URIs에 추가). .owner-only/.friend-only로 설정 창 문구를 나눔. 내 설정 창에 '친구용 링크' 복사. 잼 공유 링크도 /deck/#jam
-                      아이콘: 턴테이블 블루프린트(scripts/deck-icon.svg → node scripts/deck-icon.cjs → public/deck/icon-192·512·maskable-512.png)
-                      Device not found: api()가 /me/player 404면 recoverDevice(기기 목록 다시 → 고르기 pickDevice → transfer → 같은 요청 다시). PC 브라우저 플레이어는 다시 연결. 폰·패드도 SDK를 다시 띄움(2026-11-13 사용자: '원래 브라우저에서도 됐었음'). 다만 폰·패드에선 자동으로 고르지 않고 기기 목록에서 'Sabathia'를 직접 골라야 씀, 죽은 기기면 reconnectSdk
-                      버벅임: 유리 바·칸 backdrop-filter와 .dof 끔, 3D는 해상도 1.5배까지 · 평소 재생 30fps · 그림자는 움직일 때만 · 잼/숨김/화면 밖이면 안 그림. 라디오(boombox)는 잼 끝나면 멈춤(전엔 뒤에서 계속 그림), 그림자 1024 · 2번에 한 번
-                    - 아이폰 사파리 탭 닫힘 대응(2026-11-13, 친구 제보 '문제가 반복적으로 발생'): 메모리 초과. 책은 지금 장 ±2만 내용을 넣고 나머지 장은 비워 display:none(mag.js near(), faces). 잡지가 열려 있으면 body.magon으로 뒤 앱(header·main·.amb·footer)을 숨기고 Deck3D.suspend(true)로 3D를 멈춤(닫으면 되돌림)
+public/        (이어서)
                     - LP 전체화면(2026-11-13): 턴테이블 칸 오른쪽 위 아이콘(#fullBtn .fsb) 또는 F 키. body.lpfull → 턴테이블 칸이 화면을 덮고 3초 손대지 않으면 아래 줄·단추가 사라짐(lpidle), 왼쪽 아래 곡 이름 크게. Esc로 나감
                       가사(같은 날 사용자 요청, 애플 뮤직처럼·전체화면에서만): 3D를 왼쪽으로 밀고(.deck3d right = --lyrw 44%) 오른쪽에 가사(#lyr, public/lyrics.js). 세로 화면은 턴테이블 위·가사 아래(--lyrh 46%)
                       가사 = /api/music/lyrics?t&a&al&d → src/lyrics.js가 LRCLIB(lrclib.net, 무료·키 없음) /get → /search(제목 그대로·feat./Remaster 뗀 제목·q) 순, 길이 5초 넘게 다르면 버림, Workers 캐시(찾음 7일·못 찾음 1일)
