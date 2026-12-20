@@ -190,9 +190,13 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 확인: 로컬 정적 서버 + Playwright 1180×820(사이드바 끌어 열기 → 연못), 네 계절 × 어두운/밝은 톤 단독 렌더, 오류 0. 실제 아이패드 성능은 미확인
 - 펭귄 연못(2026-12-13, v1.35.2, 사용자 '펭귄으로 바꿔봐'): 연못의 잉어를 펭귄으로. koi.js Fish에 peng 모드(look.peng): 굵은 몸(wMax len×.2, 폭 표 PW: 둥근 머리·가슴이 가장 넓음), 몸 흔들림 거의 없음, 저음(burst 0.8~1.6초) ↔ 미끄러짐(1.4~3.4초) 번갈아 flapK·stroke, 누르면 저음
   - 그림 drawPeng(위에서 본 모습): 흰 배가 옆으로 비치는 몸(rim) 안에 0.8배 폭 검은 등(body(c, k)), 날개 flippers(저을 땐 펴서 앞뒤로 쓸고 미끄러질 땐 붙임) · 발 feet · 부리. 황제펭귄 emperor = 머리 옆 길쭉한 노란 무늬, 젠투 gentoo = 정수리 흰 띠 + 주황 부리. 무리 = 황제 둘 + 젠투 하나(0.74배)
-  - v1.35.3 실제 비율(사용자 '펭귄이여 물고기여'): wMax len×.18(젠투 .2, look.wk), 폭 곡선 look.pw(머리 .5 · 목 잘록 · 가슴 최대 · 엉덩이 둥글게 .22로 끝), 검은 등 폭 look.kb(머리 다 검음, 황제는 목에서 좁아져 노란 귀 무늬·옅은 가슴 노랑이 보임). 사슬 굽힘 한 마디 .07(물고기 .3)·몸 흔들림 거의 없음
+  - v1.35.3(배포 v1.36.1) 실제 비율(사용자 '펭귄이여 물고기여'): wMax len×.18(젠투 .2, look.wk), 폭 곡선 look.pw(머리 .5 · 목 잘록 · 가슴 최대 · 엉덩이 둥글게 .22로 끝), 검은 등 폭 look.kb(머리 다 검음, 황제는 목에서 좁아져 노란 귀 무늬·옅은 가슴 노랑이 보임). 사슬 굽힘 한 마디 .07(물고기 .3)·몸 흔들림 거의 없음
     날개 = 어깨 t .25에 붙은 노(.29 len, 앞 가장자리 볼록), 미끄러질 땐 뒤로 비스듬히, 저을 땐 펴서 위아래로 쳐 길이가 줄었다 늘었다. 발 = 꼬리 양옆 뒤로 세 발가락 물갈퀴(황제 검정·젠투 주황), 꼬리깃 ptail. 부리 look.bill(황제 .1 검정 + 주황 줄, 젠투 .075 주황 + 검은 등). 돌면 roll로 검은 등을 안쪽으로 밀어 바깥 흰 배가 보임(body(c, k(t), off))
   - 저을 때 날개 끝·발에서 공기 방울(Pond.bub, 최대 48). 그림자 실루엣은 몸·날개·발. 예전 잉어는 localStorage tll.pondAnimal = 'koi'(skin.js가 animal로 넘김)
+- v1.36.0 아크릴 먼지 덮개(2026-12-02 작업, 12-20 병합. 사용자 'LP 플레이어 더 실제처럼, 위 유리를 진짜 아크릴커버처럼, 누르면 내려오게'): deck3d.js 덮개 = 두께 0.012(약 3mm) RoundedBox 판 5장(윗·앞·뒤·옆 둘) + 앞 손잡이 턱
+  - 판마다 두 겹: tintM(스모크 #2a2724, opacity .17, onBeforeCompile 프레넬로 비스듬할수록 진해짐, cacheKey tllAcrTint) + specM(검은 바탕 반사만 더하기, roughnessMap smudge = 닦은 자국·잔흠집·지문·먼지 점). 모서리 띠 = 옅은 녹색 빛(glow) + 반사. 윗판 앞 왼쪽 실크 인쇄 T/L/L. 경첩 = 본체 뒤 검은 받이 + 덮개 쪽 크롬 팔·나사
+  - 조작: 열린 덮개(clickables act 'cover')를 누르면 닫힘(coverMan = 손으로 닫음 → 재생해도 닫힌 채), 닫혀 있으면 아무 곳이나 눌러 엶. 판 갈기·뒤집기·큐·관찰·전축은 coverT = 0으로 열고 coverMan 풀림. 25초 멈춤 자동 닫힘은 그대로
+  - 움직임 cvA: 열기 0.8초(끝에서 살짝 넘침) · 닫기 1.3초(경첩 마찰로 천천히, 0.8 지점 닿음 + 두 번 작게 튐). 소리 sfx.coverUp · coverDown · coverShut(index.html)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 - 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄
