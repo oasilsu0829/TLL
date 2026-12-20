@@ -182,6 +182,10 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     계절은 날짜(3~5 · 6~8 · 9~11 · 12~2), 미리보기 localStorage tll.pond = spring|summer|autumn|winter
   - skin.js pondSync: 가로 화면(wide)에서 사이드바가 열린 동안만 .gpond(오른쪽 칸과 같은 고정 자리, z 305, 사이드바 320 밑)가 칸을 덮음. koi.js는 처음 열 때 불러옴, 닫히면 setActive(false). 연못을 눌러도 사이드바가 안 닫힘(바깥 누르기 예외), 아래 '목록 열기'가 사이드바를 닫음. 재생 중(body.playing)이면 물고기가 활발. 전체화면·잡지·잼 중엔 숨김. 폰·세로 화면은 사이드바가 위에 덮으니 연못 없음
   - 확인: 로컬 정적 서버 + Playwright 1180×820(가장자리 끌어 열기 → 연못, 연못 누름 → 그대로, 목록 열기 → 닫힘), 390×844(연못 없음), npm test. 실제 아이패드 성능(글로우 = shadowBlur가 가장 무거움)은 미확인
+- v1.36.0 아크릴 먼지 덮개(2026-12-02 작업, 12-20 병합. 사용자 'LP 플레이어 더 실제처럼, 위 유리를 진짜 아크릴커버처럼, 누르면 내려오게'): deck3d.js 덮개 = 두께 0.012(약 3mm) RoundedBox 판 5장(윗·앞·뒤·옆 둘) + 앞 손잡이 턱
+  - 판마다 두 겹: tintM(스모크 #2a2724, opacity .17, onBeforeCompile 프레넬로 비스듬할수록 진해짐, cacheKey tllAcrTint) + specM(검은 바탕 반사만 더하기, roughnessMap smudge = 닦은 자국·잔흠집·지문·먼지 점). 모서리 띠 = 옅은 녹색 빛(glow) + 반사. 윗판 앞 왼쪽 실크 인쇄 T/L/L. 경첩 = 본체 뒤 검은 받이 + 덮개 쪽 크롬 팔·나사
+  - 조작: 열린 덮개(clickables act 'cover')를 누르면 닫힘(coverMan = 손으로 닫음 → 재생해도 닫힌 채), 닫혀 있으면 아무 곳이나 눌러 엶. 판 갈기·뒤집기·큐·관찰·전축은 coverT = 0으로 열고 coverMan 풀림. 25초 멈춤 자동 닫힘은 그대로
+  - 움직임 cvA: 열기 0.8초(끝에서 살짝 넘침) · 닫기 1.3초(경첩 마찰로 천천히, 0.8 지점 닿음 + 두 번 작게 튐). 소리 sfx.coverUp · coverDown · coverShut(index.html)
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 - 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄
