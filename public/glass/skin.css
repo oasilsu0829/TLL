@@ -14,11 +14,11 @@ html.gl.glass-fallback .amb{display:block}
 #glbg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none}
 html.gl .top{display:none}
 
-/* ---------- ink for the room (main + play bar only; dialogs keep the light theme) ---------- */
+/* ---------- ink for the room (main, play bar, and since v1.32 the dialogs · device list · pop-ups) ---------- */
 html.gl main,html.gl footer.bot,html.gl .gsb{--plinth:transparent;--warm:color-mix(in srgb,var(--ink) 6%,transparent);--chassis:transparent}
-html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--ink:#f5f5f7;--ink-2:rgba(255,255,255,.8);--muted:rgba(255,255,255,.56);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.18);
+html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot,html.gl[data-tone=dark] dialog,html.gl[data-tone=dark] .toast{--ink:#f5f5f7;--ink-2:rgba(255,255,255,.8);--muted:rgba(255,255,255,.56);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.18);
  --z50:rgba(255,255,255,.05);--z100:rgba(255,255,255,.08);--z200:rgba(255,255,255,.14);--z300:rgba(255,255,255,.18);--z400:rgba(255,255,255,.3);--z800:rgba(255,255,255,.3);--inv:#111;--main:var(--main-glow)}
-html.gl[data-tone=light] main,html.gl[data-tone=light] footer.bot{--ink:#1b1712;--ink-2:rgba(27,23,18,.8);--muted:rgba(27,23,18,.56);--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.16);
+html.gl[data-tone=light] main,html.gl[data-tone=light] footer.bot,html.gl[data-tone=light] dialog,html.gl[data-tone=light] .toast{--ink:#1b1712;--ink-2:rgba(27,23,18,.8);--muted:rgba(27,23,18,.56);--line:rgba(0,0,0,.1);--line-2:rgba(0,0,0,.16);
  --z50:rgba(0,0,0,.04);--z100:rgba(0,0,0,.06);--z200:rgba(0,0,0,.1);--z300:rgba(0,0,0,.14);--z400:rgba(0,0,0,.26);--z800:rgba(0,0,0,.3);--inv:#f6f1e4}
 html.gl main,html.gl footer.bot{color:var(--ink)}
 html.gl .cpanel,html.gl .bot{background:transparent!important;border:0!important;box-shadow:none!important}
@@ -82,6 +82,11 @@ html.gl[data-tone=dark] main,html.gl[data-tone=dark] footer.bot{--muted:rgba(255
  html.gl .cpanel{position:fixed;right:var(--g);top:var(--g);bottom:var(--g);width:calc(var(--pw) - var(--sb));border-radius:22px;padding:22px calc(24px - 8px*var(--sbp)) 20px;container:cpanel/inline-size}
  html.gl .bot{position:fixed;left:var(--g);right:calc(var(--g)*2 + var(--pw));bottom:var(--g);height:var(--dh);transform:translateX(var(--sb))}
  /* sidebar open: the panel gives up exactly the sidebar width; extras fold away */
+ /* koi pond over the narrowed panel while the sidebar is open (skin.js pondSync) */
+ html.gl .gpond{display:block;position:fixed;z-index:305;right:var(--g);top:var(--g);bottom:var(--g);width:calc(var(--pw) - var(--sb));border-radius:22px;overflow:hidden;
+  opacity:0;pointer-events:none;transform:scale(.985);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.9,.25,1);
+  box-shadow:0 0 38px color-mix(in srgb,var(--main-glow) 55%,transparent),0 0 0 1px rgba(255,255,255,.3),0 24px 60px rgba(0,0,0,.28)}
+ html.gl .gpond.on{opacity:1;pointer-events:auto;transform:none}
  @container cpanel (max-width:330px){.cpanel .spx,.cpanel #npDev,.cpanel .flip #pullLp,.cpanel .np-m{display:none}.cpanel .np-t{font-size:22px}}
 }
 /* portrait / phone: the app's stacked layout, on the room background */
@@ -134,3 +139,63 @@ html.gl .cpanel{touch-action:pan-y}
 :where(html.gl .cpanel *){touch-action:pan-y}
 /* crate sits right under the header like the mockup, not centred in the leftover height */
 html.gl .crate-view{justify-content:flex-start;padding-top:4px}
+
+.gsb .tile[hidden]{display:none}
+
+/* ---------- glass dialogs (v1.32, 2026-12-05 사용자 '설정·앨범 찾기 같은 창도 글래스모피즘으로'):
+   settings · find · crate/folder edit · pick, device list, toast.
+   Same smoked glass as the panels: frosted backdrop, album-tinted, hairline rim, inner highlight; ink follows data-tone. */
+html.gl{--dgBg:color-mix(in srgb,var(--main-glow,#2f6f8f) 12%,rgba(16,18,22,.58));--dgRim:rgba(255,255,255,.16);--dgHi:rgba(255,255,255,.10)}
+html.gl[data-tone=light]{--dgBg:color-mix(in srgb,var(--main-glow,#2f6f8f) 10%,rgba(250,248,244,.62));--dgRim:rgba(255,255,255,.55);--dgHi:rgba(255,255,255,.6)}
+html.gl dialog,html.gl .devs{background:var(--dgBg)!important;color:var(--ink);border:1px solid var(--dgRim)!important;
+ -webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);
+ box-shadow:inset 0 1px 0 var(--dgHi),0 24px 70px rgba(0,0,0,.38),0 2px 8px rgba(0,0,0,.18)!important}
+html.gl dialog{border-radius:24px}
+html.gl dialog::backdrop{background:rgba(6,8,12,.28);-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
+html.gl .devs{border-radius:18px}
+html.gl .toast{background:var(--dgBg);color:var(--ink);border:1px solid var(--dgRim);border-radius:14px;-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:inset 0 1px 0 var(--dgHi),0 14px 40px rgba(0,0,0,.3)}
+/* lines and headings */
+html.gl dialog .find-head,html.gl dialog h2{border-color:var(--line)}
+html.gl dialog .ar{border-color:var(--line);border-radius:12px}
+html.gl dialog .ar:hover{background:var(--z50)}
+html.gl dialog .note,html.gl dialog .res .msg,html.gl dialog .into,html.gl dialog .cd .frow{color:var(--muted)}
+html.gl dialog .note.ok{color:#4ade80}
+html.gl dialog .copy code{background:var(--z100);color:var(--ink)}
+html.gl dialog .sfxrow{color:var(--ink-2)!important}
+html.gl dialog .sfxrow input,html.gl dialog .pk-list input{accent-color:var(--main-glow)}
+/* controls: frosted chips instead of white boxes */
+html.gl dialog .btn,html.gl dialog .sq,html.gl dialog .icon-btn,html.gl .devs button{background:var(--z100);border:1px solid transparent;box-shadow:none;color:var(--ink);border-radius:12px}
+html.gl dialog .btn:hover:not(:disabled),html.gl dialog .sq:hover:not(:disabled),html.gl dialog .icon-btn:hover,html.gl .devs button:hover{background:var(--z200)}
+html.gl dialog .btn.dark,html.gl dialog .ar .btn.in{background:var(--ink);color:var(--inv);border-color:transparent}
+html.gl dialog .btn.dark:hover:not(:disabled){background:var(--ink);opacity:.88}
+html.gl dialog .btn.del{color:#f87171}
+html.gl .devs button{background:transparent}
+html.gl dialog input[type=text],html.gl dialog input[type=search],html.gl dialog select{background:var(--z50)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px!important}
+html.gl dialog input::placeholder{color:var(--muted)}
+html.gl dialog select option,html.gl dialog select optgroup{color:#111;background:#fff}
+html.gl dialog .seg{background:var(--z100);border-color:transparent;box-shadow:none;border-radius:12px}
+html.gl dialog .seg button{border-radius:9px}
+html.gl dialog .seg button[aria-pressed=true]{background:var(--z200);color:var(--ink);box-shadow:none}
+html.gl dialog .pk-list label:hover{background:var(--z50)}
+html.gl dialog .pk-list h3{color:var(--muted)}
+
+/* ---------- LP 전체화면(v1.33.1): 가로 화면의 고정 칸 자리(left·right·bottom·transform)가 inset:0을 이겨 칸 크기 그대로 남던 것.
+   화면 전체를 덮고, 사이드바 가장자리·신간 팝업은 숨기고, 알림은 그 위로 ---------- */
+html.gl body.lpfull .deckp{position:fixed;inset:0;left:0;top:0;right:0;bottom:0;transform:none;border-radius:0;z-index:300;
+ padding:max(14px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+html.gl body.lpfull .gsb,html.gl body.lpfull .gedge,html.gl body.lpfull .gscrim{display:none}
+body.lpfull .toast{z-index:350}
+
+/* ---------- koi pond (v1.34) ---------- */
+.gpond{display:none}
+.gpond canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+.gpond .gsheen{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(155deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.06) 18%,rgba(255,255,255,0) 34%),linear-gradient(0deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,0) 22%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -30px 60px rgba(0,0,0,.12)}
+.gpond .gpo{position:absolute;left:14px;right:14px;bottom:14px;height:52px;border-radius:26px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.2);
+ -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 24px rgba(0,0,0,.18);
+ color:#fff;font:600 15px Inter,-apple-system,"Noto Sans KR",sans-serif;display:flex;align-items:center;justify-content:space-between;padding:0 18px;cursor:pointer}
+.gpond .gpo span{display:flex;align-items:center;gap:10px}.gpond .gpo b{font-weight:500;opacity:.85}
+.gpond .gpo:hover{background:rgba(255,255,255,.3)}.gpond .gpo:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.gl body.lpfull .gpond{display:none}
+@media (prefers-reduced-motion:reduce){html.gl .gpond{transition:none}}
