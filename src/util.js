@@ -16,7 +16,7 @@ export async function readBody(req) {
   try {
     return await req.json();
   } catch {
-    throw httpError(400, 'JSON 본문을 읽을 수 없습니다');
+    throw httpError(400, 'Couldn\'t read the JSON body');
   }
 }
 

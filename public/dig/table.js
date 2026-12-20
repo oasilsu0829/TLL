@@ -82,7 +82,7 @@ function colorFace(a, tag) {
   }
   if (tag) {
     g.fillStyle = a.el; g.globalAlpha = 0.92; rr(g, 46, FH - 60, FW - 92, 30, 15); g.fill(); g.globalAlpha = 1;
-    g.fillStyle = a.bg; g.font = '600 17px "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = a.bg; g.font = '600 17px "Pretendard Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     let t = tag; while (g.measureText(t).width > FW - 120 && t.length > 2) t = t.slice(0, -2) + '…';
     g.fillText(t, FW / 2, FH - 45);
   }
@@ -314,7 +314,7 @@ export function createDigTable({ deck, scene, cam, renderer, lights, onState }) 
     const sh = h.attachShadow({ mode: 'open' });
     sh.innerHTML = `<style>
 :host{all:initial}
-.L{position:fixed;inset:0;pointer-events:none;z-index:60;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;color:#efe7da;--line:rgba(239,231,218,.14);--dim:#a99d8d;--brass:#d9bb7e;--acc:#d9bb7e;--accInk:#14100c;--glass:rgba(15,11,9,.82);-webkit-tap-highlight-color:transparent}
+.L{position:fixed;inset:0;pointer-events:none;z-index:60;font:15px/1.5 "Pretendard Variable",system-ui,sans-serif;color:#efe7da;--line:rgba(239,231,218,.14);--dim:#a99d8d;--brass:#d9bb7e;--acc:#d9bb7e;--accInk:#14100c;--glass:rgba(15,11,9,.82);-webkit-tap-highlight-color:transparent}
 *{box-sizing:border-box;min-width:0}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;pointer-events:auto}
@@ -394,22 +394,22 @@ li:hover span:nth-child(1){color:var(--acc)}
 </style>
 <div class="L">
 <div class="tb" id="tb">
-  <button id="x" aria-label="디깅 닫기" title="닫기">${IC.x}</button>
-  <div class="seg" role="group" aria-label="고르는 방식"><button data-m="taste" aria-pressed="true">취향</button><button data-m="tag" aria-pressed="false">태그</button><button data-m="seed" aria-pressed="false">씨앗</button></div>
-  <button class="opt" id="opt" title="이 방식의 설정"></button>
+  <button id="x" aria-label="Close digging" title="Close">${IC.x}</button>
+  <div class="seg" role="group" aria-label="How to pick"><button data-m="taste" aria-pressed="true">Taste</button><button data-m="tag" aria-pressed="false">Tags</button><button data-m="seed" aria-pressed="false">Seed</button></div>
+  <button class="opt" id="opt" title="Settings for this mode"></button>
 </div>
 <p class="cap" id="sub"></p>
-<div class="tip hide" id="wait">판 고르는 중</div>
+<div class="tip hide" id="wait">Picking records</div>
 <div class="tip slot hide" id="s0"></div><div class="tip slot hide" id="s1"></div><div class="tip slot hide" id="s2"></div><div class="tip slot hide" id="s3"></div>
-<aside class="pan" id="pan" aria-label="디깅 설정"></aside>
+<aside class="pan" id="pan" aria-label="Digging settings"></aside>
 <aside class="pan" id="info" aria-live="polite">
   <div class="ih"><span class="chip" id="iG"></span><span class="slotc" id="iSl"></span></div>
   <h2 id="iT"></h2><p class="meta" id="iA"></p>
   <p class="why" id="iW"></p>
-  <button class="play" id="play">${IC.play}턴테이블에 올리기</button>
+  <button class="play" id="play">${IC.play}Put on the turntable</button>
   <div class="acts">
-    <button id="like" aria-pressed="false">${IC.heart}좋아요</button><button id="nope" aria-pressed="false">${IC.nope}별로</button>
-    <button id="keep" aria-pressed="false">${IC.plus}<span id="keepL">담기</span></button><button id="again">${IC.re}다시 섞기</button><button id="other">${IC.back}다른 카드</button>
+    <button id="like" aria-pressed="false">${IC.heart}Like</button><button id="nope" aria-pressed="false">${IC.nope}Not for me</button>
+    <button id="keep" aria-pressed="false">${IC.plus}<span id="keepL">Keep</span></button><button id="again">${IC.re}Reshuffle</button><button id="other">${IC.back}Other cards</button>
   </div>
   <details id="tk"><summary id="iS"></summary><ol id="iL"></ol></details>
 </aside>
@@ -439,14 +439,14 @@ li:hover span:nth-child(1){color:var(--acc)}
   function paintMode() {
     ui.h.shadowRoot.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === cfg.mode));
     const opt = $('#opt');
-    if (cfg.mode === 'taste') { opt.innerHTML = `${IC.re}`; opt.title = '최근 듣는 아티스트로 취향 다시 읽기'; opt.setAttribute('aria-label', opt.title); }
-    else if (cfg.mode === 'tag') { opt.innerHTML = `<span>${cfg.tags.length ? esc(cfg.tags.slice(0, 2).join(', ')) + (cfg.tags.length > 2 ? ` 외 ${cfg.tags.length - 2}` : '') : '태그 고르기'}</span>`; opt.title = '태그 고르기'; opt.setAttribute('aria-label', '태그 고르기'); }
-    else { opt.innerHTML = cfg.seed ? `${cfg.seed.img ? `<img src="${esc(cfg.seed.img)}" alt="">` : ''}<span>${esc(cfg.seed.artist)}</span>` : '<span>씨앗 고르기</span>'; opt.title = '씨앗 고르기'; opt.setAttribute('aria-label', '씨앗 고르기'); }
-    const dec = cfg.dec.length ? ' · ' + cfg.dec.map((d) => `${String(d).slice(2)}년대`).join('·') : '';
+    if (cfg.mode === 'taste') { opt.innerHTML = `${IC.re}`; opt.title = 'Re-read your taste from recent artists'; opt.setAttribute('aria-label', opt.title); }
+    else if (cfg.mode === 'tag') { opt.innerHTML = `<span>${cfg.tags.length ? esc(cfg.tags.slice(0, 2).join(', ')) + (cfg.tags.length > 2 ? ` +${cfg.tags.length - 2}` : '') : 'Choose tags'}</span>`; opt.title = 'Choose tags'; opt.setAttribute('aria-label', 'Choose tags'); }
+    else { opt.innerHTML = cfg.seed ? `${cfg.seed.img ? `<img src="${esc(cfg.seed.img)}" alt="">` : ''}<span>${esc(cfg.seed.artist)}</span>` : '<span>Choose a seed</span>'; opt.title = 'Choose a seed'; opt.setAttribute('aria-label', 'Choose a seed'); }
+    const dec = cfg.dec.length ? ' · ' + cfg.dec.map((d) => `${String(d).slice(2)}s`).join('·') : '';
     if (reading) return;
-    if (cfg.mode === 'taste') { const H = P && D ? D.homeNames(P, 3) : []; say(H.length ? `내 동네 <b>${esc(H.join(' · '))}</b> 근처 세 장 + 아주 먼 한 장` : '취향 근처 세 장 + 아주 먼 한 장'); }
-    else if (cfg.mode === 'tag') say(cfg.tags.length ? `<b>${esc(cfg.tags.join(' · '))}</b>${dec} 인기 판 세 장 + 아주 먼 한 장` : '태그를 골라 주세요');
-    else say(cfg.seed ? `<b>${esc(cfg.seed.artist)}</b>에서 한두 다리 건너간 세 장 + 아주 먼 한 장` : '씨앗(출발 판)을 골라 주세요');
+    if (cfg.mode === 'taste') { const H = P && D ? D.homeNames(P, 3) : []; say(H.length ? `Three near your home turf <b>${esc(H.join(' · '))}</b> + one from far away` : 'Three near your taste + one from far away'); }
+    else if (cfg.mode === 'tag') say(cfg.tags.length ? `Three popular <b>${esc(cfg.tags.join(' · '))}</b>${dec} records + one from far away` : 'Choose some tags');
+    else say(cfg.seed ? `Three one or two steps from <b>${esc(cfg.seed.artist)}</b> + one from far away` : 'Choose a seed (a starting record)');
   }
   const ready = () => (cfg.mode === 'tag' ? cfg.tags.length > 0 : cfg.mode === 'seed' ? !!cfg.seed : true);
   function invalidate() { next = null; prepP = null; gen++; waitErr = null; }
@@ -459,7 +459,7 @@ li:hover span:nth-child(1){color:var(--acc)}
   }
   ui.h.shadowRoot.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { if (cfg.mode === b.dataset.m) { openPan(); return; } cfg.mode = b.dataset.m; saveCfg(); closePan(); reshuffle(); }; });
   $('#opt').onclick = () => { if (cfg.mode === 'taste') reread(); else panOpen() ? closePan() : openPan(); };
-  async function reread() { if (reading) return; invalidate(); await ensureTaste(true); C().toast && C().toast('취향을 다시 읽었습니다'); reshuffle(); }
+  async function reread() { if (reading) return; invalidate(); await ensureTaste(true); C().toast && C().toast('Taste re-read'); reshuffle(); }
 
   // ── 고르기 창(태그 · 씨앗)
   const panOpen = () => $('#pan').classList.contains('on');
@@ -475,25 +475,25 @@ li:hover span:nth-child(1){color:var(--acc)}
     const lfOk = await D.hasLf();
     if (!sugg) sugg = D.SUGGEST();
     const pan = $('#pan');
-    pan.innerHTML = `<h3>태그로 디깅</h3><p class="hint">고른 태그의 실제 인기 판에서 세 장, 전혀 다른 갈래에서 한 장. 여러 개 고르면 섞어서 나와요.</p>
-      <div class="field"><input id="tIn" type="search" placeholder="태그 입력 (예: ethio-jazz, city pop)" enterkeyhint="done" autocomplete="off"><button id="tAdd">더하기</button></div>
-      <h4>고른 태그</h4><div class="chs sel" id="tSel"></div>
-      <h4>추천</h4><div class="chs" id="tSug"></div>
-      <h4>시대(발매 연도)</h4><div class="chs" id="tDec"></div>
-      ${lfOk ? '' : '<p class="warn">Last.fm 키가 아직 없어 태그 디깅을 쓸 수 없어요. Cloudflare의 tll Worker에 LASTFM_KEY를 넣으면 켜집니다.</p>'}
-      <div class="go"><button class="main" id="tGo">이 태그로 섞기</button><button id="pX">닫기</button></div>`;
+    pan.innerHTML = `<h3>Dig by tag</h3><p class="hint">Three from real popular records for your tags, one from a completely different branch. Pick several and they get mixed.</p>
+      <div class="field"><input id="tIn" type="search" placeholder="Type a tag (e.g. ethio-jazz, city pop)" enterkeyhint="done" autocomplete="off"><button id="tAdd">Add</button></div>
+      <h4>Chosen tags</h4><div class="chs sel" id="tSel"></div>
+      <h4>Suggestions</h4><div class="chs" id="tSug"></div>
+      <h4>Era (release year)</h4><div class="chs" id="tDec"></div>
+      ${lfOk ? '' : '<p class="warn">Tag digging needs a Last.fm key. Add LASTFM_KEY to the tll Worker on Cloudflare to turn it on.</p>'}
+      <div class="go"><button class="main" id="tGo">Shuffle with these tags</button><button id="pX">Close</button></div>`;
     const add = (t) => { t = String(t || '').toLowerCase().trim().replace(/\s+/g, ' '); if (t && !draftT.includes(t) && draftT.length < 6) draftT.push(t); paintT(); };
     const paintT = () => {
-      const sel = $('#tSel'); sel.innerHTML = draftT.length ? '' : '<span class="slotc">아직 없음</span>';
-      for (const t of draftT) { const b = document.createElement('button'); b.textContent = t; b.title = '빼기'; b.onclick = () => { draftT = draftT.filter((x) => x !== t); paintT(); }; sel.append(b); }
+      const sel = $('#tSel'); sel.innerHTML = draftT.length ? '' : '<span class="slotc">None yet</span>';
+      for (const t of draftT) { const b = document.createElement('button'); b.textContent = t; b.title = 'Remove'; b.onclick = () => { draftT = draftT.filter((x) => x !== t); paintT(); }; sel.append(b); }
       const sg = $('#tSug'); sg.innerHTML = '';
       const pool = sugg.filter((x) => !draftT.includes(x)).slice(0, 14);
       for (const t of pool) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => add(t); sg.append(b); }
-      const m = document.createElement('button'); m.className = 'more'; m.textContent = '다른 추천'; m.onclick = () => { sugg = [...sugg.slice(14), ...sugg.slice(0, 14)].sort(() => Math.random() - 0.5); paintT(); }; sg.append(m);
+      const m = document.createElement('button'); m.className = 'more'; m.textContent = 'More suggestions'; m.onclick = () => { sugg = [...sugg.slice(14), ...sugg.slice(0, 14)].sort(() => Math.random() - 0.5); paintT(); }; sg.append(m);
       $('#tGo').disabled = !draftT.length || !lfOk;
     };
     const dz = $('#tDec');
-    for (const d of D.DECADES) { const b = document.createElement('button'); b.textContent = `${String(d).slice(2)}년대`; const on = () => draftD.includes(d); b.setAttribute('aria-pressed', on()); b.onclick = () => { draftD = on() ? draftD.filter((x) => x !== d) : [...draftD, d]; b.setAttribute('aria-pressed', on()); }; dz.append(b); }
+    for (const d of D.DECADES) { const b = document.createElement('button'); b.textContent = `${String(d).slice(2)}s`; const on = () => draftD.includes(d); b.setAttribute('aria-pressed', on()); b.onclick = () => { draftD = on() ? draftD.filter((x) => x !== d) : [...draftD, d]; b.setAttribute('aria-pressed', on()); }; dz.append(b); }
     $('#tIn').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add(e.target.value); e.target.value = ''; } };
     $('#tAdd').onclick = () => { add($('#tIn').value); $('#tIn').value = ''; };
     $('#pX').onclick = closePan;
@@ -503,14 +503,14 @@ li:hover span:nth-child(1){color:var(--acc)}
   function drawSeedPan() {
     const L = [], seenA = new Set();
     const push = (artist, name, img, label) => { const k = String(artist || '').toLowerCase(); if (!artist || seenA.has(k)) return; seenA.add(k); L.push({ artist, name, img, label }); };
-    try { const it = C().state && C().state() && C().state().item; if (it && it.album) push((it.artists || it.album.artists || [])[0] && (it.artists || it.album.artists)[0].name, it.album.name, (it.album.images || [])[0] && it.album.images[0].url, '지금 듣는 판'); } catch {}
+    try { const it = C().state && C().state() && C().state().item; if (it && it.album) push((it.artists || it.album.artists || [])[0] && (it.artists || it.album.artists)[0].name, it.album.name, (it.album.images || [])[0] && it.album.images[0].url, 'Now playing'); } catch {}
     try { for (const a of (C().crateAlbums ? C().crateAlbums() : [])) if (!a.k) push(String(a.artist || '').split(/\s*,\s*/)[0], a.name, a.img); } catch {}
     let pickS = cfg.seed;
     const pan = $('#pan');
-    pan.innerHTML = `<h3>씨앗에서 디깅</h3><p class="hint">고른 판의 아티스트에서 비슷한 아티스트로 한 다리, 두 다리 건너간 곳의 판 세 장 + 전혀 다른 곳 한 장.</p>
-      <div class="field"><input id="sIn" type="search" placeholder="아티스트 이름으로 시작" enterkeyhint="go" autocomplete="off"><button id="sAdd">이걸로</button></div>
-      <h4>지금 듣는 판 · 크레이트</h4><div class="grid" id="sGrid"></div>
-      <div class="go"><button class="main" id="sGo">이 씨앗으로 섞기</button><button id="pX">닫기</button></div>`;
+    pan.innerHTML = `<h3>Dig from a seed</h3><p class="hint">Three records one or two similar-artist steps from the seed + one from somewhere completely different.</p>
+      <div class="field"><input id="sIn" type="search" placeholder="Start from an artist name" enterkeyhint="go" autocomplete="off"><button id="sAdd">Use this</button></div>
+      <h4>Now playing · crates</h4><div class="grid" id="sGrid"></div>
+      <div class="go"><button class="main" id="sGo">Shuffle from this seed</button><button id="pX">Close</button></div>`;
     const grid = $('#sGrid');
     const paint = () => grid.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', !!pickS && L[i] && pickS.artist === L[i].artist));
     L.slice(0, 24).forEach((s) => {
@@ -520,7 +520,7 @@ li:hover span:nth-child(1){color:var(--acc)}
       b.onclick = () => { pickS = s; paint(); };
       grid.append(b);
     });
-    if (!L.length) grid.innerHTML = '<span class="slotc">크레이트가 비어 있어요. 위에 아티스트 이름을 넣어 주세요</span>';
+    if (!L.length) grid.innerHTML = '<span class="slotc">Your crates are empty. Type an artist name above</span>';
     paint();
     const go = () => { if (!pickS) return; cfg.seed = { artist: pickS.artist, name: pickS.name || '', img: pickS.img || '' }; saveCfg(); closePan(); reshuffle(); };
     $('#sIn').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v) { pickS = { artist: v }; go(); } } };
@@ -532,7 +532,7 @@ li:hover span:nth-child(1){color:var(--acc)}
     if (prepP) return prepP;
     const my = ++gen, step2 = (s) => { if (my === gen && !hand) say(esc(s)); };
     const make = () => (cfg.mode === 'tag' ? D.tagHand(P, cfg.tags, cfg.dec, step2) : cfg.mode === 'seed' ? D.seedHand(P, cfg.seed.artist, step2) : D.tasteHand(P, step2));
-    prepP = ensureTaste().then(() => { if (!ready()) throw Object.assign(new Error(cfg.mode === 'tag' ? '태그를 골라 주세요' : '씨앗을 골라 주세요'), { need: 1 }); return make(); })
+    prepP = ensureTaste().then(() => { if (!ready()) throw Object.assign(new Error(cfg.mode === 'tag' ? 'Choose some tags' : 'Choose a seed'), { need: 1 }); return make(); })
       .then((h) => { if (my === gen) { next = h; paintMode(); } return h; }).catch((e) => { if (my === gen) prepP = null; throw e; });
     return prepP;
   }
@@ -563,11 +563,11 @@ li:hover span:nth-child(1){color:var(--acc)}
   function enter() {
     if (active) return;
     audio();
-    if (!loggedIn()) { C() && C().toast && C().toast('Spotify에 로그인하면 카드를 섞을 수 있어요'); C() && C().openDlg && C().openDlg(); return; }
+    if (!loggedIn()) { C() && C().toast && C().toast('Log in to Spotify to shuffle cards'); C() && C().openDlg && C().openDlg(); return; }
     active = true; camTarget = 1; waitErr = null; afterExit = null;
     fit(); shuffleFaces(); hand = null; loops = 0;
     ui.h.hidden = false; $('#tb').classList.remove('hide'); $('#sub').classList.remove('hide'); addEventListener('keydown', onKey);
-    say('취향 읽는 중'); data().then(paintMode);
+    say('Reading your taste'); data().then(paintMode);
     if (!ready()) { data().then(openPan); startWhenReady = false; }
     else { prep().catch((e) => { waitErr = e; }); startWhenReady = true; } // 카메라가 거의 다 오면 시작
     onState && onState(true);
@@ -589,14 +589,14 @@ li:hover span:nth-child(1){color:var(--acc)}
     if (h.im) g.drawImage(h.im, m, m, s, s); else { g.fillStyle = h.pal[0]; g.fillRect(m, m, s, s); }
     g.restore();
     const fit1 = (str, w) => { let x = str; while (g.measureText(x).width > w && x.length > 2) x = x.slice(0, -2) + '…'; return x; };
-    g.fillStyle = INK; g.font = `700 30px "Noto Sans KR", ${SERIF}`; g.textBaseline = 'top'; g.textAlign = 'left';
+    g.fillStyle = INK; g.font = `700 30px "Pretendard Variable", ${SERIF}`; g.textBaseline = 'top'; g.textAlign = 'left';
     g.fillText(fit1(a.name, s), m, m + s + 18);
-    g.fillStyle = '#5d5349'; g.font = '500 21px "Noto Sans KR", sans-serif';
+    g.fillStyle = '#5d5349'; g.font = '500 21px "Pretendard Variable", sans-serif';
     g.fillText(fit1(a.artist, s - 70), m, m + s + 60);
     g.textAlign = 'right'; g.fillText(String(a.year || ''), CW - m, m + s + 60);
     g.textAlign = 'left'; h.pal.forEach((p, i) => { g.fillStyle = p; g.fillRect(m + i * 36, CH - 58, 36, 7); });
-    g.fillStyle = '#857869'; g.font = '500 17px "Noto Sans KR", sans-serif'; g.textAlign = 'right';
-    g.fillText(fit1(`${h.g.name} · ${a.n || a.tracks.length}곡`, s - 130), CW - m, CH - 66);
+    g.fillStyle = '#857869'; g.font = '500 17px "Pretendard Variable", sans-serif'; g.textAlign = 'right';
+    g.fillText(fit1(`${h.g.name} · ${a.n || a.tracks.length} tracks`, s - 130), CW - m, CH - 66);
     pip(Object.assign(g, { fillStyle: RED }), 1, m + 8, CH - 30, 12); // 트럼프였던 흔적
     return tex(c);
   }
@@ -610,17 +610,17 @@ li:hover span:nth-child(1){color:var(--acc)}
     $('#iG').textContent = h.g.name; $('#iSl').textContent = h.slotName;
     $('#iT').textContent = a.name;
     const tot = a.tracks.reduce((s, x) => s + x.ms, 0);
-    $('#iA').textContent = [a.artist, a.year, `${a.tracks.length}곡 · ${Math.floor(tot / 60000)}분`].filter(Boolean).join(' · ');
-    $('#iS').textContent = `곡 목록${a.label ? ' · ' + a.label : ''}`;
+    $('#iA').textContent = [a.artist, a.year, `${a.tracks.length} tracks · ${Math.floor(tot / 60000)} min`].filter(Boolean).join(' · ');
+    $('#iS').textContent = `Tracks${a.label ? ' · ' + a.label : ''}`;
     $('#iW').innerHTML = esc(h.why.text) + (h.g.desc ? `<small>${esc(h.g.desc)}</small>` : '');
     $('#tk').open = !narrow;
     const ol = $('#iL'); ol.innerHTML = '';
     a.tracks.slice(0, 40).forEach((x, i) => {
       const li = document.createElement('li');
       const s1 = document.createElement('span'), s2 = document.createElement('span'); s1.textContent = x.name; s2.textContent = mmss(x.ms);
-      li.append(s1, s2); li.title = '이 곡부터 듣기'; li.onclick = () => playIt(h, x.uri); ol.append(li);
+      li.append(s1, s2); li.title = 'Play from this track'; li.onclick = () => playIt(h, x.uri); ol.append(li);
     });
-    $('#keepL').textContent = '담기'; $('#keep').setAttribute('aria-pressed', 'false');
+    $('#keepL').textContent = 'Keep'; $('#keep').setAttribute('aria-pressed', 'false');
     paintFb(h);
     const st = D.digState(); st.seen[D.seedKey(h.seed)] = { t: Date.now(), g: h.g.id }; D.saveState(st);
     if (reduce) rv.t = 3;
@@ -637,7 +637,7 @@ li:hover span:nth-child(1){color:var(--acc)}
   function playIt(h, uri) { const a = albumOf(h); exit(() => C().playAlbum(a, uri)); }
   function keep() {
     const h = hand && hand[rv.k]; if (!h || !C().addToCrate) return;
-    C().addToCrate('c-dig', 'DIG', 998, albumOf(h)); C().toast && C().toast('DIG 크레이트에 담았습니다'); $('#keepL').textContent = '담음'; $('#keep').setAttribute('aria-pressed', 'true');
+    C().addToCrate('c-dig', 'DIG', 998, albumOf(h)); C().toast && C().toast('Kept in the DIG crate'); $('#keepL').textContent = 'Kept'; $('#keep').setAttribute('aria-pressed', 'true');
   }
   function hideInfo() { $('#info').classList.remove('on'); }
   function unreveal() { if (mode !== 'reveal') return; hideInfo(); snapAll(); mode = 'unreveal'; gk = 0; SFX.flick(); }
@@ -766,7 +766,7 @@ li:hover span:nth-child(1){color:var(--acc)}
       const r = renderer.domElement.getBoundingClientRect();
       layoutUi(r);
       const holding = mode === 'tl' && playing && !hand && (t >= HOLD - 0.001 || loops > 0);
-      wait.textContent = waitErr ? (waitErr.message || '판을 찾지 못했어요') : '판 고르는 중';
+      wait.textContent = waitErr ? (waitErr.message || 'Couldn\'t find a record') : 'Picking records';
       const showW = camW > 0.9 && (holding || (waitErr && mode === 'tl' && t < T_END));
       wait.classList.toggle('hide', !showW);
       if (waitErr && playing) { playing = false; gather(false); if (waitErr.need) openPan(); }
@@ -774,7 +774,7 @@ li:hover span:nth-child(1){color:var(--acc)}
       const show3 = ready3() && hand && camTarget === 1 && !panOpen();
       slotTips.forEach((el, k) => {
         el.classList.toggle('hide', !show3);
-        if (show3) { const hk = hand[k]; el.innerHTML = narrow && hk.slot === 'in' ? `${k + 1}` : narrow ? `다른 곳<small>${k + 1}</small>` : `${hk.slotName}<small>${k + 1}</small>`; el.classList.toggle('out', hand[k].slot === 'out'); slotP(k, O, 0); place(el, O.p.addScaledVector(BU, HC * 0.6), 4, r); }
+        if (show3) { const hk = hand[k]; el.innerHTML = narrow && hk.slot === 'in' ? `${k + 1}` : narrow ? `Else<small>${k + 1}</small>` : `${hk.slotName}<small>${k + 1}</small>`; el.classList.toggle('out', hand[k].slot === 'out'); slotP(k, O, 0); place(el, O.p.addScaledVector(BU, HC * 0.6), 4, r); }
       });
     }
   }

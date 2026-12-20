@@ -58,12 +58,12 @@ async function mbTags(name) {
 export async function readTaste(force, onStep) {
   const c = LSG('dig.prof', null);
   if (!force && c && Date.now() - c.t < PROF_DAYS * 864e5 && c.P && c.P.n) return c.P;
-  onStep && onStep('듣는 아티스트 모으는 중');
+  onStep && onStep('Gathering the artists you play');
   const L = await topArtists();
   // Last.fm 키가 있으면 아티스트 태그를 Last.fm에서(빠르고 풍부). 없으면 Spotify genres → MusicBrainz
   if (await hasLf()) {
     let done = 0; const top = L.slice(0, 36);
-    await pool(top, 4, async (a) => { a.lf = await artistTags(a.name); done++; onStep && onStep(`장르 읽는 중 ${done}/${top.length}`); });
+    await pool(top, 4, async (a) => { a.lf = await artistTags(a.name); done++; onStep && onStep(`Reading genres ${done}/${top.length}`); });
   }
   const need = L.filter((a) => !a.genres.length && !(a.lf && a.lf.length)).slice(0, 36);
   let done = 0;
@@ -73,7 +73,7 @@ export async function readTaste(force, onStep) {
     while (q.length) {
       const a = q.shift();
       a.tags = await mbTags(a.name);
-      done++; onStep && onStep(`장르 읽는 중 ${done}/${need.length}`);
+      done++; onStep && onStep(`Reading genres ${done}/${need.length}`);
       if (!LSG('dig.tags', {})[norm(a.name)]) await new Promise((z) => setTimeout(z, 600));
     }
   }));
@@ -192,7 +192,7 @@ export async function makeHand(P) {
     }
     saveState(st, false);
   }
-  throw new Error('판을 찾지 못했습니다');
+  throw new Error('Couldn\'t find a record');
 }
 export { homeNames } from './engine.js';
 export { buildProfile };
@@ -206,12 +206,12 @@ export async function lf(m, params = {}) {
   const p = (async () => {
     for (let i = 0; i < 3; i++) {
       const r = await fetch('/api/music/lf?' + q);
-      if (r.status === 501) { LF = false; throw Object.assign(new Error('Last.fm 키 없음'), { nokey: 1 }); }
+      if (r.status === 501) { LF = false; throw Object.assign(new Error('No Last.fm key'), { nokey: 1 }); }
       if (r.status === 503) { await new Promise((z) => setTimeout(z, 1200 * (i + 1))); continue; }
       if (!r.ok) throw new Error('Last.fm ' + r.status);
       LF = true; return r.json();
     }
-    throw new Error('Last.fm 바쁨');
+    throw new Error('Last.fm busy');
   })();
   mem.set(q, p); p.catch(() => mem.delete(q));
   return p;
@@ -306,12 +306,12 @@ async function farCard(P, st, ctx, avoid) {
     for (let i = 0; i < 4 && F.length; i++) {
       const t = TX.pick(F, Math.random, 1, 40); F.splice(F.indexOf(t), 1);
       const got = await albumFromTag(t.tag, ctx); if (!got) continue;
-      return { ...card('out', '완전 다른 곳', t.tag, got.a.artist, got.a.name, `'${t.tag}' — 지금 범위와 한 낱말도 겹치지 않는 갈래의 인기 판`), alb: got.alb };
+      return { ...card('out', 'Somewhere else', t.tag, got.a.artist, got.a.name, `'${t.tag}' — a popular record from a branch that shares no word with your current range`), alb: got.alb };
     }
   }
   // 키 없음 · 못 찾음: 장르 지도에서 다른 갈래 한 장
   const H = dealHand(P, { ...digState(), filter: {} }).filter((x) => x.slot === 'out');
-  for (const h of H) { const alb = await findAlbum(h.seed).catch(() => null); if (alb && alb.tracks.length) return { ...h, slotName: '완전 다른 곳', alb }; }
+  for (const h of H) { const alb = await findAlbum(h.seed).catch(() => null); if (alb && alb.tracks.length) return { ...h, slotName: 'Somewhere else', alb }; }
   return null;
 }
 // ── 모드별 네 장. 모두 [{ slot, slotName, g:{id,name,desc}, seed, why:{text}, alb, im, pal }]
@@ -320,50 +320,50 @@ export async function tasteHand(P, onStep) {
   if (!(await hasLf()) || !(P.arts && P.arts.length)) return makeHand(P); // 키가 없으면 예전 장르 지도
   const st = digState(), home = TX.homeTags(P.arts), known = knownSet(P);
   const ctx = { seen: { ...st.seen }, known, avoid: new Set(), rnd: Math.random };
-  onStep && onStep('비슷한 아티스트 찾는 중');
+  onStep && onStep('Finding similar artists');
   const mine = [...P.arts].sort(() => Math.random() - 0.5).slice(0, 6);
   const cands = [];
   await pool(mine, 3, async (a) => { for (const s of (await similar(a.name)).slice(3, 30)) if (!known.has(norm(s.name))) cands.push({ ...s, via: a.name }); });
   const pickC = cands.sort(() => Math.random() - 0.5).slice(0, 16);
-  onStep && onStep('이웃 태그 읽는 중');
+  onStep && onStep('Reading neighbouring tags');
   await pool(pickC, 4, async (c) => { c.tags = await artistTags(c.name); });
   const N = TX.pickSpread(TX.neighborTags(home, pickC, st.fb, await vocab()), 6, Math.random);
-  onStep && onStep('판 고르는 중');
+  onStep && onStep('Picking records');
   const out = [];
   for (const t of N) {
     if (out.length >= 3) break;
     const got = await albumFromTag(t.tag, ctx); if (!got) continue;
-    out.push({ ...card('in', '이웃 태그', t.tag, got.a.artist, got.a.name, `자주 듣는 ${t.via} → 비슷한 ${t.art}에 붙은 '${t.tag}'`), alb: got.alb });
+    out.push({ ...card('in', 'Neighbour tag', t.tag, got.a.artist, got.a.name, `You play ${t.via} → similar ${t.art} is tagged '${t.tag}'`), alb: got.alb });
   }
-  if (out.length < 3) throw new Error('이웃 판을 찾지 못했습니다');
+  if (out.length < 3) throw new Error('Couldn\'t find neighbouring records');
   const far = await farCard(P, st, ctx, [...TX.topOf(home, 12), ...out.map((x) => x.tag)]);
-  if (!far) throw new Error('먼 판을 찾지 못했습니다');
+  if (!far) throw new Error('Couldn\'t find a far-off record');
   out.push(far); saveSeen(out);
   return finish(out);
 }
 // 태그: 고른 태그들(라운드로빈)에서 세 장 + 먼 태그 한 장. 연대 필터는 Spotify 발매 연도로
 export async function tagHand(P, tags, dec, onStep) {
-  if (!(await hasLf())) throw Object.assign(new Error('태그 디깅은 Last.fm 키가 필요해요'), { nokey: 1 });
+  if (!(await hasLf())) throw Object.assign(new Error('Tag digging needs a Last.fm key'), { nokey: 1 });
   const st = digState(), ctx = { seen: { ...st.seen }, known: knownSet(P), avoid: new Set(), rnd: Math.random };
   const T = [...tags].sort(() => Math.random() - 0.5), out = [];
-  onStep && onStep('판 고르는 중');
+  onStep && onStep('Picking records');
   for (let i = 0; out.length < 3 && i < 9; i++) {
     const t = T[i % T.length];
     const got = await albumFromTag(t, ctx, dec); if (!got) continue;
-    out.push({ ...card('in', '고른 태그', t, got.a.artist, got.a.name, `'${t}' 인기 판 중 아직 안 들은 것`), alb: got.alb });
+    out.push({ ...card('in', 'Chosen tag', t, got.a.artist, got.a.name, `A popular '${t}' record you haven\'t heard`), alb: got.alb });
   }
-  if (out.length < 3) throw new Error('이 태그에서 판을 찾지 못했습니다');
+  if (out.length < 3) throw new Error('Couldn\'t find records for this tag');
   const far = await farCard(P, st, ctx, [...tags, ...TX.topOf(TX.homeTags(P.arts || []), 8)]);
-  if (!far) throw new Error('먼 판을 찾지 못했습니다');
+  if (!far) throw new Error('Couldn\'t find a far-off record');
   out.push(far); saveSeen(out);
   return finish(out);
 }
 // 씨앗: 씨앗 아티스트 → 비슷한 아티스트(한 다리, 뻔한 위쪽은 건너뜀) · 그 옆(두 다리)에서 세 장 + 먼 곳 한 장
 export async function seedHand(P, seedArt, onStep) {
   const st = digState(), known = knownSet(P);
-  onStep && onStep(`${seedArt}에서 출발`);
+  onStep && onStep(`Starting from ${seedArt}`);
   const hop1 = await similar(seedArt);
-  if (!hop1.length) throw new Error('비슷한 아티스트를 찾지 못했습니다');
+  if (!hop1.length) throw new Error('Couldn\'t find similar artists');
   const mids = hop1.slice(4, 20).sort(() => Math.random() - 0.5).slice(0, 2);
   const hop2 = []; for (const m of mids) for (const x of (await similar(m.name)).slice(4, 40)) hop2.push({ ...x, via: m.name });
   const { one, two } = TX.seedSteps(hop1, hop2, { seed: seedArt, known });
@@ -389,13 +389,13 @@ export async function seedHand(P, seedArt, onStep) {
     return true;
   };
   const sh = (L) => [...L].sort(() => Math.random() - 0.5);
-  for (const a of sh(one).slice(0, 8)) { if (await tryA(a, '씨앗 한 다리', `씨앗 ${seedArt} → 비슷한 ${a.name}`)) break; }
-  for (const a of sh(two).slice(0, 16)) { if (out.length >= 3) break; await tryA(a, '씨앗 두 다리', `씨앗 ${seedArt} → ${a.via} → ${a.name}`); }
-  for (const a of sh(one).slice(0, 12)) { if (out.length >= 3) break; await tryA(a, '씨앗 한 다리', `씨앗 ${seedArt} → 비슷한 ${a.name}`); }
-  if (out.length < 3) throw new Error('씨앗 근처에서 판을 찾지 못했습니다');
+  for (const a of sh(one).slice(0, 8)) { if (await tryA(a, 'Seed · 1 step', `Seed ${seedArt} → similar ${a.name}`)) break; }
+  for (const a of sh(two).slice(0, 16)) { if (out.length >= 3) break; await tryA(a, 'Seed · 2 steps', `Seed ${seedArt} → ${a.via} → ${a.name}`); }
+  for (const a of sh(one).slice(0, 12)) { if (out.length >= 3) break; await tryA(a, 'Seed · 1 step', `Seed ${seedArt} → similar ${a.name}`); }
+  if (out.length < 3) throw new Error('Couldn\'t find records near the seed');
   const ctx = { seen: { ...st.seen }, known, avoid: usedArt, rnd: Math.random };
   const far = await farCard(P, st, ctx, [seedTop, ...out.map((x) => x.tag)].filter(Boolean));
-  if (!far) throw new Error('먼 판을 찾지 못했습니다');
+  if (!far) throw new Error('Couldn\'t find a far-off record');
   out.push(far); saveSeen(out);
   return finish(out);
 }
