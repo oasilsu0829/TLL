@@ -18,7 +18,7 @@ export const topTags = (a) => (a && a.tags ? a.tags : [])
 
 export async function tagsApi(req) {
   const a = (new URL(req.url).searchParams.get('a') || '').trim().slice(0, 120);
-  if (!a) return json({ error: '아티스트 이름이 필요합니다' }, 400);
+  if (!a) return json({ error: 'Artist name required' }, 400);
   const cache = typeof caches !== 'undefined' && caches.default;
   const key = new Request(`https://tags.cache/${VER}?a=` + encodeURIComponent(norm(a) || a));
   if (cache) { const hit = await cache.match(key); if (hit) return hit; }
@@ -27,7 +27,7 @@ export async function tagsApi(req) {
   try {
     r = await fetch('https://musicbrainz.org/ws/2/artist?fmt=json&limit=5&query=' + encodeURIComponent(q), { headers: { 'User-Agent': UA, Accept: 'application/json' } });
   } catch (err) { return json({ error: String(err.message || err) }, 502); }
-  if (r.status === 503 || r.status === 429) return json({ error: '잠깐 뒤에 다시', retry: 1 }, 503);
+  if (r.status === 503 || r.status === 429) return json({ error: 'Try again shortly', retry: 1 }, 503);
   if (!r.ok) return json({ error: 'MusicBrainz ' + r.status }, 502);
   const j = await r.json().catch(() => ({}));
   const hit = pickArtist(j.artists, a);

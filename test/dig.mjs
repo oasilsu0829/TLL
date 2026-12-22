@@ -39,7 +39,7 @@ for (let k = 0; k < 30; k++) {
 }
 // 필터: 재즈·브라질 · 70년대 → 세 장은 그 안(판도 70년대), 한 장은 밖
 const F = { fams: ['jazz', 'brazil'], dec: [1970] };
-assert.equal(describeFilter(F), '재즈·브라질 · 70년대');
+assert.equal(describeFilter(F), 'Jazz·Brazil · 70s');
 for (let k = 0; k < 15; k++) {
   const H = deal(me, { filter: F }, rnd);
   assert.equal(H.length, 4);

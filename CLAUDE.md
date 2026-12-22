@@ -167,6 +167,7 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
   - 확인: 로컬 정적 서버 + Playwright(swiftshader) Deck3D.drop으로 재생·멈춤·관찰 모드, 다음 판(Kind of Blue)은 보통 검은 판, 오류 0. 실제 폰·패드 성능 미확인
   - v1.32.1 라벨(사용자 '하우스커버에는 오아시스 로고를 포함해서 검정색으로'): label.js isOasisMG → 양식 oasis(검정 #0b0b0c 바탕 · 흰 상자 안 검은 소문자 oasis(Archivo Black, FONT_CSS에 추가) · (WHAT'S THE STORY) MORNING GLORY? · 면·rpm·카탈로그 · 곡 5 · 둘레 글). 인쇄 전 자리 표지 houseFill도 검정(deck3d paintLabel)
   - v1.32.2 로고(사용자가 로고 그림을 보냄): 흰 테(높이의 6%) · 검은 속 · 흰 기울임(transform -0.2) Archivo Black + 획 두께(stroke 높이의 5%) 소문자 oasis, 상자 비율 2.3:1
+  - v1.36.1(사용자 '끝에 있는 그라데이션 테두리 지워줘'): 판 밑 번짐 고리(glow) 삭제. neonParts는 over만
 - v1.33.0(2026-12-05 사용자 '플레이리스트 윈도우를 크레이트 위치로, 지금 재생 윈도우 추가, 크레이트 윈도우 삭제 — 플레이리스트 기능을 쓰는 동안만 · 설정·앨범 찾기 같은 창도 글래스모피즘으로')
   - 재생목록 모드(cpanel[data-pl])에서 지금 재생 탭 = 원래 지금 재생(.np, 앨범 트랙 목록 strip.b만 숨김), 크레이트 탭 = .pls(크레이트 보관함·크레이트·cstrip2 숨김). 위 '재생목록이 지금 재생 칸 안' 설명은 v1.31 것
   - 탭 단추 글자 '크레이트' → '재생목록'(applyPl). 사이드바: Crate 타일 숨김, Playlist 타일이 크레이트 탭일 때 현재 표시(skin.js syncSide, data-pl 관찰). openPls = plForce + 크레이트 탭. #plsX = '← 크레이트'(강제로 연 경우만, 끄면 크레이트로)
@@ -182,14 +183,30 @@ Spotify 턴테이블 앱. 2026-11-13 Sabathia(`oasilsu0829/sabathia`)의 음악 
     계절은 날짜(3~5 · 6~8 · 9~11 · 12~2), 미리보기 localStorage tll.pond = spring|summer|autumn|winter
   - skin.js pondSync: 가로 화면(wide)에서 사이드바가 열린 동안만 .gpond(오른쪽 칸과 같은 고정 자리, z 305, 사이드바 320 밑)가 칸을 덮음. koi.js는 처음 열 때 불러옴, 닫히면 setActive(false). 연못을 눌러도 사이드바가 안 닫힘(바깥 누르기 예외), 아래 '목록 열기'가 사이드바를 닫음. 재생 중(body.playing)이면 물고기가 활발. 전체화면·잡지·잼 중엔 숨김. 폰·세로 화면은 사이드바가 위에 덮으니 연못 없음
   - 확인: 로컬 정적 서버 + Playwright 1180×820(가장자리 끌어 열기 → 연못, 연못 누름 → 그대로, 목록 열기 → 닫힘), 390×844(연못 없음), npm test. 실제 아이패드 성능(글로우 = shadowBlur가 가장 무거움)은 미확인
-- 디자인 지시서 반영(2026-12-12, v1.36.0, 사용자 'T/L/L 플레이어 디자인 수정 지시서' P0~P4 · 기준: 스위스 모노 / 세리프 제목 / 포인트 색은 지금·켜짐에만). 거의 다 glass/skin.css 끝 '디자인 정리' 블록 + skin.js 'v1.36 design pass'
+- v1.36.0 아크릴 먼지 덮개(2026-12-02 작업, 12-20 병합. 사용자 'LP 플레이어 더 실제처럼, 위 유리를 진짜 아크릴커버처럼, 누르면 내려오게'): deck3d.js 덮개 = 두께 0.012(약 3mm) RoundedBox 판 5장(윗·앞·뒤·옆 둘) + 앞 손잡이 턱
+  - 판마다 두 겹: tintM(스모크 #2a2724, opacity .17, onBeforeCompile 프레넬로 비스듬할수록 진해짐, cacheKey tllAcrTint) + specM(검은 바탕 반사만 더하기, roughnessMap smudge = 닦은 자국·잔흠집·지문·먼지 점). 모서리 띠 = 옅은 녹색 빛(glow) + 반사. 윗판 앞 왼쪽 실크 인쇄 T/L/L. 경첩 = 본체 뒤 검은 받이 + 덮개 쪽 크롬 팔·나사
+  - 조작: 열린 덮개(clickables act 'cover')를 누르면 닫힘(coverMan = 손으로 닫음 → 재생해도 닫힌 채), 닫혀 있으면 아무 곳이나 눌러 엶. 판 갈기·뒤집기·큐·관찰·전축은 coverT = 0으로 열고 coverMan 풀림. 25초 멈춤 자동 닫힘은 그대로
+  - 움직임 cvA: 열기 0.8초(끝에서 살짝 넘침) · 닫기 1.3초(경첩 마찰로 천천히, 0.8 지점 닿음 + 두 번 작게 튐). 소리 sfx.coverUp · coverDown · coverShut(index.html)
+- 디테일 다듬기(2026-12-05 작업, 이 브랜치에선 v1.34.0. 12-20 병합 때 기본 브랜치 v1.34~1.36과 합쳐 v1.37.0으로 배포. 잡지는 기본 브랜치 v1.35.0에서 public/mag까지 다 지움. 사용자 '매거진 기능 지워줘, 그리고 베젤 디자인처럼 세부적인 디테일들 하나하나 전부 잡아줘')
+  - 잡지 삭제: index.html #magBtn·#magPop·신간 팝업·magList/magDot·logPlay(music.plays)·MusicCore findMagLp/magSaved/magPull, magFold/magOut → docFold/docOut(디깅만), skin.js Magazine 타일, merge.js cleanMag/mergeMag(이제 mag 칸은 버림), shell.js #from=은 music.*만 + mag.*·music.plays 한 번 지움. JAM 점 CSS(.jamdot)는 잡지 점 규칙과 같이 있다가 순서 탓에 포인트 색이었음 → 초록
+  - 다듬기(skin.css 끝 '디테일 다듬기 v1.34.0' 묶음): 턴테이블 칸 베젤(1px 빛 테·안쪽 하이라이트·깊은 그림자, 모서리 --rad 22px), 가로 화면 칸 사이 간격 통일, 지금 재생 칸(.np는 container-type inline-size + 자기 --s, 표지 최대 320px, 빈 공간 없이 트랙 목록이 칸 끝까지 + 아래 흐림 mask), .strip.b nowrap(목록이 둘째 열로 새던 것), SIDE 머리 대비, 재생 중 곡 번호 자리 막대(.eq, 움직임 줄이기면 멈춤), #npDev 기기 칩(초록 점), 기기 목록 .devs 오른쪽 맞춤, 폴더 카드 머리 오른쪽 28px(✎ 자리)·좁으면 레이블 숨김·빈 폴더 점선 띠, 대화상자 닫기 단추 36px 하나로·포커스 테 옅게, 체크박스 accent
+  - 메뉴 단추 .gmenu(skin.js, .deckp .stage 왼쪽 위, 전체화면 단추와 짝): 사이드바 열기, JAM·Weekly·Daylist 새 소식 점. 가장자리 흰 손잡이(.gedge::after)는 숨김(끌기·두 번 누르기는 그대로). 사이드바가 막 닫힌 400ms 안 클릭은 무시(sbClosedAt). 사이드바 JAM 점은 #jamDot을 따라감(전엔 늘 켜짐)
+  - 폰·세로: 재생 바를 서리 유리(backdrop blur 26px)로(뒤 트랙 목록 글자가 비쳐 겹쳤음), 트랙 목록은 안쪽 스크롤 없이 다 펼침, 칸 모서리 20px. 사이드바를 열어 오른쪽 칸이 330px 이하면 하트를 접음(@container cpanel)
+  - 확인: 로컬 정적 서버 + Playwright + 가짜 Spotify(1180×820 · 390×844 · 820×1180, 로그인/로그아웃, 설정·찾기·기기·크레이트·사이드바·전체화면), npm test. 실기기 미확인. 남은 것: 전체화면에서 먼지 덮개 위쪽이 잘림, 로그아웃 상태 'Spotify 연결 안 됨'이 칸과 재생 바에 두 번
+- v1.37.0(2026-12-07 작업, 12-20 병합. 이 브랜치에선 v1.35.0이었음. 사용자 '싹다 영어로 통일' · '플렉시블 폰트' · '타이포그래픽 모션' → 시안 캔버스 https://claude.ai/artifact/4J5qnUZC8hfsAnETQ1qtxH 에서 A안 Roboto Flex + Pretendard, 'tll에 적용 해줘')
+  - 글꼴: --sans = 'Roboto Flex'(Google css2, opsz·wdth·wght·GRAD 가변) + 'Pretendard Variable'(public/fonts/pretendard/ 동적 부분집합 92조각, OFL). --mono = var(--sans) + tabular-nums(예전 고정폭 자리). JetBrains Mono는 3D 각인용만. sw.js FONTS 캐시 tll-fonts-2가 /fonts/도 맡음. 캔버스 글꼴(dig/table.js, 3d/deck3d.js, jam.js, glass/lab.js)도 같은 이름. 바꾸려면 index.html --sans 한 줄
+  - 타이포 모션(index.html TY = set · fit · flap): 곡 제목(#npT, #botT)은 TY.set — 옛 제목 wght 250으로 가늘어지며 위로 사라지고(0.16초), 새 제목은 wdth 70·wght 300에서 제 폭·굵기로(0.42초). 바뀌는 중에 또 오면 마지막 것만. 지금 곡 줄 .tk.on b = GRAD 150(굵기 대신이라 폭이 안 변함, 곡이 바뀔 때만 .arr로 0→150). 멈춤 #np.idle .np-t = wght 380·opacity .62. 긴 제목 TY.fit = 말줄임 전에 font-stretch(wdth)를 최소 60까지(ResizeObserver로 #npT·#botT·#tracks 다시 맞춤, 한글은 폭 축이 없어 그대로 말줄임). 상태 글자 TY.flap = 한 글자씩 rotateX 뒤집기(#topState, #npK, 면 끝에 트랙 목록 SIDE 머리줄 → RUN-OUT, endFlip 때 되돌림). prefers-reduced-motion이면 전부 바로 바뀜
+  - 영어 UI: index.html(lang en)·shell.js·lyrics.js·skin.js·jam.js·guest.js·dig(table·data·engine why 문장·atlas 장르 이름과 설명·묶음·성질)·glass(lab·engine 파라미터 이름)·merge.js 기본 이름·src/*.js 오류 문구·매니페스트(lang en, description). 그대로 둔 것: 주석, 데이리스트 제목 정규식의 한글(한국어 제목도 읽게), 금지곡 가수 목록(이름 대조용), 3D 라벨 kold 양식의 한글(옛 한국 판 디자인)·LEGAL_KO, 저장된 기존 크레이트 이름. version.js notes는 앞쪽(1.37.0·먼지 덮개·디테일·연못·1.33.2)을 영어로 고침, 연못 글자(koi pond aria·Open list·tracks)도 영어(업데이트 띠가 3줄 보여 줌), 그 전은 한글 그대로
+  - 확인: npm test, Playwright(가짜 Spotify) 곡 바뀜·긴 제목 폭 줄임(60%)·멈춤(380, .62)·flap 결과. 면 끝 RUN-OUT 플랩과 실기기(아이패드 사파리 성능)는 미확인
+- 디자인 지시서 반영(2026-12-12 작업, 12-22 기본 브랜치 v1.37.0과 합쳐 v1.38.0으로 배포, 사용자 'T/L/L 플레이어 디자인 수정 지시서' P0~P4 · 기준: 스위스 모노 / 세리프 제목 / 포인트 색은 지금·켜짐에만). 거의 다 glass/skin.css 끝 '디자인 정리' 블록 + skin.js 'v1.36 design pass'
+  - 합칠 때 정한 것: 먼지 덮개·메뉴 단추(.gmenu)·기기 칩·.eq·좋아요 색(#5fb4dc)은 v1.37.0 것을 씀. 제목 세리프는 Roboto Flex와 축이 같은 Roboto Serif(+ Noto Serif KR 가변)로 해서 TY.set·fit 모션이 그대로 됨. 모서리 토큰은 --radius-card 하나(--rad 없앰, 폰·세로 20px)
   - 가로 화면: 재생 바(footer.bot)를 오른쪽 칸 밑으로(같은 폭·끝선), 턴테이블 칸은 위아래 끝까지. 지금 재생 칸이 보이면 바는 .gmin = 조작만([이전·재생·다음] [셔플·반복] … [기기], ggrp display:contents + order) · #seek를 .np-txt 안(.np-bar 자리)으로 옮김(placeSeek). 크레이트·재생목록 쪽이면 #seek가 바로 돌아오고 바에 제목·진행바(경과 왼쪽, 전체 오른쪽). 폰·세로는 바가 늘 보이므로 칸 안 .np-bar·.np-time을 숨김
-  - 지금 재생 칸: .np flex none, 아트 --s ≤ 250px 위쪽·왼쪽, 트랙 목록(strip.b)이 남은 높이 + 칸 안 스크롤, .tracks 좌우 -8px(글자가 기준선에). 제목 --serif(Libre Caslon Display · Noto Serif KR 600, index.html 글꼴 링크), 한글 제목 .ko, 아티스트 500. 머리줄(기기 이름) 작게·선 없음. 슬리브 낡음 원(.np-sleeve::after)은 숨김
+  - 지금 재생 칸: .np flex none, 아트 --s ≤ 250px 위쪽·왼쪽, 트랙 목록(strip.b)이 남은 높이 + 칸 안 스크롤, .tracks 좌우 -8px(글자가 기준선에). 제목 --serif(Roboto Serif · Noto Serif KR, index.html 글꼴 링크), 한글 제목 .ko, 아티스트 500. 슬리브 낡음 원(.np-sleeve::after)은 숨김
   - 배경: 엔진 SCENE 셰이더 BG(E.bg = .14) = 거의 검은 바탕 + 앨범 색 14%. E.bg < 1이면 글자 톤은 늘 dark, 칸 안 .np-glow .13 → 보조 글자 대비 6.7:1 이상(가짜 표지로 잼). 무대 위 원뿔 빛도 앨범 포인트 색 55% 섞음
-  - --radius-card 22px, 사이드 합계 회색, 지금 곡 = 이퀄라이저 막대(.eq, body.playing일 때만 움직임), 앨범 하트 → 북마크(#i-bm, '앨범 저장'), 비활성 하트 .72, 셔플·반복 꺼짐 회색·켜짐 포인트 색+점(한 곡 반복은 원래 i-rep1), #seek 높이 24px·선 3px·끄는 동안만 손잡이(.drag), PiP·전체화면 단추는 .stage.gui(포인터·탭 후 3초), 사이드바 손잡이 크게 + 화살표
-  - 3D(deck3d.js): 먼지 덮개 테두리 선을 옅은 더하기 빛(.09)으로, 아크릴을 조금 더 반사 · spot이 약 0.8초에 앨범 색(tint 0.6)으로 · 세로로 긴 칸이면 내려다보는 각 48→60도 + setViewOffset으로 장면을 내림(아래 빈 바닥 줄임, 전축 모드 제외)
+  - --radius-card 22px, 사이드 합계 회색, 지금 곡 = 이퀄라이저 막대(.eq, body.playing일 때만 움직임), 앨범 하트 → 북마크(#i-bm, 'Save album'), 비활성 하트 .72, 셔플·반복 꺼짐 회색·켜짐 포인트 색+점(한 곡 반복은 원래 i-rep1), #seek 높이 24px·선 3px·끄는 동안만 손잡이(.drag), PiP·전체화면 단추는 .stage.gui(포인터·탭 후 3초)
+  - 3D(deck3d.js): spot이 약 0.8초에 앨범 색(tint 0.6)으로 · 세로로 긴 칸이면 내려다보는 각 48→60도 + setViewOffset으로 장면을 내림(applyShift: 아래 빈 바닥 줄임, 전축 모드 제외, 디깅·관찰 카메라로 가는 만큼 0으로)
   - 안 한 것(사용자에게 물음): P4-20 소품 줄이기(잔 = 관찰 모드, 시가 = 전축 전환, 카드덱 = 디깅이라 기능이 걸림), P4-22 라벨에 앨범아트(2026-12-01 사용자가 '커버를 LP 가운데 박는 게 짜치다'로 종이 라벨로 바꾼 것과 충돌), 강조색을 바하마 블루로 고정할지(지금은 앨범 색 따라가기)
-  - 확인: 로컬 정적 서버 + Playwright + 가짜 Spotify(1180×820 지금 재생·크레이트, 820×1180, 390×844), npm test. 실기기 미확인
+  - 확인: 로컬 정적 서버 + Playwright + 가짜 Spotify(1180×820 지금 재생·멈춤·크레이트·재생목록 모드·사이드바·관찰·전체화면·디깅·로그아웃, 1366×1024, 820×1180, 390×844, 진행바 끌기·셔플·반복 요청), npm test. 실기기 미확인
 - 테스트: `npm test` (test/sides.mjs 면 나누기·발매판 고르기·크레딧, test/music.mjs 합치기, test/music-api.mjs API — node:sqlite, test/lyrics.mjs 가사 LRCLIB·NetEase, test/dig.mjs 디깅 지도·고르기·기록 합치기)
 
 - 잡지 MAG 삭제(2026-12-07, v1.35.0, 사용자 '매거진 기능 삭제해줘'): public/mag/ · scripts/mag-* · docs/magazine/ · 스킬 mag-issue를 지움. 사이드바 Magazine 타일·위 줄 MAG 버튼·신간 팝업·body.magon·MusicCore findMagLp/magSaved/magPull·doc.mag·label.js 'mag' 양식·deck3d 잡지 라벨(L.m)을 걷어냄
@@ -209,6 +226,7 @@ public/3d · jam · deck   턴테이블 3D(deck3d.js) + 황동 실린더 전축(
 src/index.js        라우터(/deck/, 예전 /music/… → 새 경로 301, /api/music/*)
 public/dig/          디깅(table.js 턴테이블 장면 안 카드덱·화면 · data.js 취향·판 찾기·Last.fm/ListenBrainz · tagx.js 태그·씨앗 고르기 · engine.js·atlas.js 장르 지도(키 없을 때)) · src/lastfm.js 프록시 · src/tags.js 아티스트 태그(MusicBrainz, /api/music/tags)
 src/music.js        음악 API · src/util.js 테이블 준비(settings, jam_q) · src/lyrics.js 가사(LRCLIB · NetEase 프록시, /api/music/lyrics)
+public/fonts/pretendard/  한글 글꼴 Pretendard Variable(pretendard.css + woff2-dynamic-subset/, OFL)
 public/sides.js     판 면 나누기(화면·3D·테스트 공용) · public/3d/label.js 종이 라벨 인쇄 · src/release.js 실제 바이닐 발매판(MusicBrainz, /api/music/release)
 ```
 
@@ -304,3 +322,4 @@ public/        (이어서)
 - 답변은 짧고 직접적으로. 이모지 쓰지 않기. 한국어
 - 안드로이드 폰 기준 안내, 아이패드·컴퓨터(가로 화면)도 많이 씀
 - 시안을 여러 개 보여 주고 고르게 하는 방식을 좋아함. 질문은 적극적으로
+- 앱 화면 문구는 영어(2026-12-07 결정). 새 문구도 영어로. 답변·CLAUDE.md·주석은 한국어

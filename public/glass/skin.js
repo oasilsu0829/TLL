@@ -112,7 +112,7 @@ new MutationObserver(() => { const t = $('botT').textContent; if (t === lastT) r
 }
 
 /* ---------- sidebar ---------- */
-const sb = document.createElement('aside'); sb.className = 'gsb'; sb.setAttribute('aria-label', '메뉴'); sb.inert = true;
+const sb = document.createElement('aside'); sb.className = 'gsb'; sb.setAttribute('aria-label', 'Menu'); sb.inert = true;
 sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp; Listening Room</div>
  <nav aria-label="Navigation">
   <button class="tile" data-go="now" aria-current="true"><span class="tl2">Now Playing</span></button>
@@ -129,6 +129,11 @@ sb.innerHTML = `<h2 class="mk" id="gMk">T/L/L</h2><div class="tag">Records &amp;
 const edge = document.createElement('div'); edge.className = 'gedge'; edge.setAttribute('aria-hidden', 'true');
 const scrim = document.createElement('div'); scrim.className = 'gscrim'; scrim.setAttribute('aria-hidden', 'true');
 body.append(scrim, edge, sb);
+// 메뉴 단추(v1.34.0): 사이드바가 가장자리 두 번 누르기·끌기로만 열려 찾기 어려웠음(안드로이드는 가장자리 밀기가 뒤로 가기와 겹침)
+const menuBtn = document.createElement('button'); menuBtn.type = 'button'; menuBtn.className = 'gmenu'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.title = 'Menu';
+menuBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><i class="d" hidden></i>';
+const mDot = menuBtn.querySelector('.d');
+(document.querySelector('.deckp .stage') || document.querySelector('.deckp')).append(menuBtn);
 const tabBtn = (t) => cp.querySelector(`.strip.tabs .seg [data-tab="${t}"]`);
 sb.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
@@ -142,10 +147,11 @@ function syncSide() {
   sb.querySelector('.tile[data-go=crate]').hidden = pl;
   $('gCrN').textContent = ($('clN') && $('clN').textContent) || '';
   const pn = $('plTabN'); $('gPlN').textContent = pn && pn.textContent !== '0' ? pn.textContent : '';
-  $('gJamDot').hidden = !$('jamBtn').querySelector('.jamdot');
+  const jd = $('jamDot'); $('gJamDot').hidden = !jd || jd.hidden; // 점 요소는 늘 있어서 전엔 잼이 없어도 점이 켜져 있었음
+  mDot.hidden = $('gJamDot').hidden && $('gWkDot').hidden && $('gDlDot').hidden;
   $('gWkDot').hidden = !$('spW').classList.contains('new'); $('gDlDot').hidden = !$('spD').classList.contains('new');
   $('gCatT').textContent = $('labT').textContent || '-'; $('gCatA').textContent = ($('labA') && $('labA').textContent) || '';
-  $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^기기$/, '');
+  $('gCatM').textContent = $('npM').textContent || ''; $('gDev').textContent = (($('devBtnTxt') && $('devBtnTxt').textContent) || '').replace(/^Devices$/, '');
 }
 syncSide(); setInterval(syncSide, 1500);
 /* LP 전체화면(body.lpfull): 턴테이블이 화면을 덮는 동안 유리 배경은 안 보이니 그리지 않고, 열린 사이드바는 닫는다 */
@@ -177,21 +183,24 @@ addEventListener('pointerup', () => { if (!drag) return; if (Math.abs(drag.lx - 
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && sbT) setSB(false); });
 const items = [...sb.children].filter((x) => !x.classList.contains('sp') && !x.classList.contains('hr'));
 const IS = items.map(() => ({ x: 0, v: 0, tg: 0, at: 0 }));
-const _set = setSB; setSB = function (open) { _set(open); const now = performance.now(), n = IS.length; IS.forEach((it, i) => { it.tg = open ? 1 : 0; it.at = now + (calm ? 0 : open ? 60 + i * 35 : (n - 1 - i) * 15); }); };
+let sbClosedAt = 0;
+const _set = setSB; setSB = function (open) { if (!open && sbT) sbClosedAt = performance.now(); _set(open); const now = performance.now(), n = IS.length; IS.forEach((it, i) => { it.tg = open ? 1 : 0; it.at = now + (calm ? 0 : open ? 60 + i * 35 : (n - 1 - i) * 15); }); };
+// 열려 있을 때 메뉴 단추를 누르면 바깥 누르기(pointerdown)가 먼저 닫으니, 그 click으로 도로 열지 않게
+menuBtn.addEventListener('click', () => { if (performance.now() - sbClosedAt < 400) return; setSB(true); });
 
 /* ---------- koi pond (v1.34): in the wide room an open sidebar narrows the right panel until its rows break,
    so while the sidebar is open the panel is covered by a pond of two koi. Season by date (3-5 / 6-8 / 9-11 / 12-2),
    preview with localStorage tll.pond = spring|summer|autumn|winter. Tap the water: ripple, the fish come. '목록 열기' closes the sidebar. ---------- */
 const pond = document.createElement('div'); pond.className = 'gpond'; pond.inert = true; pond.setAttribute('aria-hidden', 'true');
-pond.innerHTML = '<canvas role="img" aria-label="금붕어 연못. 누르면 물결이 일고 물고기가 다가옵니다"></canvas><i class="gsheen"></i>'
-  + '<button class="gpo" type="button"><span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>목록 열기</span><b id="gPoN"></b></button>';
+pond.innerHTML = '<canvas role="img" aria-label="Koi pond. Tap to make ripples and the fish swim over"></canvas><i class="gsheen"></i>'
+  + '<button class="gpo" type="button"><span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Open list</span><b id="gPoN"></b></button>';
 body.append(pond);
 let koi = null, koiLoad = false;
 const pondSeason = () => { try { return localStorage.getItem('tll.pond') || undefined; } catch { return undefined; } };
 function pondSync() {
   const bc = body.classList, on = sbT > .5 && wide() && !bc.contains('lpfull') && !bc.contains('jamming');
   pond.classList.toggle('on', on); pond.inert = !on; pond.setAttribute('aria-hidden', String(!on));
-  if (on) { const pn = $('plTabN'), cn = $('clN'); $('gPoN').textContent = cp.dataset.pl != null ? (pn && pn.textContent !== '0' ? pn.textContent + '곡' : '') : ((cn && cn.textContent) || ''); }
+  if (on) { const pn = $('plTabN'), cn = $('clN'); $('gPoN').textContent = cp.dataset.pl != null ? (pn && pn.textContent !== '0' ? pn.textContent + ' tracks' : '') : ((cn && cn.textContent) || ''); }
   if (on && !koi && !koiLoad) {
     koiLoad = true; const sc = document.createElement('script'); sc.src = '/glass/koi.js';
     sc.onload = () => { if (window.KoiPond) koi = KoiPond.mount(pond.querySelector('canvas'), { season: pondSeason(), playing: bc.contains('playing'), active: false }); pondSync(); };

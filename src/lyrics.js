@@ -166,7 +166,7 @@ export async function lyricsApi(req) {
     t: (sp.get('t') || '').slice(0, 200), a: sp.getAll('a').map((x) => x.slice(0, 200)).filter(Boolean).slice(0, 6),
     al: (sp.get('al') || '').slice(0, 200), d: Math.round(Number(sp.get('d')) || 0),
   };
-  if (!q.t || !q.a.length) return json({ error: '곡 이름과 아티스트가 필요합니다' }, 400);
+  if (!q.t || !q.a.length) return json({ error: 'Track name and artist required' }, 400);
   const cache = typeof caches !== 'undefined' && caches.default;
   const key = new Request(`https://lyrics.cache/${VER}?` + new URLSearchParams({ t: q.t, a: q.a.join('\u001f'), al: q.al, d: String(q.d) }));
   if (cache) { const hit = await cache.match(key); if (hit) return hit; }
