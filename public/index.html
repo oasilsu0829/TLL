@@ -20,7 +20,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght,GRAD@8..144,25..151,100..1000,-200..150&family=JetBrains+Mono:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght,GRAD@8..144,25..151,100..1000,-200..150&family=Roboto+Serif:opsz,wdth,wght,GRAD@8..144,50..150,100..900,-50..100&family=Noto+Serif+KR:wght@200..900&family=JetBrains+Mono:wght@600;700&display=swap">
 <link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
 <style>
 /* 음악 (MUS-09) · Stitch 시안 "White Deck - iPad Edition"(2026-11-11) 기준. 집중처럼 theme.css를 쓰지 않는 자체 화면
@@ -817,6 +817,7 @@ body.lpfull .lyr { display: flex; flex-direction: column; position: absolute; z-
 </head>
 <body class="night">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bm" viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.6-6.5 4.6v-16a1 1 0 0 1 1-1z"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.7 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.2 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol>
@@ -1008,7 +1009,7 @@ body.lpfull .lyr { display: flex; flex-direction: column; position: absolute; z-
     </div>
     <div class="strip b" style="flex-direction:column;align-items:stretch;gap:0">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="display:flex;align-items:center;min-width:0"><span class="hint" id="tkHead">Album tracks</span><span class="lk" id="tkLike" role="button" tabindex="0" aria-label="Like album" aria-pressed="false" hidden><svg><use href="#i-heart"/></svg></span></span>
+        <span style="display:flex;align-items:center;min-width:0"><span class="hint" id="tkHead">Album tracks</span><span class="lk bm" id="tkLike" role="button" tabindex="0" aria-label="Save album" title="Save album" aria-pressed="false" hidden><svg><use href="#i-bm"/></svg></span></span>
         <span class="hint" style="display:flex;align-items:center;gap:6px"><span class="led" id="qLed" style="width:6px;height:6px"></span><span id="qState">Idle</span></span>
       </div>
       <div class="tracks" id="tracks"></div>
@@ -1435,7 +1436,7 @@ body.lpfull .lyr { display: flex; flex-direction: column; position: absolute; z-
   function paintAlbumLike(E) {
     const b = $('tkLike'), x = E && likeOf('a', E.id);
     b.hidden = !E; b.classList.toggle('on', !!x); b.setAttribute('aria-pressed', String(!!x));
-    b.setAttribute('aria-label', E && isPl(E) ? 'Like playlist' : 'Like album');
+    b.setAttribute('aria-label', E && isPl(E) ? 'Save playlist' : 'Save album');
   }
   // 로그인한 계정이 바뀌면(처음 로그인 포함) 그 계정의 크레이트로 갈아 끼운다
   function setUser(id) {

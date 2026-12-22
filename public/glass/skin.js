@@ -23,6 +23,8 @@ E.add(cp, { material: 'satin', rectOf: () => (wide() ? slotEl : cp) }); E.add(bo
 /* colour: smoked glass so white text reads on bright covers too (the room stays vivid, the panels darken) */
 Object.assign(E.materials.satin, { transmission: .58, tintAmt: .34, scatter: .5 });
 Object.assign(E.materials.liquid, { transmission: .7, tintAmt: .22 });
+// v1.36: on the near-black room the album tint only lightly colours the glass, so secondary text keeps WCAG AA (4.5:1)
+if (E.bg < 1) { Object.assign(E.materials.satin, { tintAmt: .12, scatter: .3 }); Object.assign(E.materials.liquid, { tintAmt: .1 }); }
 addEventListener('scroll', () => E.invalidate(), { passive: true });
 
 /* default room before any record: Bahama blue */
@@ -59,7 +61,8 @@ let lastTheme = '';
 function theme() {
   const cs = getComputedStyle(root), a1 = hex(cs.getPropertyValue('--a1')), a2 = hex(cs.getPropertyValue('--a2')), a3 = hex(cs.getPropertyValue('--a3')), ac = hex(cs.getPropertyValue('--main-glow'));
   const key = a1 + a2 + a3 + ac; if (key === lastTheme) return; lastTheme = key;
-  const light = (lum(a1) + lum(a2) + lum(a3)) / 3 > .64 && cs.getPropertyValue('--a1').trim() !== '';
+  // v1.36: the room is near-black with only a faint album wash (E.bg < 1), so the ink is always light
+  const light = E.bg >= 1 && (lum(a1) + lum(a2) + lum(a3)) / 3 > .64 && cs.getPropertyValue('--a1').trim() !== '';
   root.dataset.tone = light ? 'light' : 'dark';
   E.setTheme({ light, primary: a1, secondary: a2, accent: ac });
   const [h, s] = hsl(a1), [ha, sa, la] = hsl(ac), S = root.style;
@@ -76,10 +79,36 @@ new MutationObserver(() => { const t = $('botT').textContent; if (t === lastT) r
   const mk = (cls, tag = 'div') => { const e = document.createElement(tag); e.className = cls; return e; };
   const play = $('playBtn'); play.classList.add('gplay');
   const col = mk('gcol'), r1 = mk('grow1'), r2 = mk('grow2'), tms = mk('gtms', 'span'), grp = mk('ggrp');
-  tms.append($('tCur'), ' / ', $('tDur'));
-  r1.append($('botT'), $('botA'), tms); r2.append($('seek')); col.append(r1, r2);
+  $('tCur').classList.add('gt'); $('tDur').classList.add('gt'); // P2-14: elapsed at the left end, total at the right end
+  r1.append($('botT'), $('botA'), tms); r2.append($('tCur'), $('seek'), $('tDur')); col.append(r1, r2);
   grp.append($('prevBtn'), $('nextBtn'), $('shufBtn'), $('repBtn'));
   bot.prepend(play, col, grp);
+}
+
+/* ---------- v1.36 design pass ---------- */
+/* P0-1: one progress bar. In the wide room the Now panel shows title · time · progress, so the play bar keeps only the controls
+   (.gmin) and #seek moves into the panel; on the crate / playlist side (or portrait) the bar shows the title and the progress again. */
+{
+  const sk = $('seek'), npTxt = cp.querySelector('.np-txt'), r2 = bot.querySelector('.grow2'), bar = cp.querySelector('.np-bar');
+  const placeSeek = () => {
+    const inPanel = wide() && cp.dataset.tab === 'now' && getComputedStyle($('np')).display !== 'none';
+    bot.classList.toggle('gmin', inPanel); npTxt.classList.toggle('gseek', inPanel);
+    if (inPanel && sk.parentNode !== npTxt) npTxt.insertBefore(sk, bar);
+    else if (!inPanel && sk.parentNode !== r2) r2.insertBefore(sk, $('tDur'));
+  };
+  placeSeek(); addEventListener('resize', placeSeek);
+  new MutationObserver(placeSeek).observe(cp, { attributes: true, attributeFilter: ['data-tab', 'data-pl'] });
+  // P2-13: show the thumb only while dragging
+  const off = () => sk.classList.remove('drag');
+  sk.addEventListener('pointerdown', () => sk.classList.add('drag')); addEventListener('pointerup', off); addEventListener('pointercancel', off);
+  // P1-7: Korean titles use the Korean serif weight
+  const npT = $('npT'), ko = () => npT.classList.toggle('ko', /[\u3131-\uD79D]/.test(npT.textContent)); ko();
+  new MutationObserver(ko).observe(npT, { childList: true, characterData: true, subtree: true });
+  // P2-15: PiP · fullscreen buttons fade in on pointer / tap over the stage and leave after 3 s
+  const stg = document.querySelector('.deckp .stage'); let uiT = 0;
+  const showUi = () => { stg.classList.add('gui'); clearTimeout(uiT); uiT = setTimeout(() => stg.classList.remove('gui'), 3000); };
+  stg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showUi(); }); stg.addEventListener('pointerdown', showUi);
+  stg.addEventListener('focusin', showUi);
 }
 
 /* ---------- sidebar ---------- */

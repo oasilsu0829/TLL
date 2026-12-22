@@ -797,7 +797,7 @@ li:hover span:nth-child(1){color:var(--acc)}
   lights.spot.position.copy(spotAt); lights.spot.target.position.copy(spotTo);
   return {
     g: G, hits: [pileHit], enter, exit, step, blendCam, pointerdown, pointermove, resize: () => { if (active) fit(); },
-    active: () => active || camW > 0.001,
+    active: () => active || camW > 0.001, camW: () => camW,
     lively: () => (active || camW > 0.001) && (Math.abs(camTarget - camW) > 0.002 || playing || mode !== 'tl' || hover >= 0 || cards.some((c) => c.hov > 0.01) || ready3()),
     _st: () => ({ loops, active, camW, t, mode, playing, hand: !!hand, T_END, picks, err: waitErr && waitErr.message, cards: hand ? hand.map((h) => h.slotName + ':' + h.g.name + ':' + h.alb.artist + '/' + h.alb.name + ':' + h.alb.year) : [] }),
   };

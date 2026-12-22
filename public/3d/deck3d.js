@@ -1838,6 +1838,13 @@ void main() {
   const camBase = new THREE.Vector3(), camLook = new THREE.Vector3(0.27, -0.02, 0);
   const LOOK = { tt: new THREE.Vector3(0.27, -0.02, 0) }; // 전축은 나팔 모양마다 phono.cam(보는 곳·거리)
   let camZoom = 0;
+  // 디깅·관찰 카메라는 화면 가운데가 기준이라 그쪽으로 옮겨 가는 만큼 내린 것을 되돌린다
+  let shiftY = 0, shiftNow = 0;
+  function applyShift(k) {
+    const y = Math.round(shiftY * k); if (y === shiftNow) return; shiftNow = y;
+    const w = host.clientWidth || 1, h = host.clientHeight || 1;
+    if (y) cam.setViewOffset(w, h, 0, -y, w, h); else { cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+  }
   function resize() {
     poke = performance.now();
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
@@ -1847,10 +1854,14 @@ void main() {
     // 잔·시가가 오른쪽 뒤에 있어 폭·높이를 넓히고 중심을 오른쪽으로 옮김(2026-11-17)
     const fitW = 2.6 / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * cam.aspect), fitH = 1.78 / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
     const dist = Math.max(fitW, fitH) * (deckMode === 'phono' && phono ? phono.cam.fit : 1); // 전축은 나팔 모양마다 화면에 맞게
-    const el = THREE.MathUtils.degToRad(48);
+    // 세로로 긴 칸(재생 바를 오른쪽 칸 밑으로 옮긴 뒤의 턴테이블 칸)에선 조금 더 위에서 내려다봐 아래 빈 바닥을 줄인다(P4-21)
+    const el = THREE.MathUtils.degToRad(48 + 12 * THREE.MathUtils.clamp((1.3 - cam.aspect) / 0.5, 0, 1));
     camBase.set(camLook.x, Math.sin(el) * dist + camLook.y + 0.02, Math.cos(el) * dist + camLook.z);
     cam.position.copy(camBase);
     cam.lookAt(camLook);
+    // 장면을 화면 아래쪽으로 조금 내려 위아래 여백을 고르게(세로로 긴 칸일수록)
+    const tallK = THREE.MathUtils.clamp((1.3 - cam.aspect) / 0.5, 0, 1);
+    shiftY = deckMode === 'phono' ? 0 : h * 0.085 * tallK; shiftNow = -1; applyShift(1);
     cam.updateProjectionMatrix();
     try { dig.resize(); } catch {}
   }
@@ -2164,6 +2175,7 @@ void main() {
     dig.blendCam();
     // 관찰 모드: 플래터 가운데를 중심으로 도는 카메라로 섞음
     insp.k += (insp.t - insp.k) * Math.min(1, dt * 3);
+    applyShift(1 - Math.max(ease(clamp01(insp.k)), ease(clamp01(dig.camW()))));
     if (insp.k > 0.001) {
       const e2 = ease(clamp01(insp.k)), c = new THREE.Vector3(PLATTER.x, REC_Y, PLATTER.z);
       const tp = new THREE.Vector3(c.x + Math.sin(insp.yaw) * Math.cos(insp.pitch) * insp.dist, c.y + Math.sin(insp.pitch) * insp.dist, c.z + Math.cos(insp.yaw) * Math.cos(insp.pitch) * insp.dist);
@@ -2175,7 +2187,7 @@ void main() {
     scene.environmentIntensity = lerp(1, 0.1, night);
     key.intensity = lerp(1.1, 0.06, night);
     rim.intensity = lerp(0.5, 1.4, night);
-    spot.intensity = lerp(0, 3.2, night); spot.color.lerp(tintC, Math.min(1, dt * 1.5));
+    spot.intensity = lerp(0, 3.2, night); spot.color.lerp(tintC, Math.min(1, dt * 4)); // 곡이 바뀌면 약 0.8초에 걸쳐 앨범 색으로
     armLamp.intensity = phOn ? 0 : lerp(0, 0.5, night);
     if (D._glow) { D._glow.intensity = phOn ? 0 : lerp(0.35, 1.6, night); D._glow.distance = lerp(0.5, 1.1, night); }
     if (!phOn) phLights.lamp.intensity = phLights.bell.intensity = 0;
@@ -2394,7 +2406,7 @@ void main() {
   D.setNight = (on) => { nightT = on ? 1 : 0; };
   // 앨범 대표색: 밤 조명이 그 색을 조금 머금는다
   const warm = new THREE.Color(0xffd8a8), tintC = new THREE.Color(0xffd8a8);
-  D.setTint = (hex) => { const h = hex || '#ffd8a8'; if (h === D.setTint.last) return; D.setTint.last = h; poke = performance.now(); tintC.copy(warm).lerp(new THREE.Color(h), 0.45); };
+  D.setTint = (hex) => { const h = hex || '#ffd8a8'; if (h === D.setTint.last) return; D.setTint.last = h; poke = performance.now(); tintC.copy(warm).lerp(new THREE.Color(h), 0.6); };
   // 포인트 색(앨범 표지에서 뽑은 색, 없으면 바하마 블루): 카트리지·노브 표시·램프 렌즈·불빛·후광
   D.setAccent = (main, glow) => {
     const k = main + glow; if (k === D.setAccent.last) return; D.setAccent.last = k; poke = performance.now();
